@@ -84,6 +84,7 @@
         addStylesheet(new URL('css/components/pc-header.css?v=20261119-santahat', assetsRoot).href, 'standard');
         addStylesheet(new URL('css/components/pc-nav-overflow.css?v=20261012-navmore', assetsRoot).href, 'nav-overflow');
         addStylesheet(new URL('css/components/pc-search.css?v=20261118-instant-search', assetsRoot).href, 'search');
+        addStylesheet(new URL('css/components/pc-deals.css?v=20261121-deals', assetsRoot).href, 'deals');
         addStylesheet(new URL('css/components/header-basket-lottie.css?v=20261012-allpages', assetsRoot).href, 'basket');
         addFonts();
     }
@@ -375,6 +376,15 @@
         });
     }
 
+    /* Deals dropdown in the menu bar (supplier offers from /api/products/promotions). */
+    function loadPcDeals() {
+        if (window.BrandedPcDealsInitialized || document.querySelector('script[data-pc-deals]')) return;
+        var script = document.createElement('script');
+        script.src = new URL('js/pc-deals.js?v=20261121-deals', assetsRoot).href;
+        script.setAttribute('data-pc-deals', 'true');
+        document.head.appendChild(script);
+    }
+
     function isBasketPage() {
         return /\/basket(?:\.html)?$/i.test(window.location.pathname);
     }
@@ -453,6 +463,7 @@
         if (navOverflowStyles) document.head.appendChild(navOverflowStyles);
         loadHeaderBehaviour();
         loadPcSearch();
+        loadPcDeals();
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', loadHeaderExtras);
         } else {
