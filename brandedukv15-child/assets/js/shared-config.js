@@ -721,15 +721,6 @@ window.BrandedConfig = (function () {
             }
         },
         {
-            id: 'branded',
-            enabled: true,
-            views: ['pc', 'mobile'],
-            kind: 'branded',
-            hrefPc: '/shop-pc?productType=tshirts',
-            hrefMobile: '/shop?category=t-shirts',
-            label: 'Show Branded banner'
-        },
-        {
             id: 'leonart',
             enabled: true,
             views: ['pc', 'mobile'],
@@ -924,6 +915,15 @@ window.BrandedConfig = (function () {
                 src: 'brandeduk.com/assets/Premier%202026.jpg',
                 avif: 'brandeduk.com/assets/Premier%202026.avif?v=20261120-avif'
             }
+        },
+        {
+            id: 'branded',
+            enabled: true,
+            views: ['pc', 'mobile'],
+            kind: 'branded',
+            hrefPc: '/shop-pc?productType=tshirts',
+            hrefMobile: '/shop?category=t-shirts',
+            label: 'Show Branded banner'
         }
     ];
 
