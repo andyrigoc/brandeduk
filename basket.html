@@ -3495,6 +3495,10 @@
             modal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
         }
+        if (input && url) {
+            input.focus();
+            input.select();
+        }
     }
 
     function closeShareBasketModal() {
@@ -3551,15 +3555,6 @@
                 throw new Error(result.message || 'Unable to share this basket.');
             }
             const url = basketShareUrl(result.token);
-            if (navigator.share) {
-                try {
-                    await navigator.share({ title: 'BrandedUK basket', text: 'View this BrandedUK basket', url });
-                    showToast('Basket shared');
-                    return;
-                } catch (error) {
-                    if (error && error.name === 'AbortError') return;
-                }
-            }
             openShareBasketModal(url);
         } catch (error) {
             showToast(error.message || 'Unable to share this basket.');

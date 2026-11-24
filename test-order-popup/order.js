@@ -3045,7 +3045,10 @@ function p4OpenShareModal(url) {
         window.setTimeout(function () { copyButton.textContent = 'Copy'; }, 1600);
     });
     document.body.appendChild(overlay);
-    if (input) input.focus();
+    if (input && url) {
+        input.focus();
+        input.select();
+    }
 }
 
 // Same share API as basket.html (initShareBasketFlow / POST /api/basket-shares).
@@ -3059,14 +3062,6 @@ $(document).on('click', '#p4ShareBasket', async function () {
         p4EnsureQuoteBasketForShare();
         p4SaveLogosToBasket();
         var url = await p4CreateBasketShareUrl();
-        if (navigator.share) {
-            try {
-                await navigator.share({ title: 'BrandedUK basket', text: 'View this BrandedUK basket', url: url });
-                return;
-            } catch (error) {
-                if (error && error.name === 'AbortError') return;
-            }
-        }
         p4OpenShareModal(url);
     } catch (error) {
         window.showAlert((error && error.message) || 'Unable to share this basket.', 'OK');
