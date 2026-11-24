@@ -32,6 +32,8 @@
   var blobUrlById = {};
   var serverUrlById = {};
   var uploadInflight = {};
+  var uploadPromiseById = {};
+  var artworkWrites = [];
   var memoryBasket = null;
   var migrateStarted = false;
 
@@ -278,8 +280,22 @@
     });
   }
 
+  function trackArtworkWrite(promise) {
+    var tracked = Promise.resolve(promise).then(function () { return true; }, function () { return false; });
+    artworkWrites.push(tracked);
+    tracked.then(function () {
+      var index = artworkWrites.indexOf(tracked);
+      if (index >= 0) artworkWrites.splice(index, 1);
+    });
+    return promise;
+  }
+
+  function flushArtwork() {
+    return Promise.all(artworkWrites.slice()).then(function () { return true; });
+  }
+
   function idbPut(entry) {
-    return openDb().then(function (db) {
+    return trackArtworkWrite(openDb().then(function (db) {
       if (!db) return false;
       return new Promise(function (resolve) {
         try {
@@ -297,7 +313,7 @@
           resolve(false);
         }
       });
-    });
+    }));
   }
 
   function idbGetAll() {
@@ -393,56 +409,57 @@
     });
   }
 
+  function rememberUploadedUrl(id, url, filename) {
+    if (!id || !isHttpUrl(url)) return null;
+    serverUrlById[id] = url;
+    delete pendingById[id];
+    idbPut({ id: id, serverUrl: url, filename: filename });
+    applyServerUrl(id, url);
+    return url;
+  }
+
   function uploadLogo(id) {
+    if (id && serverUrlById[id]) return Promise.resolve(serverUrlById[id]);
+    if (id && uploadPromiseById[id]) return uploadPromiseById[id];
     var entry = pendingById[id];
-    if (!entry || !entry.dataUrl || serverUrlById[id] || uploadInflight[id]) {
-      return Promise.resolve(serverUrlById[id] || null);
-    }
+    if (!entry || !entry.dataUrl) return Promise.resolve(null);
+
+    var request;
     if (window.BrandedLogoLibrary && typeof window.BrandedLogoLibrary.uploadToServer === 'function') {
-      uploadInflight[id] = true;
-      return window.BrandedLogoLibrary.uploadToServer(entry.dataUrl, null, entry.filename)
+      request = window.BrandedLogoLibrary.uploadToServer(entry.dataUrl, null, entry.filename)
         .then(function (result) {
-          uploadInflight[id] = false;
-          var url = result && result.url;
-          if (!url || !isHttpUrl(url)) return null;
-          serverUrlById[id] = url;
-          delete pendingById[id];
-          idbPut({ id: id, serverUrl: url, filename: entry.filename });
-          applyServerUrl(id, url);
-          return url;
-        })
-        .catch(function (error) {
-          uploadInflight[id] = false;
-          logDiagnostic(Object.assign(classifyError(error, 'upload_logo'), { recovered: false }));
-          return null;
+          return rememberUploadedUrl(id, result && result.url, entry.filename);
         });
+    } else {
+      request = fetch(UPLOAD_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ logo: entry.dataUrl, filename: entry.filename })
+      }).then(function (res) {
+        if (!res.ok) {
+          var err = new Error('Upload failed (' + res.status + ')');
+          err.status = res.status;
+          throw err;
+        }
+        return res.json();
+      }).then(function (data) {
+        return rememberUploadedUrl(id, data && data.url, entry.filename);
+      });
     }
 
     uploadInflight[id] = true;
-    return fetch(UPLOAD_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ logo: entry.dataUrl, filename: entry.filename })
-    }).then(function (res) {
-      if (!res.ok) {
-        var err = new Error('Upload failed (' + res.status + ')');
-        err.status = res.status;
-        throw err;
-      }
-      return res.json();
-    }).then(function (data) {
+    var promise = request.then(function (url) {
       uploadInflight[id] = false;
-      if (!data || !isHttpUrl(data.url)) return null;
-      serverUrlById[id] = data.url;
-      delete pendingById[id];
-      idbPut({ id: id, serverUrl: data.url, filename: entry.filename });
-      applyServerUrl(id, data.url);
-      return data.url;
-    }).catch(function (error) {
+      delete uploadPromiseById[id];
+      return url || null;
+    }, function (error) {
       uploadInflight[id] = false;
+      delete uploadPromiseById[id];
       logDiagnostic(Object.assign(classifyError(error, 'upload_logo'), { recovered: false }));
       return null;
     });
+    uploadPromiseById[id] = promise;
+    return promise;
   }
 
   function applyServerUrl(id, url) {
@@ -594,6 +611,141 @@
     });
   }
 
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve) {
+      if (!blob || typeof FileReader === 'undefined') {
+        resolve('');
+        return;
+      }
+      try {
+        var reader = new FileReader();
+        reader.onload = function () {
+          resolve(typeof reader.result === 'string' ? reader.result : '');
+        };
+        reader.onerror = function () { resolve(''); };
+        reader.readAsDataURL(blob);
+      } catch (e) {
+        resolve('');
+      }
+    });
+  }
+
+  function fileToDataUrl(file) {
+    if (isDataUrl(file)) return Promise.resolve(file);
+    if (typeof Blob !== 'undefined' && file instanceof Blob) return blobToDataUrl(file);
+    return Promise.resolve('');
+  }
+
+  function lookupServerUrl(id) {
+    if (id && isHttpUrl(serverUrlById[id])) return Promise.resolve(serverUrlById[id]);
+    if (!id) return Promise.resolve('');
+    return idbGet(id).then(function (row) {
+      if (row && isHttpUrl(row.serverUrl)) {
+        serverUrlById[id] = row.serverUrl;
+        return row.serverUrl;
+      }
+      return '';
+    });
+  }
+
+  /**
+   * A shared basket is opened on another browser. blob: and bklogo: only
+   * resolve on the machine that uploaded the art, so the payload must carry
+   * an https URL (or the image bytes if the upload has not finished).
+   */
+  function portableLogoSource(value, logoId) {
+    if (isHttpUrl(value)) return Promise.resolve(value);
+    var id = logoId || idFromRef(value) || idForBlobUrl(value);
+    return lookupServerUrl(id).then(function (serverUrl) {
+      if (serverUrl) return serverUrl;
+      return getQuoteFile(value, id).then(function (file) {
+        if (isHttpUrl(file)) return file;
+        return fileToDataUrl(file).then(function (dataUrl) {
+          if (!isDataUrl(dataUrl)) return '';
+          var resolvedId = id || fingerprint(dataUrl);
+          rememberLogo(resolvedId, dataUrl);
+          return uploadLogo(resolvedId).then(function (url) {
+            return isHttpUrl(url) ? url : dataUrl;
+          });
+        });
+      });
+    });
+  }
+
+  function artworkStillLocal(basket) {
+    var local = false;
+    walk(basket, function (obj, key, value) {
+      if (isBlobUrl(value) || isLogoRef(value)) local = true;
+    });
+    return local;
+  }
+
+  function artworkIdsIn(basket) {
+    var seen = {};
+    var ids = [];
+    walk(basket, function (obj, key, value) {
+      if (isHttpUrl(value)) return;
+      var id = (obj && obj.logoId) || idFromRef(value);
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      ids.push(id);
+    });
+    return ids;
+  }
+
+  /**
+   * localStorage only keeps bklogo: refs. The bytes live in IndexedDB, which
+   * the customise iframe writes and the basket page must read before painting.
+   */
+  function warmArtwork(basket) {
+    var source = Array.isArray(basket) ? basket : rawRead();
+    var ids = artworkIdsIn(source);
+    return Promise.all(ids.map(function (id) {
+      if (blobUrlById[id] || isHttpUrl(serverUrlById[id]) || (pendingById[id] && isDataUrl(pendingById[id].dataUrl))) {
+        return null;
+      }
+      return idbGet(id).then(function (row) {
+        if (!row) return null;
+        if (isHttpUrl(row.serverUrl)) serverUrlById[id] = row.serverUrl;
+        if (isDataUrl(row.dataUrl)) rememberLogo(id, row.dataUrl, row.filename);
+        return null;
+      });
+    })).then(function () {
+      var stored = rawRead();
+      memoryBasket = hydrateBasket(JSON.parse(JSON.stringify(stored)));
+      return memoryBasket;
+    });
+  }
+
+  function prepareBasketForShare(basket) {
+    var copy;
+    try {
+      copy = JSON.parse(JSON.stringify(Array.isArray(basket) ? basket : []));
+    } catch (e) {
+      return Promise.reject(new Error('This basket could not be prepared for sharing.'));
+    }
+    var jobs = [];
+    var pendingByLogo = {};
+    walk(copy, function (obj, key, value) {
+      if (isHttpUrl(value)) return;
+      if (!isDataUrl(value) && !isBlobUrl(value) && !isLogoRef(value)) return;
+      var logoId = (obj && obj.logoId) || idFromRef(value) || idForBlobUrl(value);
+      var cacheKey = logoId || value;
+      if (!pendingByLogo[cacheKey]) pendingByLogo[cacheKey] = portableLogoSource(value, logoId);
+      jobs.push(pendingByLogo[cacheKey].then(function (portable) {
+        if (!portable) return;
+        obj[key] = portable;
+        if (logoId && obj && !obj.logoId) obj.logoId = logoId;
+      }));
+    });
+    return Promise.all(jobs).then(function () {
+      if (artworkStillLocal(copy)) {
+        throw new Error('The logo artwork could not be included in the share link. Keep this basket open and try again.');
+      }
+      return copy;
+    });
+  }
+
   window.BrandedQuoteStorage = {
     version: SCHEMA_VERSION,
     saveBasket: saveBasket,
@@ -604,6 +756,9 @@
     hydrateBasket: hydrateBasket,
     resolveSrc: resolveSrc,
     getQuoteFile: getQuoteFile,
+    prepareBasketForShare: prepareBasketForShare,
+    warmArtwork: warmArtwork,
+    flushArtwork: flushArtwork,
     classifyError: classifyError,
     isDataUrl: isDataUrl,
     isLogoRef: isLogoRef,

@@ -1717,14 +1717,26 @@
         color: #E4D9FF;
     }
     
-    /* === Brand Logo === */
+    /* === Brand Logo ===
+       The wordmark is a black PNG. This rule used to colour the old text
+       logo lavender (#E4D9FF), which washed the header out from 1280px up. */
     .searchbar-header__brand-img {
-        width: 40px;
-        height: 40px;
+        width: auto;
+        height: 64px;
+        max-width: 220px;
         object-fit: contain;
     }
     .searchbar-header__brand-text {
-        color: #E4D9FF !important;
+        color: #111827 !important;
+    }
+    .searchbar-header__brand img.searchbar-header__brand-text {
+        height: 87.36px !important;
+        max-height: 87.36px !important;
+        width: auto !important;
+        max-width: 220px !important;
+        object-fit: contain !important;
+        filter: none !important;
+        background: transparent !important;
     }
     
     /* === MAIN CONTAINER - Boxed Layout === */

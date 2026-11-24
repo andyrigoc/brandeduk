@@ -1934,18 +1934,46 @@ function p4SoftShrinkLogoUnder(img) {
     }, 520);
 }
 
+function p4PaintableLogoSrc(src) {
+    var value = String(src || '');
+    var storage = window.BrandedQuoteStorage;
+    var logoId = '';
+    if (storage && typeof storage.isLogoRef === 'function' && storage.isLogoRef(value)) {
+        logoId = value.slice('bklogo:'.length);
+    }
+    if (storage && typeof storage.resolveSrc === 'function') {
+        var resolved = storage.resolveSrc(value, logoId);
+        if (resolved && !/^bklogo:/i.test(resolved)) return resolved;
+    }
+    if (/^(https?:|data:image|blob:)/i.test(value)) return value;
+    return '';
+}
+
 function p4ShowCardLogoPreview(card, src, softShrink) {
     if (!card || !src) return;
+    var paintable = p4PaintableLogoSrc(src);
+    if (!paintable) {
+        var storage = window.BrandedQuoteStorage;
+        if (storage && typeof storage.warmArtwork === 'function' && !card.dataset.logoWarm) {
+            card.dataset.logoWarm = '1';
+            storage.warmArtwork().then(function () {
+                delete card.dataset.logoWarm;
+                var next = p4PaintableLogoSrc(src);
+                if (next && card.isConnected) p4ShowCardLogoPreview(card, next, softShrink);
+            });
+        }
+        return;
+    }
     var under = p4EnsureLogoUnder(card);
     var img = under && under.querySelector('img');
     var shouldSoftShrink = softShrink === true || window.p4PendingSoftShrink === true;
     if (shouldSoftShrink) window.p4PendingSoftShrink = false;
-    if (img) img.src = src;
+    if (img) img.src = paintable;
     if (under) under.hidden = false;
     if (img && shouldSoftShrink) p4SoftShrinkLogoUnder(img);
     var thumb = card.querySelector('.uploaded-logo-thumb');
     var box = card.querySelector('.uploaded-logo-container');
-    if (thumb) thumb.src = src;
+    if (thumb) thumb.src = paintable;
     if (box) {
         box.hidden = false;
         box.removeAttribute('hidden');
@@ -2966,6 +2994,9 @@ async function p4CreateBasketShareUrl() {
         throw new Error('Basket is empty — add sizes before asking for a quote.');
     }
 
+    if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.prepareBasketForShare === 'function') {
+        basket = await window.BrandedQuoteStorage.prepareBasketForShare(basket);
+    }
     var response = await fetch(p4QuoteShareApiBase() + '/api/basket-shares', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3574,7 +3605,9 @@ function luaApplyLogosToCards() {
         if (!card.length) return;
         var thumb = card.find('.uploaded-logo-thumb');
         var box = card.find('.uploaded-logo-container');
-        thumb.attr('src', logo.dataUrl);
+        var paintable = p4PaintableLogoSrc(logo.dataUrl);
+        if (!paintable) return;
+        thumb.attr('src', paintable);
         box.removeAttr('hidden').show();
         card.find('.position-placeholder').hide();
         // Mark cloud button as logo-added

@@ -69,7 +69,7 @@
     <script src="brandedukv15-child/assets/js/cart-lottie-icon.js?v=20260927-cartlottie2" data-header-cart></script>
     <link rel="stylesheet" href="mobile/css/whatsapp.css?v=20261116-slimchat">
 
-    <link rel="stylesheet" href="brandedukv15-child/assets/css/responsive.css?v=20260102b">
+    <link rel="stylesheet" href="brandedukv15-child/assets/css/responsive.css?v=20261124-wordmark">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2331,6 +2331,17 @@
                 color: #202124;
             }
             body.basket-page .searchbar-header__brand-img { height: 64px !important; }
+            /* Wide desktop used to paint the wordmark lavender (#E4D9FF). Keep the black lockup. */
+            body.basket-page .site-header img.searchbar-header__brand-text {
+                color: #111827 !important;
+                height: 87.36px !important;
+                max-height: 87.36px !important;
+                width: auto !important;
+                max-width: 220px !important;
+                object-fit: contain !important;
+                filter: none !important;
+                background: transparent !important;
+            }
             body.basket-page .searchbar-header__action-ring {
                 width: 42px;
                 height: 42px;
@@ -3363,6 +3374,9 @@
         if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.migrateLegacy === 'function') {
             await window.BrandedQuoteStorage.migrateLegacy();
         }
+        if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.warmArtwork === 'function') {
+            await window.BrandedQuoteStorage.warmArtwork();
+        }
         normalizeBasket();          // Single-pass: sync logos + convert to per-size rows
         await hydrateMissingBasketPricing();
         recalcAllTierPricing();     // Ensure consistent prices across same-code items
@@ -3524,10 +3538,13 @@
             button.textContent = 'Creating link...';
         }
         try {
+            const shareBasket = window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.prepareBasketForShare === 'function'
+                ? await window.BrandedQuoteStorage.prepareBasketForShare(basket)
+                : basket;
             const response = await fetch(`${basketShareApiBase()}/api/basket-shares`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ basket })
+                body: JSON.stringify({ basket: shareBasket })
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok || !result.success || !result.token) {
@@ -3709,7 +3726,32 @@
             const resolved = storage.resolveSrc(source, logoId);
             if (resolved) return resolved;
         }
-        return source.indexOf('bklogo:') === 0 ? '' : source;
+        if (source.indexOf('bklogo:') === 0) return '';
+        return source;
+    }
+
+    function logoHasArtwork(logo) {
+        if (!logo) return false;
+        if (logo.logoId) return true;
+        var source = String(logo.logo || '');
+        return source.indexOf('bklogo:') === 0 || source.indexOf('data:image') === 0 || source.indexOf('blob:') === 0 || /^https?:\/\//i.test(source);
+    }
+
+    let basketArtworkRefreshQueued = false;
+    let basketArtworkRefreshTried = false;
+    function queueBasketArtworkRefresh() {
+        if (basketArtworkRefreshQueued || basketArtworkRefreshTried) return;
+        const storage = window.BrandedQuoteStorage;
+        if (!storage || typeof storage.warmArtwork !== 'function') return;
+        basketArtworkRefreshQueued = true;
+        storage.warmArtwork().then(function () {
+            basketArtworkRefreshQueued = false;
+            basketArtworkRefreshTried = true;
+            renderBasket();
+        }).catch(function () {
+            basketArtworkRefreshQueued = false;
+            basketArtworkRefreshTried = true;
+        });
     }
 
     function getLogoPreviewFallback(method) {
@@ -5073,7 +5115,7 @@
     function openLogoImagePreview(index, logoIdx) {
         const item = getBasket()[index];
         const logo = item && item.logos && item.logos[logoIdx];
-        const fallbackSrc = getLogoPreviewFallback(logo && logo.method);
+        const fallbackSrc = logoHasArtwork(logo) ? '' : getLogoPreviewFallback(logo && logo.method);
         const src = resolveLogoImageSource(logo) || fallbackSrc;
         const position = logo.positionLabel || toReadablePosition(logo.position);
         openImagePreview(src, position ? `Your logo - ${position}` : 'Your logo', 'Logo preview', true, fallbackSrc);
@@ -5215,14 +5257,16 @@
                     logo.unitPrice = logoUnit;
                     const logoTotal = logoUnit * qty;
                     const thumbSrc = resolveLogoImageSource(logo);
-                    const fallbackSrc = getLogoPreviewFallback(methodNorm);
+                    const artworkPending = !thumbSrc && logoHasArtwork(logo);
+                    if (artworkPending) queueBasketArtworkRefresh();
+                    const fallbackSrc = artworkPending ? '' : getLogoPreviewFallback(methodNorm);
                     const posLabel = logo.positionLabel || toReadablePosition(logo.position);
                     const thumbWrapClass = 'logo-thumb-wrap' + (garmentHexLight ? ' logo-thumb-wrap--light' : '');
                     const colorTitle = getItemColorLabel(item).replace(/"/g, '&quot;');
 
                     logosHtml += `
                         <div class="logo-row">
-                            <button type="button" class="${thumbWrapClass} is-zoomable" title="View logo larger" aria-label="View logo larger" onclick="openLogoImagePreview(${index}, ${logoIdx})"><img class="logo-thumb" src="${escapeAttr(thumbSrc || fallbackSrc)}" alt="${escapeAttr(methodLabel)} logo preview" onerror="this.onerror=null;this.src='${escapeAttr(fallbackSrc)}'"></button>
+                            <button type="button" class="${thumbWrapClass} is-zoomable" title="View logo larger" aria-label="View logo larger" onclick="openLogoImagePreview(${index}, ${logoIdx})">${(thumbSrc || fallbackSrc) ? `<img class="logo-thumb" src="${escapeAttr(thumbSrc || fallbackSrc)}" alt="${escapeAttr(methodLabel)} logo preview"${fallbackSrc ? ` onerror="this.onerror=null;this.src='${escapeAttr(fallbackSrc)}'"` : ''}>` : `<span class="logo-thumb logo-thumb--pending" aria-hidden="true"></span>`}</button>
                             <div class="logo-info">
                                 <div class="logo-title-line">
                                     <div class="logo-method-label">${methodLabel}<span class="logo-method-badge logo-method-badge--${methodBadgeClass}">${methodBadgeText}</span></div>
@@ -6300,19 +6344,23 @@
     }
 
     window.closeCustomizePopup = closeCustomizePopup;
-    function closeCustomizePopup(options) {
+    async function closeCustomizePopup(options) {
         basketDebug('[closeCustomizePopup] Called - syncing logos and re-rendering basket');
         const overlay = document.getElementById('customizePopupOverlay');
         const iframe = document.getElementById('customizePopupIframe');
+        const frameWindow = iframe && iframe.contentWindow;
         clearTimeout(pcCustomizerRevealTimer);
         pcCustomizerRevealTimer = null;
         pcCustomizerOpenedAt = 0;
         try {
-            if (options?.saveCurrentCustomization && iframe && iframe.contentWindow && iframe.contentWindow.current === 3 &&
-                typeof iframe.contentWindow.p4SaveLogosToBasket === 'function') {
-                if (!iframe.contentWindow.p4SaveLogosToBasket({ notify: true })) return;
-            } else if (iframe && iframe.contentWindow && typeof iframe.contentWindow._forceAutoSave === 'function') {
-                iframe.contentWindow._forceAutoSave();
+            if (options?.saveCurrentCustomization && frameWindow && frameWindow.current === 3 &&
+                typeof frameWindow.p4SaveLogosToBasket === 'function') {
+                if (!frameWindow.p4SaveLogosToBasket({ notify: true })) return;
+            } else if (frameWindow && typeof frameWindow._forceAutoSave === 'function') {
+                frameWindow._forceAutoSave();
+            }
+            if (frameWindow && frameWindow.BrandedQuoteStorage && typeof frameWindow.BrandedQuoteStorage.flushArtwork === 'function') {
+                await frameWindow.BrandedQuoteStorage.flushArtwork();
             }
         } catch (e) {
             console.warn('closeCustomizePopup: iframe save skipped', e);
@@ -6321,14 +6369,16 @@
         if (iframe) iframe.src = '';
         if (overlay) overlay.classList.remove('is-pc-customizer', 'is-ready');
         document.body.style.overflow = '';
-        // Sync old-format positions/positionDesigns &larr;â€™ logos[] then re-render
-        syncLogosFromOldFormat();
         sessionStorage.removeItem('basketEditSingleItem');
         sessionStorage.removeItem('basketEditItemId');
-        setTimeout(() => {
-            renderBasket();
-            hydrateAllBasketColorHex();
-        }, 100);
+        basketArtworkRefreshQueued = false;
+        basketArtworkRefreshTried = false;
+        if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.warmArtwork === 'function') {
+            try { await window.BrandedQuoteStorage.warmArtwork(); } catch (error) { /* paint what we can */ }
+        }
+        syncLogosFromOldFormat();
+        renderBasket();
+        hydrateAllBasketColorHex();
     }
 
     // Convert positions/positionDesigns written by customize.js back to logos[] (V2)
@@ -7342,7 +7392,7 @@
             </div>
         </div>
     </div>
-<script src="brandedukv15-child/assets/js/storage/quote-storage.js?v=20261103-quote-artwork"></script>
+<script src="brandedukv15-child/assets/js/storage/quote-storage.js?v=20261124-logo-paint"></script>
 <script src="brandedukv15-child/assets/js/cart.js?v=20261025-storage"></script>
 <script src="brandedukv15-child/assets/js/header.js?v=20261020-suggest"></script>
 <script src="brandedukv15-child/assets/js/api-config.js?v=20261118-localapi"></script>
