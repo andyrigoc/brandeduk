@@ -5606,63 +5606,188 @@ body.bu-logo-touch-dragging #p4PositionOptions .position-card.is-drop-ready {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(15, 23, 42, 0.45);
+    padding: 16px;
+    overflow: auto;
+    background: rgba(16, 18, 26, 0.58);
 }
 
-#p4ShareModal .p4-share-dialog {
-    width: min(440px, 92vw);
-    padding: 22px 22px 16px;
-    border-radius: 16px;
-    background: #fff;
-    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.22);
-}
-
-#p4ShareModal .p4-share-dialog h3 {
-    margin: 0 0 6px;
-    color: #111827;
-    font-size: 18px;
-}
-
-#p4ShareModal .p4-share-dialog p {
-    margin: 0 0 12px;
-    color: #64748b;
-    font-size: 13px;
-}
-
-#p4ShareModal .p4-share-link-row {
+#p4ShareModal .share-basket-dialog {
+    position: relative;
+    width: min(640px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px 22px 18px;
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background:
+        linear-gradient(165deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 24%, rgba(255, 255, 255, 0.03) 52%, rgba(18, 20, 28, 0.18)),
+        rgba(52, 56, 66, 0.74);
+    backdrop-filter: blur(22px) saturate(1.4);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+        0 0 0 1px rgba(255, 154, 66, 0.42),
+        0 0 28px 2px rgba(255, 122, 26, 0.55),
+        0 0 72px 12px rgba(255, 122, 26, 0.28),
+        0 22px 50px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    overflow: visible;
+    box-sizing: border-box;
 }
 
-#p4ShareModal .p4-share-link {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 38px;
-    padding: 0 10px;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    font-size: 13px;
-}
+#p4ShareModal .share-basket-dialog:focus { outline: none; }
 
-#p4ShareModal .p4-share-copy,
-#p4ShareModal .p4-share-close {
+#p4ShareModal .share-basket-x {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 0;
-    border-radius: 8px;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(226, 232, 240, 0.78);
     cursor: pointer;
-    font-weight: 700;
 }
 
-#p4ShareModal .p4-share-copy {
-    padding: 0 14px;
-    background: #159a58;
+#p4ShareModal .share-basket-x:hover {
+    background: rgba(255, 255, 255, 0.08);
     color: #fff;
 }
 
-#p4ShareModal .p4-share-close {
-    display: block;
-    width: 100%;
-    margin-top: 12px;
-    padding: 8px;
-    background: transparent;
-    color: #374151;
+#p4ShareModal .share-basket-main {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-right: 28px;
+}
+
+#p4ShareModal .share-basket-icon {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 18px rgba(0, 0, 0, 0.18);
+}
+
+#p4ShareModal .share-basket-text {
+    min-width: 0;
+    margin-left: 18px;
+    padding-left: 18px;
+    border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+#p4ShareModal .share-basket-dialog h3 {
+    margin: 0;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+#p4ShareModal .share-basket-dialog h3 span { color: #ff7a1a; }
+
+#p4ShareModal .share-basket-dialog p {
+    margin: 8px 0 0;
+    color: #c3c7d0;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+#p4ShareModal .share-basket-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+#p4ShareModal .share-basket-close,
+#p4ShareModal .share-basket-copy {
+    height: 42px;
+    padding: 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+#p4ShareModal .share-basket-close {
+    min-width: 92px;
+    color: #f8fafc;
+    background: rgba(96, 94, 92, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+#p4ShareModal .share-basket-close:hover { background: rgba(118, 116, 114, 0.72); }
+
+#p4ShareModal .share-basket-copy {
+    padding: 0 16px 0 14px;
+    color: #fff;
+    background: #ff7a1a;
+    border: 0;
+    box-shadow: 0 8px 18px rgba(255, 122, 26, 0.35);
+}
+
+#p4ShareModal .share-basket-copy:hover { background: #ff8c33; }
+#p4ShareModal .share-basket-copy svg { flex: 0 0 auto; }
+
+#p4ShareModal .share-basket-x:focus-visible,
+#p4ShareModal .share-basket-close:focus-visible,
+#p4ShareModal .share-basket-copy:focus-visible {
+    outline: 2px solid #ffb067;
+    outline-offset: 2px;
+}
+
+#p4ShareModal .share-basket-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    border: 0;
+}
+
+@media (max-width: 520px) {
+    #p4ShareModal .share-basket-dialog {
+        width: min(640px, calc(100vw - 24px));
+        padding: 18px 16px 16px;
+        gap: 14px;
+        border-radius: 22px;
+    }
+    #p4ShareModal .share-basket-main { align-items: flex-start; padding-right: 32px; }
+    #p4ShareModal .share-basket-icon { width: 52px; height: 52px; border-radius: 14px; }
+    #p4ShareModal .share-basket-icon svg { width: 24px; height: 24px; }
+    #p4ShareModal .share-basket-text { margin-left: 12px; padding-left: 12px; }
+    #p4ShareModal .share-basket-dialog h3 { font-size: 22px; white-space: normal; }
+    #p4ShareModal .share-basket-dialog p { font-size: 14px; }
 }

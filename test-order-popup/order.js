@@ -3011,44 +3011,84 @@ async function p4CreateBasketShareUrl() {
 
 function p4OpenShareModal(url) {
     var existing = document.getElementById('p4ShareModal');
-    if (existing) existing.remove();
+    if (existing) {
+        if (typeof existing._p4ShareCleanup === 'function') existing._p4ShareCleanup();
+        else existing.remove();
+    }
     var overlay = document.createElement('div');
     overlay.id = 'p4ShareModal';
-    overlay.innerHTML = '<div class="p4-share-dialog" role="dialog" aria-modal="true" aria-labelledby="p4ShareTitle">' +
-        '<h3 id="p4ShareTitle">Share your basket</h3>' +
-        '<p>Anyone with this link can open the same basket.</p>' +
-        '<div class="p4-share-link-row">' +
-        '<input type="text" class="p4-share-link" readonly aria-label="Shared basket link">' +
-        '<button type="button" class="p4-share-copy">Copy</button>' +
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'p4ShareTitle');
+    overlay.setAttribute('aria-describedby', 'p4ShareDescription');
+    overlay.innerHTML = '<div class="share-basket-dialog" tabindex="-1">' +
+        '<button type="button" class="share-basket-x" aria-label="Close">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>' +
+        '</button>' +
+        '<div class="share-basket-main">' +
+        '<div class="share-basket-icon" aria-hidden="true">' +
+        '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>' +
         '</div>' +
-        '<button type="button" class="p4-share-close">Close</button>' +
+        '<div class="share-basket-text">' +
+        '<h3 id="p4ShareTitle">Share your <span>basket</span></h3>' +
+        '<p id="p4ShareDescription">Send a private link to this basket with garments, quantities and customisation previews. Expires in 30 days.</p>' +
+        '</div>' +
+        '</div>' +
+        '<div class="share-basket-actions">' +
+        '<button type="button" class="share-basket-close">Close</button>' +
+        '<button type="button" class="share-basket-copy">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+        '<span class="share-basket-copy-label">Copy link</span>' +
+        '</button>' +
+        '</div>' +
+        '<input type="text" class="share-basket-link" readonly tabindex="-1" aria-hidden="true" autocomplete="off">' +
         '</div>';
-    var input = overlay.querySelector('.p4-share-link');
-    if (input) input.value = url;
+    var input = overlay.querySelector('.share-basket-link');
+    if (input) input.value = url || '';
+    var copyTimer = 0;
     function closeShare() {
+        document.removeEventListener('keydown', onEscape, true);
+        window.clearTimeout(copyTimer);
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     }
-    overlay.querySelector('.p4-share-close').addEventListener('click', closeShare);
+    function onEscape(event) {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeShare();
+    }
+    overlay._p4ShareCleanup = closeShare;
+    overlay.querySelector('.share-basket-close').addEventListener('click', closeShare);
+    overlay.querySelector('.share-basket-x').addEventListener('click', closeShare);
     overlay.addEventListener('click', function (event) {
         if (event.target === overlay) closeShare();
     });
-    overlay.querySelector('.p4-share-copy').addEventListener('click', async function () {
-        var copyButton = this;
+    overlay.querySelector('.share-basket-copy').addEventListener('click', async function () {
+        var label = this.querySelector('.share-basket-copy-label');
+        var copied = false;
         try {
             await navigator.clipboard.writeText(url);
+            copied = true;
         } catch (error) {
-            input.focus();
-            input.select();
-            document.execCommand('copy');
+            var area = document.createElement('textarea');
+            area.value = url;
+            area.setAttribute('readonly', '');
+            area.style.cssText = 'position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:0;outline:none;opacity:0';
+            document.body.appendChild(area);
+            area.focus();
+            area.select();
+            try { copied = document.execCommand('copy'); } catch (fallbackError) { copied = false; }
+            area.remove();
         }
-        copyButton.textContent = 'Copied';
-        window.setTimeout(function () { copyButton.textContent = 'Copy'; }, 1600);
+        if (!copied || !label) return;
+        label.textContent = 'Copied';
+        window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(function () { label.textContent = 'Copy link'; }, 1600);
     });
+    document.addEventListener('keydown', onEscape, true);
     document.body.appendChild(overlay);
-    if (input && url) {
-        input.focus();
-        input.select();
-    }
+    var dialog = overlay.querySelector('.share-basket-dialog');
+    if (dialog) dialog.focus();
 }
 
 // Same share API as basket.html (initShareBasketFlow / POST /api/basket-shares).

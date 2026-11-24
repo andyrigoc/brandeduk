@@ -1438,28 +1438,134 @@
         .btn-share-basket:disabled { opacity: .65; cursor: wait; transform: none; }
         .share-basket-modal {
             position: fixed; inset: 0; z-index: 10020; display: none;
-            align-items: center; justify-content: center; padding: 18px;
-            background: rgba(15, 23, 42, .58);
+            align-items: center; justify-content: center; padding: 16px;
+            background: rgba(16, 18, 26, .58);
+            overflow: auto;
         }
         .share-basket-modal.active { display: flex; }
         .share-basket-dialog {
-            width: min(100%, 420px); padding: 20px; border-radius: 16px;
-            background: #fff; box-shadow: 0 24px 60px rgba(15, 23, 42, .25);
+            position: relative;
+            width: min(640px, calc(100vw - 32px));
+            max-height: calc(100dvh - 32px);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 22px 22px 18px;
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, .2);
+            background:
+                linear-gradient(165deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 24%, rgba(255, 255, 255, .03) 52%, rgba(18, 20, 28, .18)),
+                rgba(52, 56, 66, .74);
+            backdrop-filter: blur(22px) saturate(1.4);
+            -webkit-backdrop-filter: blur(22px) saturate(1.4);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .32),
+                inset 0 0 0 1px rgba(255, 255, 255, .06),
+                0 0 0 1px rgba(255, 154, 66, .42),
+                0 0 28px 2px rgba(255, 122, 26, .55),
+                0 0 72px 12px rgba(255, 122, 26, .28),
+                0 22px 50px rgba(0, 0, 0, .4);
+            color: #fff;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
+            overflow: visible;
         }
-        .share-basket-dialog h3 { margin: 0 0 6px; color: #111827; font-size: 19px; }
-        .share-basket-dialog p { margin: 0 0 14px; color: #64748b; font-size: 13px; line-height: 1.45; }
-        .share-basket-link-row { display: flex; gap: 8px; }
-        .share-basket-link {
-            min-width: 0; flex: 1; padding: 11px 12px; border: 1px solid #dbe1ea;
-            border-radius: 9px; color: #334155; background: #f8fafc; font-size: 12px;
+        .share-basket-dialog:focus { outline: none; }
+        .share-basket-x {
+            position: absolute; top: 14px; right: 14px; z-index: 2;
+            width: 30px; height: 30px; padding: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            border: 0; border-radius: 999px; background: transparent;
+            color: rgba(226, 232, 240, .78); cursor: pointer;
         }
+        .share-basket-x:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+        .share-basket-main {
+            display: flex; align-items: center; gap: 0;
+            min-width: 0; padding-right: 28px;
+        }
+        .share-basket-icon {
+            flex: 0 0 auto;
+            width: 64px; height: 64px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, .16);
+            background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .04));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 18px rgba(0, 0, 0, .18);
+        }
+        .share-basket-text {
+            min-width: 0;
+            margin-left: 18px;
+            padding-left: 18px;
+            border-left: 1px solid rgba(255, 255, 255, .16);
+        }
+        .share-basket-dialog h3 {
+            margin: 0;
+            color: #fff;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+        .share-basket-dialog h3 span { color: #ff7a1a; }
+        .share-basket-dialog p {
+            margin: 8px 0 0;
+            color: #c3c7d0;
+            font-size: 15px;
+            font-weight: 400;
+            line-height: 1.45;
+        }
+        .share-basket-actions {
+            display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px;
+        }
+        .share-basket-close,
         .share-basket-copy {
-            border: 0; border-radius: 9px; padding: 0 16px; background: #273469;
-            color: #fff; font-weight: 700; cursor: pointer;
+            height: 42px; padding: 0 18px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            border-radius: 999px; cursor: pointer;
+            font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1;
+            white-space: nowrap;
         }
         .share-basket-close {
-            width: 100%; margin-top: 12px; padding: 11px; border: 1px solid #e2e8f0;
-            border-radius: 9px; background: #fff; color: #334155; font-weight: 700; cursor: pointer;
+            min-width: 92px;
+            color: #f8fafc;
+            background: rgba(96, 94, 92, .55);
+            border: 1px solid rgba(255, 255, 255, .2);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+        }
+        .share-basket-close:hover { background: rgba(118, 116, 114, .72); }
+        .share-basket-copy {
+            padding: 0 16px 0 14px;
+            color: #fff;
+            background: #ff7a1a;
+            border: 0;
+            box-shadow: 0 8px 18px rgba(255, 122, 26, .35);
+        }
+        .share-basket-copy:hover { background: #ff8c33; }
+        .share-basket-copy svg { flex: 0 0 auto; }
+        .share-basket-x:focus-visible,
+        .share-basket-close:focus-visible,
+        .share-basket-copy:focus-visible {
+            outline: 2px solid #ffb067; outline-offset: 2px;
+        }
+        .share-basket-link {
+            position: absolute; top: 0; left: 0;
+            width: 1px; height: 1px; margin: 0; padding: 0;
+            opacity: 0; overflow: hidden; pointer-events: none; border: 0;
+        }
+        @media (max-width: 520px) {
+            .share-basket-dialog {
+                width: min(640px, calc(100vw - 24px));
+                padding: 18px 16px 16px;
+                gap: 14px;
+                border-radius: 22px;
+            }
+            .share-basket-main { align-items: flex-start; padding-right: 32px; }
+            .share-basket-icon { width: 52px; height: 52px; border-radius: 14px; }
+            .share-basket-icon svg { width: 24px; height: 24px; }
+            .share-basket-text { margin-left: 12px; padding-left: 12px; }
+            .share-basket-dialog h3 { font-size: 22px; white-space: normal; }
+            .share-basket-dialog p { font-size: 14px; }
+            .share-basket-actions { justify-content: flex-end; }
         }
         .btn-checkout {
             width: 100%; padding: 16px; background: #ea580c; color: #fff;
@@ -3233,15 +3339,28 @@
         </div>
     </footer>
 
-    <div class="share-basket-modal" id="shareBasketModal" role="dialog" aria-modal="true" aria-labelledby="shareBasketTitle" aria-hidden="true">
-        <div class="share-basket-dialog">
-            <h3 id="shareBasketTitle">Share your basket</h3>
-            <p>This private link includes the garments, quantities and customisation previews in your basket. It expires after 30 days.</p>
-            <div class="share-basket-link-row">
-                <input type="text" class="share-basket-link" id="shareBasketLink" readonly aria-label="Shared basket link">
-                <button type="button" class="share-basket-copy" id="copyShareBasketBtn">Copy</button>
+    <div class="share-basket-modal" id="shareBasketModal" role="dialog" aria-modal="true" aria-labelledby="shareBasketTitle" aria-describedby="shareBasketDescription" aria-hidden="true">
+        <div class="share-basket-dialog" tabindex="-1">
+            <button type="button" class="share-basket-x" id="shareBasketXBtn" aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <div class="share-basket-main">
+                <div class="share-basket-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </div>
+                <div class="share-basket-text">
+                    <h3 id="shareBasketTitle">Share your <span>basket</span></h3>
+                    <p id="shareBasketDescription">Send a private link to this basket with garments, quantities and customisation previews. Expires in 30 days.</p>
+                </div>
             </div>
-            <button type="button" class="share-basket-close" id="closeShareBasketBtn">Close</button>
+            <div class="share-basket-actions">
+                <button type="button" class="share-basket-close" id="closeShareBasketBtn">Close</button>
+                <button type="button" class="share-basket-copy" id="copyShareBasketBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span class="share-basket-copy-label">Copy link</span>
+                </button>
+            </div>
+            <input type="text" class="share-basket-link" id="shareBasketLink" readonly tabindex="-1" aria-hidden="true" autocomplete="off">
         </div>
     </div>
 
@@ -3486,18 +3605,20 @@
         }
     }
 
+    let shareCopyResetTimer = 0;
+
     function openShareBasketModal(url) {
         const modal = document.getElementById('shareBasketModal');
         const input = document.getElementById('shareBasketLink');
-        if (input) input.value = url;
+        const label = document.querySelector('#copyShareBasketBtn .share-basket-copy-label');
+        if (input) input.value = url || '';
+        if (label) label.textContent = 'Copy link';
         if (modal) {
             modal.classList.add('active');
             modal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
-        }
-        if (input && url) {
-            input.focus();
-            input.select();
+            const dialog = modal.querySelector('.share-basket-dialog');
+            if (dialog) dialog.focus();
         }
     }
 
@@ -3510,20 +3631,40 @@
         }
     }
 
+    function copyTextWithExecCommand(text) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.cssText = 'position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:0;outline:none;opacity:0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+        area.remove();
+        return ok;
+    }
+
     async function copyShareBasketLink() {
         const input = document.getElementById('shareBasketLink');
-        if (!input || !input.value) return;
+        const url = input && input.value;
+        if (!url) return;
+        let copied = false;
         try {
-            await navigator.clipboard.writeText(input.value);
+            await navigator.clipboard.writeText(url);
+            copied = true;
         } catch (error) {
-            input.focus();
-            input.select();
-            document.execCommand('copy');
+            copied = copyTextWithExecCommand(url);
         }
-        const button = document.getElementById('copyShareBasketBtn');
-        if (button) {
-            button.textContent = 'Copied';
-            setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+        if (!copied) {
+            showToast('Unable to copy the link');
+            return;
+        }
+        const label = document.querySelector('#copyShareBasketBtn .share-basket-copy-label');
+        if (label) {
+            label.textContent = 'Copied';
+            window.clearTimeout(shareCopyResetTimer);
+            shareCopyResetTimer = window.setTimeout(() => { label.textContent = 'Copy link'; }, 1600);
         }
         showToast('Basket link copied');
     }
@@ -3570,9 +3711,18 @@
         document.getElementById('shareBasketBtn')?.addEventListener('click', createBasketShare);
         document.getElementById('copyShareBasketBtn')?.addEventListener('click', copyShareBasketLink);
         document.getElementById('closeShareBasketBtn')?.addEventListener('click', closeShareBasketModal);
+        document.getElementById('shareBasketXBtn')?.addEventListener('click', closeShareBasketModal);
         document.getElementById('shareBasketModal')?.addEventListener('click', (event) => {
             if (event.target.id === 'shareBasketModal') closeShareBasketModal();
         });
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            const modal = document.getElementById('shareBasketModal');
+            if (!modal || !modal.classList.contains('active')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            closeShareBasketModal();
+        }, true);
     }
 
     // Clear any leftover pendingLogoPrompt flags so they don't trigger
