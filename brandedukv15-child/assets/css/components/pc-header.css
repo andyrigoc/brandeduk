@@ -1225,3 +1225,10 @@
         flex: 0 0 auto;
     }
 }
+
+/* Bundles stay mobile-only until the PC bundles page is ready. */
+@media (min-width: 700px) {
+    [data-bundles-entry] {
+        display: none !important;
+    }
+}

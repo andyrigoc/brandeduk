@@ -129,6 +129,7 @@
         .sector-final-cta { text-align: center; padding: 40px 24px 56px; }
         .sector-links-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
         .sector-links-row a { font-size: 14px; font-weight: 600; color: #273469; text-decoration: none; padding: 8px 14px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
+        @media (min-width: 700px) { [data-bundles-entry] { display: none !important; } }
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="(max-width: 699px)">
     <link rel="stylesheet" href="/mobile/css/mobile-chrome-base.css?v=20261116-nohamburger" media="(max-width: 699px)">
@@ -204,7 +205,7 @@
                 <div class="sector-card"><a class="card-link" href="/shop?productType=polos&gender=mens"><i class="fas fa-shirt"></i><h3>Men's Polos</h3><p>Classic fits for everyday workwear and uniforms.</p></a></div>
                 <div class="sector-card"><a class="card-link" href="/shop?productType=polos&gender=womens"><i class="fas fa-shirt"></i><h3>Women's Fit Polos</h3><p>Tailored fits for front-of-house and office teams.</p></a></div>
                 <div class="sector-card"><a class="card-link" href="/hivis"><i class="fas fa-hard-hat"></i><h3>Hi-Vis Polos</h3><p>High-visibility polos for site and outdoor teams.</p></a></div>
-                <div class="sector-card"><a class="card-link" href="/bundles"><i class="fas fa-box"></i><h3>Starter Bundles</h3><p>Small-order bundles from £24.99, ideal for trying a design.</p></a></div>
+                <div class="sector-card" data-bundles-entry><a class="card-link" href="/bundles"><i class="fas fa-box"></i><h3>Starter Bundles</h3><p>Small-order bundles from £24.99, ideal for trying a design.</p></a></div>
             </div>
         </section>
 
