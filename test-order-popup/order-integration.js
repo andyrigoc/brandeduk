@@ -1321,26 +1321,24 @@
         var safePrice = escapeEmailHtml(price);
         var safeUrl = escapeEmailHtml(url);
         var imageCell = image
-            ? '<td width="96" valign="middle" style="width:96px;padding:0 16px 0 0;vertical-align:middle;">' +
+            ? '<td width="112" valign="middle" style="width:112px;padding:12px 16px;vertical-align:middle;">' +
                 '<img src="' + escapeEmailHtml(image) + '" alt="' + safeName + '" width="96" style="display:block;width:96px;height:auto;border:0;border-radius:12px;">' +
               '</td>'
             : '';
         var priceLine = safePrice
             ? '<div style="margin:3px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.3;color:#6689AF;">From <strong style="color:#EE5B03;">' + safePrice + '</strong> <span style="font-size:11px;line-height:1;">each, ex. VAT</span></div>'
             : '';
-        var html = '<div style="border-radius:16px;overflow:hidden;border:2px solid #EE5B03;background:#FFFFFF;width:640px;max-width:100%;">' +
-            '<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;background:#FFFFFF;font-family:Arial,Helvetica,sans-serif;">' +
-            '<tr><td style="padding:12px 16px;">' +
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;">' +
+        var html = '<div contenteditable="false" style="border-radius:16px;overflow:hidden;border:2px solid #EE5B03;background:#FFFFFF;width:640px;max-width:100%;">' +
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;background:#FFFFFF;font-family:Arial,Helvetica,sans-serif;">' +
             '<tr>' + imageCell +
-            '<td valign="middle" style="vertical-align:middle;padding:0 18px 0 0;">' +
+            '<td valign="middle" style="padding:12px 18px 12px 0;vertical-align:middle;">' +
             '<div style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.2;font-weight:400;color:#6689AF;">' + safeCode + '</div>' +
             '<div style="margin:2px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:1.2;font-weight:700;color:#1C2024;">' + safeName + '</div>' +
             priceLine +
             '</td>' +
-            '<td width="156" valign="middle" align="right" style="width:156px;vertical-align:middle;text-align:right;">' +
+            '<td width="156" valign="middle" align="right" style="width:156px;padding:12px 16px 12px 0;vertical-align:middle;text-align:right;">' +
             '<a href="' + safeUrl + '" style="display:inline-block;background:#6689AF;color:#FFFFFF;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px;line-height:1;padding:12px 18px;border-radius:7px;">View product</a>' +
-            '</td></tr></table></td></tr></table></div>';
+            '</td></tr></table></div><p style="margin:0;line-height:12px;font-size:12px;">&nbsp;</p>';
         var plain = code + ' — ' + name + (price ? '\nFrom ' + price + ' each, ex. VAT' : '') + '\n' + url;
         return { html: html, plain: plain };
     }
