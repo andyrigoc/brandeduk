@@ -62,6 +62,13 @@
     color: #fff;
 }
 
+:root {
+    --dawn-blue: #6689AF;
+    --tangerine: #EE5B03;
+    --charcoal: #1C2024;
+    --white: #FFFFFF;
+}
+
 .pc-product-image-zoom-status {
     max-width: 360px;
     margin: 16px;
@@ -644,6 +651,36 @@ body.popup-open {
     font-weight: 800;
     letter-spacing: .12em;
     text-transform: uppercase;
+}
+
+#orderPopup .p1-copy-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 2px;
+    padding: 3px 8px 3px 7px;
+    border: 1px solid var(--dawn-blue);
+    border-radius: 999px;
+    background: var(--dawn-blue);
+    color: var(--white);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#orderPopup .p1-copy-link:hover {
+    border-color: var(--dawn-blue);
+    background: var(--white);
+    color: var(--dawn-blue);
+}
+
+#orderPopup .p1-copy-link.is-copied {
+    border-color: #0f9f6e;
+    background: #f3fbf7;
+    color: #0f9f6e;
 }
 
 #orderPopup .p1-name {

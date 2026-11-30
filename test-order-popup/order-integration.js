@@ -1284,6 +1284,151 @@
         return colourMap[normalized] || '#CCCCCC';
     }
     
+    function escapeEmailHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, function (ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+
+    function absoluteEmailUrl(url) {
+        var value = String(url || '').trim();
+        if (!value || value.indexOf('data:') === 0) return '';
+        if (value.indexOf('//') === 0) value = 'https:' + value;
+        try {
+            var parsed = new URL(value, window.location.origin);
+            if (parsed.pathname === '/__api' || parsed.pathname.indexOf('/__api/') === 0) {
+                return 'https://api.brandeduk.com' + parsed.pathname.replace(/^\/__api/, '') + parsed.search + parsed.hash;
+            }
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.href;
+        } catch (error) {}
+        return '';
+    }
+
+    function productShareUrl(code) {
+        return 'https://www.brandeduk.com/shop-pc?product=' + encodeURIComponent(code);
+    }
+
+    function buildProductEmailCard() {
+        var code = String($('#productCodeDisplay').text() || '').trim();
+        var name = String($('#productTitle').text() || '').trim();
+        var price = String($('#tier1Price').text() || '').trim();
+        var image = absoluteEmailUrl($('#productMainImage').attr('src'));
+        if (!code || !name) return null;
+
+        var url = productShareUrl(code);
+        var safeCode = escapeEmailHtml(code);
+        var safeName = escapeEmailHtml(name);
+        var safePrice = escapeEmailHtml(price);
+        var safeUrl = escapeEmailHtml(url);
+        var imageCell = image
+            ? '<td width="96" valign="middle" style="width:96px;padding:0 16px 0 0;vertical-align:middle;">' +
+                '<img src="' + escapeEmailHtml(image) + '" alt="' + safeName + '" width="96" style="display:block;width:96px;height:auto;border:0;border-radius:12px;">' +
+              '</td>'
+            : '';
+        var priceLine = safePrice
+            ? '<div style="margin:3px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.3;color:#6689AF;">From <strong style="color:#1C2024;">' + safePrice + '</strong> each, ex. VAT</div>'
+            : '';
+        var html = '<div style="border-radius:16px;overflow:hidden;border:1px solid #E4E7EC;background:#FFFFFF;width:640px;max-width:100%;">' +
+            '<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;background:#FFFFFF;font-family:Arial,Helvetica,sans-serif;">' +
+            '<tr><td style="padding:12px 16px;">' +
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;">' +
+            '<tr>' + imageCell +
+            '<td valign="middle" style="vertical-align:middle;padding:0 18px 0 0;">' +
+            '<div style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.2;font-weight:400;color:#6689AF;">' + safeCode + '</div>' +
+            '<div style="margin:2px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:1.2;font-weight:700;color:#1C2024;">' + safeName + '</div>' +
+            priceLine +
+            '</td>' +
+            '<td width="156" valign="middle" align="right" style="width:156px;vertical-align:middle;text-align:right;">' +
+            '<a href="' + safeUrl + '" style="display:inline-block;background:#6689AF;color:#FFFFFF;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px;line-height:1;padding:12px 18px;border-radius:7px;">View product</a>' +
+            '</td></tr></table></td></tr></table></div>';
+        var plain = code + ' — ' + name + (price ? '\nFrom ' + price + ' each, ex. VAT' : '') + '\n' + url;
+        return { html: html, plain: plain };
+    }
+
+    var productCopyResetTimer = 0;
+
+    function markProductLinkCopied(button, copied) {
+        var label = button.querySelector('.p1-copy-link-label');
+        if (!label) return;
+        window.clearTimeout(productCopyResetTimer);
+        if (!copied) {
+            label.textContent = 'Copy failed';
+            button.classList.remove('is-copied');
+        } else {
+            label.textContent = 'Copied';
+            button.classList.add('is-copied');
+        }
+        productCopyResetTimer = window.setTimeout(function () {
+            label.textContent = 'Copy link';
+            button.classList.remove('is-copied');
+        }, 1600);
+    }
+
+    function copyRichCard(card) {
+        var copied = false;
+        function onCopy(event) {
+            event.preventDefault();
+            event.clipboardData.setData('text/html', card.html);
+            event.clipboardData.setData('text/plain', card.plain);
+            copied = true;
+        }
+        var holder = document.createElement('div');
+        holder.setAttribute('contenteditable', 'true');
+        holder.setAttribute('aria-hidden', 'true');
+        holder.style.cssText = 'position:fixed;left:-9999px;top:0;width:640px;';
+        holder.innerHTML = card.html;
+        document.body.appendChild(holder);
+        document.addEventListener('copy', onCopy);
+        var selection = window.getSelection();
+        var range = document.createRange();
+        range.selectNodeContents(holder);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try { document.execCommand('copy'); } catch (error) { copied = false; }
+        document.removeEventListener('copy', onCopy);
+        selection.removeAllRanges();
+        holder.remove();
+        return copied;
+    }
+
+    async function copyProductEmailCard(button) {
+        var card = buildProductEmailCard();
+        if (!card) {
+            markProductLinkCopied(button, false);
+            return;
+        }
+        var copied = false;
+        try {
+            if (navigator.clipboard && window.ClipboardItem) {
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        'text/html': new Blob([card.html], { type: 'text/html' }),
+                        'text/plain': new Blob([card.plain], { type: 'text/plain' })
+                    })
+                ]);
+                copied = true;
+            }
+        } catch (error) {
+            copied = false;
+        }
+        if (!copied) copied = copyRichCard(card);
+        if (!copied) {
+            try {
+                await navigator.clipboard.writeText(card.plain);
+                copied = true;
+            } catch (error) {
+                copied = false;
+            }
+        }
+        markProductLinkCopied(button, copied);
+    }
+
+    $(document).on('click', '#p1CopyProductLink', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        copyProductEmailCard(this);
+    });
+
     // Intercept product links
     $(document).on('click', 'a[href*="/product-detail"]', function(e) {
         e.preventDefault();
