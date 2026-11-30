@@ -84,8 +84,9 @@ test('desktop shows the same paginated offers and configures a new bundle with l
   await until(() => get('bundle-count').textContent === '2 buildable bundles', 'Expected only buildable offers from both API pages');
   const cards = [...grid.querySelectorAll('.bundle-card')];
   assert.deepEqual(cards.map(card => card.querySelector('h3').textContent), ['Printed Team Kit', 'Preview Kit']);
-  assert.match(cards[0].textContent, /3 × Crew T-shirt/);
-  assert.match(cards[0].textContent, /£49\.99/);
+  assert.match(cards[0].textContent, /Crew T-shirt/);
+  assert.match(cards[0].textContent, /£59\.99/);
+  assert.match(cards[0].textContent, /Build your bundle/);
   assert.equal(grid.textContent.includes('Coming soon'), false);
 
   cards[0].click();
@@ -123,6 +124,8 @@ test('desktop shows the same paginated offers and configures a new bundle with l
   logo.dispatchEvent(new window.Event('change', {bubbles: true}));
   assert.equal(get('continue').disabled, false);
   get('continue').click();
+  assert.match(get('step-content').textContent, /Review your bundle/);
+  get('continue').click();
   await until(() => /couldn’t verify/.test(get('step-status').textContent), 'The builder should report a rejected SKU selection');
   assert.equal(window.localStorage.getItem('quoteBasket'), null);
   validSelection = true;
@@ -148,6 +151,7 @@ test('desktop shows the same paginated offers and configures a new bundle with l
   const previewLogo = get('logo-file');
   Object.defineProperty(previewLogo, 'files', {value: [new window.File(['logo'], 'preview-logo.png', {type: 'image/png'})]});
   previewLogo.dispatchEvent(new window.Event('change', {bubbles: true}));
+  get('continue').click();
   get('continue').click();
   await until(() => JSON.parse(window.localStorage.getItem('quoteBasket') || '[]').length === 2,
     'The PC builder should accept a buildable draft with the same non-blocking approval result as mobile');

@@ -67,7 +67,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#273469">
     <title>Shop - BrandedUK</title>
-    <link rel="stylesheet" href="css/mobile.css?v=20261116-nohamburger">
+    <link rel="stylesheet" href="css/mobile.css?v=20261130-pricerange-tangerine-dawn">
     <link rel="stylesheet" href="css/header-v2.css?v=20261130-header-under">
     <link rel="stylesheet" href="css/search-suggestions.css?v=20261020a">
     <link rel="stylesheet" href="css/bottom-nav.css?v=20261115-closex">
@@ -1518,13 +1518,21 @@
             return m[(b||'').toLowerCase().trim()] || null;
         }
 
+        function pricesDiffer(minPrice, maxPrice) {
+            const minVal = Number(minPrice) || 0;
+            const maxVal = Number(maxPrice) || 0;
+            return Math.abs(minVal - maxVal) >= 0.005;
+        }
+
         function formatPriceRange(minPrice, maxPrice) {
             const minVal = Number(minPrice) || 0;
             const maxVal = Number(maxPrice) || 0;
-            if (Math.abs(minVal - maxVal) < 0.005) {
+            if (!pricesDiffer(minVal, maxVal)) {
                 return formatCurrency(minVal);
             }
-            return formatCurrency(minVal) + ' - ' + formatCurrency(maxVal);
+            return '<span class="price-min">' + formatCurrency(minVal) + '</span>'
+                + '<span class="price-range-sep"> - </span>'
+                + '<span class="price-max">' + formatCurrency(maxVal) + '</span>';
         }
 
         function getBaseTierPrice(product) {
@@ -2035,7 +2043,7 @@
                         ${(() => { const bn = product.brand || ''; if (!bn || ['absolute','ralawise'].some(ex => bn.toLowerCase().includes(ex))) return ''; const safe = String(bn).replace(/&/g,'&amp;').replace(/</g,'&lt;'); return `<span class="brand-name">${safe}</span>`; })()}
                     </div>
                     <div class="product-name">${(product.name||'').replace(/[\u00AE\u2122\u00A9]/g,'')}</div>
-                    <div class="product-price" data-price-min="${minPrice}" data-price-max="${maxPrice}">
+                    <div class="product-price${pricesDiffer(minPrice, maxPrice) ? ' is-range' : ''}" data-price-min="${minPrice}" data-price-max="${maxPrice}">
                         <span class="product-price-value">${formatPriceRange(minPrice, maxPrice)}</span>
                         <span class="product-price-suffix">${vatSuffix()}</span>
                     </div>
@@ -2316,7 +2324,8 @@
                 const max = Number(priceEl.dataset.priceMax);
                 const valueEl = priceEl.querySelector('.product-price-value');
                 if (valueEl && Number.isFinite(min) && Number.isFinite(max)) {
-                    valueEl.textContent = formatPriceRange(min, max);
+                    priceEl.classList.toggle('is-range', pricesDiffer(min, max));
+                    valueEl.innerHTML = formatPriceRange(min, max);
                 }
                 const suffixEl = priceEl.querySelector('.product-price-suffix');
                 if (suffixEl) {

@@ -1576,7 +1576,7 @@
         function adjustDrawerQty(index, delta) {
             const basket = readBasket();
             const item = basket[index];
-            if (!item) return;
+            if (!item || item.lineType === 'bundle') return;
             const next = Math.max(1, getItemQuantityDetails(item).total + delta);
             setItemQuantity(item, next);
             writeBasket(basket);
@@ -1585,7 +1585,7 @@
         function setDrawerQty(index, value) {
             const basket = readBasket();
             const item = basket[index];
-            if (!item) return;
+            if (!item || item.lineType === 'bundle') return;
             const parsed = parseInt(value, 10);
             const next = Number.isFinite(parsed) ? Math.min(99999, Math.max(1, parsed)) : getItemQuantityDetails(item).total;
             setItemQuantity(item, next);
@@ -1601,7 +1601,7 @@
 
         function openDrawerLogoEditor(index) {
             const item = readBasket()[index];
-            if (!item) return;
+            if (!item || item.lineType === 'bundle') return;
             const params = new URLSearchParams({
                 code: item.code || item.productCode || '',
                 product: item.code || item.productCode || '',
@@ -1763,6 +1763,7 @@
                             </div>
                             ${logoHtml}
                             <div class="basket-item-tools">
+                                <a class="basket-item-edit" href="/workwear-bundles/?force=desktop&amp;bundle=${encodeURIComponent(slug)}&amp;edit=${encodeURIComponent(item.id || '')}">Edit bundle</a>
                                 <button type="button" class="basket-item-remove" data-drawer-action="remove" data-index="${itemIndex}">Remove</button>
                             </div>
                         </div>

@@ -949,7 +949,11 @@
         .bundle-shop-card__thumbs { display: flex; gap: 6px; justify-content: flex-end; }
         .bundle-shop-card__thumbs img { width: 44px; height: 44px; object-fit: contain; border-radius: 7px; background: #f5f7fb; }
         .bundle-shop-card__preview h4 { margin: 0; font-size: .78rem; line-height: 1.2; text-align: right; }
+        .bundle-shop-card__detail { margin: 0; max-width: 28ch; color: #526178; font-size: 12px; line-height: 1.3; text-align: right; }
+        .basket-item-row--bundle { cursor: default; }
         .bundle-shop-card__number { margin: 2px 0 0; color: #344054; font-size: 12px; font-weight: 800; line-height: 1.2; text-align: left; }
+        .bundle-shop-card__lock { margin: 6px 0 0; max-width: 24ch; color: #667085; font-size: 12px; line-height: 1.35; text-align: left; }
+        .bundle-shop-card { cursor: pointer; }
         .bundle-shop-card__logo { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 112px; height: 64px; margin-top: 2px; padding: 4px; border-radius: 8px; background: #f4f6fa; }
         .bundle-shop-card__logo-art { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; object-position: center; background: transparent; }
         .bundle-shop-card__stamp { position: absolute; left: 50%; top: 50%; z-index: 1; display: block; width: auto; height: 86%; max-width: 86%; max-height: 86%; object-fit: contain; transform: translate(-50%, -50%) rotate(-6deg); pointer-events: none; opacity: 0.86; background: transparent; }
@@ -5331,22 +5335,24 @@
                     : '';
                 html += `
                 <div class="basket-item-row basket-item-row--bundle" data-index="${index}" data-line-type="bundle">
-                    <article class="bundle-shop-card">
+                    <article class="bundle-shop-card" onclick="modifyBundle(${index})">
                         <span class="bundle-shop-card__accent" aria-hidden="true"></span>
                         <div class="bundle-shop-card__meta">
                             <strong>${priceText}</strong>
                             <span>Team of ${count || 1}</span>
                             <span class="bundle-shop-card__items">${count || 1} items</span>
                             <p class="bundle-shop-card__number">Bundle n\u00B0 ${escapeAttr(number)}</p>
+                            <p class="bundle-shop-card__lock">Bundle price. Colour, size and logo changes open this bundle.</p>
                         </div>
                         <div class="bundle-shop-card__preview">
                             <div class="bundle-shop-card__thumbs">${thumbs}</div>
                             <h4>${title}</h4>
+                            ${(Array.isArray(item.chosenLines) ? item.chosenLines : []).map(line => line && line.detail ? `<p class="bundle-shop-card__detail">${escapeAttr(line.detail)}</p>` : '').join('')}
                             ${logoHtml}
                         </div>
                     </article>
                     <div class="bundle-shop-card__tools">
-                        <button type="button" class="bundle-row-edit" data-bundles-entry onclick="event.stopPropagation(); modifyBundle(${index})">Modifica bundle</button>
+                        <button type="button" class="bundle-row-edit" data-bundles-entry onclick="event.stopPropagation(); modifyBundle(${index})">Edit bundle</button>
                         <button type="button" class="item-row-remove" onclick="event.stopPropagation(); removeItem(${index})">Remove</button>
                     </div>
                 </div>`;
@@ -6014,10 +6020,10 @@
         const item = getBasket()[index];
         if (!isBundleLine(item)) return;
         const params = new URLSearchParams();
-        params.set('force', 'mobile');
+        params.set('force', 'desktop');
         params.set('bundle', item.bundleSlug || item.bundleId || '');
         if (item.id) params.set('edit', item.id);
-        window.location.href='/bundles?' + params.toString();
+        window.location.href = '/workwear-bundles/?' + params.toString();
     }
 
     function removeItem(index) {

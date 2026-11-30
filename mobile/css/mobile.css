@@ -9629,10 +9629,26 @@ body.bundle-build .product-info {
     color: #f97316;
 }
 
+.product-price.is-range .price-min {
+    color: #EE5B03;
+}
+
+.product-price.is-range .price-max {
+    color: #6689AF;
+}
+
+.product-price.is-range .price-range-sep {
+    color: #6b7280;
+}
+
 .product-price-suffix {
     font-size: 11px;
     font-weight: 400;
     color: #111827;
+}
+
+.product-price.is-range .product-price-suffix {
+    color: #6689AF;
 }
 
 /* Color Scrolling Bar - Identical to Desktop */

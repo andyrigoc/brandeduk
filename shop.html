@@ -1371,11 +1371,27 @@
             line-height: 1.2;
         }
 
+        .products-grid-shop .product-price.is-range .price-min {
+            color: #EE5B03;
+        }
+
+        .products-grid-shop .product-price.is-range .price-max {
+            color: #6689AF;
+        }
+
+        .products-grid-shop .product-price.is-range .price-range-sep {
+            color: #6b7280;
+        }
+
         .products-grid-shop .product-price-suffix {
             color: #111827;
             font-size: 11px;
             font-weight: 400;
             line-height: 1;
+        }
+
+        .products-grid-shop .product-price.is-range .product-price-suffix {
+            color: #6689AF;
         }
 
         .products-grid-shop .product-colors {
@@ -3130,7 +3146,7 @@
     <script src="brandedukv15-child/assets/js/api.js?v=20261103-brandcatalog"></script>
     <script src="brandedukv15-child/assets/data/organic-sustainable-codes.js?v=20261006-leaf3"></script>
     <script src="brandedukv15-child/assets/js/organic-leaf.js?v=20261112-inset1"></script>
-    <script src="brandedukv15-child/assets/js/shop-api.js?v=20261110-pricerange"></script>
+    <script src="brandedukv15-child/assets/js/shop-api.js?v=20261130-pricerange-colors"></script>
     <script>
         const SHOP_DEBUG = window.BRANDED_DEBUG === true;
         const shopDebug = (...args) => { if (SHOP_DEBUG) console.debug(...args); };
@@ -4776,9 +4792,10 @@
                 (product.priceBreaks || []).forEach(step => addPrice(step && step.price));
                 const minPrice = priceValues.length ? Math.min(...priceValues) : 0;
                 const maxPrice = priceValues.length ? Math.max(...priceValues) : 0;
-                const priceText = Math.abs(minPrice - maxPrice) < 0.005
-                    ? fmtCurrency(minPrice)
-                    : fmtCurrency(minPrice) + ' - ' + fmtCurrency(maxPrice);
+                const priceIsRange = Math.abs(minPrice - maxPrice) >= 0.005;
+                const priceText = priceIsRange
+                    ? '<span class="price-min">' + fmtCurrency(minPrice) + '</span><span class="price-range-sep"> - </span><span class="price-max">' + fmtCurrency(maxPrice) + '</span>'
+                    : fmtCurrency(minPrice);
                 const colors = Array.isArray(product.colors) ? product.colors : [];
                 const displayColors = colors.slice(0, 8);
                 const colorsHTML = displayColors.map((c, i) => {
@@ -4806,7 +4823,7 @@
                             ${(() => { const bn = product.brand || ''; if (!bn || ['absolute','ralawise'].some(ex => bn.toLowerCase().includes(ex))) return ''; const safe = String(bn).replace(/&/g,'&amp;').replace(/</g,'&lt;'); return `<span class="brand-name">${safe}</span>`; })()}
                         </div>
                         <div class="product-name">${(product.name || '').replace(/[\u00AE\u2122\u00A9]/g,'')}</div>
-                        <div class="product-price" data-price="${minPrice || 0}" data-price-min="${minPrice}" data-price-max="${maxPrice}">
+                        <div class="product-price${priceIsRange ? ' is-range' : ''}" data-price-min="${minPrice}" data-price-max="${maxPrice}">
                             <span class="product-price-value">${priceText}</span>
                             <span class="product-price-suffix">${fmtVat()}</span>
                         </div>
@@ -4892,6 +4909,11 @@
         window.addEventListener('focus', syncBasketBadge);
         window.addEventListener('storage', function (e) { if (e.key === 'quoteBasket') syncBasketBadge(); });
         window.addEventListener('basketUpdated', syncBasketBadge);
+        window.addEventListener('vatToggleChanged', function () {
+            if (window.ShopManager && typeof ShopManager.updatePrices === 'function') {
+                ShopManager.updatePrices();
+            }
+        });
 
         document.addEventListener('DOMContentLoaded', function () {
             const tabletSocialIcons = document.querySelectorAll('.tablet-top-bar .social-icon');

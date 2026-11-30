@@ -28,7 +28,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
     let opening = false;
     let saving = false;
 
-    const stepNames = ['Product', 'Colour', 'Customise'];
+    const stepNames = ['Overview', 'Items', 'Logo', 'Review'];
     const get = id => document.getElementById(id);
     const bundleDrawer = get('orderPopup');
     let popupOpen = false;
@@ -109,26 +109,92 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       };
     }
 
+    const groupIcons = {
+      polo: '<path d="M8 7 4.5 9.2 6.2 12 8 11v8h8v-8l1.8 1 1.7-2.8L16 7"/><path d="M10 7.2c.4 1.5 1 2.2 2 2.2s1.6-.7 2-2.2"/>',
+      hoodie: '<path d="M8 7.5 6 6 4 10l2 1.2V19h12v-7.8L20 10l-2-4-2 1.5"/><path d="M10 7.2c.4 1.4.9 2 2 2s1.6-.6 2-2"/><path d="M9 19v-3h6v3"/>',
+      jacket: '<path d="M8 6.5 5 8.5 6.5 12 8.2 11v8h7.6V11L17.5 12 19 8.5 16 6.5"/><path d="M10 6.8c.3 1.3.8 2 2 2s1.7-.7 2-2"/><path d="M12 8.8v10"/>',
+      cap: '<path d="M5 13a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1H5z"/><path d="M4 14h16l2.2 1.4c-1.6 1.6-4 1.8-8.2.2"/>',
+      tee: '<path d="M8 6.5 4.8 8.8 6.4 11.4 8 10.6V19h8v-8.4l1.6.8 1.6-2.6L16 6.5"/><path d="M10.2 6.6c.4 1.4 1 2.1 1.8 2.1s1.4-.7 1.8-2.1"/>'
+    };
+
+    function garmentGroupKey(name) {
+      const text = String(name || '').toLowerCase();
+      if (/polo/.test(text)) return 'polo';
+      if (/hoodie|sweat/.test(text)) return 'hoodie';
+      if (/jacket|softshell|fleece|gilet|bodywarmer/.test(text)) return 'jacket';
+      if (/beanie|cap\b|hat|headwear/.test(text)) return 'cap';
+      if (/t-?shirt|\btee\b/.test(text)) return 'tee';
+      return '';
+    }
+
+    function cardGroups(bundle) {
+      const labels = {
+        polo: 'Polo shirts',
+        hoodie: 'Hoodies / Sweatshirts',
+        jacket: 'Jackets',
+        cap: 'Caps / Beanies',
+        tee: 'T-shirts'
+      };
+      const buckets = new Map();
+      bundle.items.forEach(item => {
+        const name = catalogue[item.code]?.short || catalogue[item.code]?.name || item.code;
+        const key = garmentGroupKey(name) || item.code;
+        const bucket = buckets.get(key) || {key, icon: groupIcons[key] ? key : 'tee', quantity: 0, names: [], label: labels[key] || name};
+        bucket.quantity += item.quantity;
+        bucket.names.push(name);
+        bucket.label = bucket.names.length === 1 ? bucket.names[0] : (labels[key] || name);
+        buckets.set(key, bucket);
+      });
+      if (buckets.has('polo') && buckets.has('tee')) {
+        const polo = buckets.get('polo');
+        const tee = buckets.get('tee');
+        buckets.delete('polo');
+        buckets.delete('tee');
+        buckets.set('polo', {key: 'polo', icon: 'polo', quantity: polo.quantity + tee.quantity, label: 'Polo shirts / T-shirts'});
+      }
+      return [...buckets.values()];
+    }
+
+    function statLabel(label) {
+      return escape(label).replace(' / ', '/<br>');
+    }
+
+    function cardHero(bundle) {
+      const lead = bundle.items[0];
+      const image = lead ? photo(lead.code, 'card-hero-img') : '';
+      const pieces = bundle.deal.qty || pieceCount(bundle);
+      return {image, pieces};
+    }
+
+    function cardStats(bundle) {
+      const groups = cardGroups(bundle);
+      return `<ul class="card-stats" style="--groups:${Math.max(1, Math.min(groups.length, 4))}">
+        ${groups.map(group => `<li>
+          <svg viewBox="0 0 24 24" aria-hidden="true">${groupIcons[group.icon] || groupIcons.tee}</svg>
+          <span><strong>${group.quantity}</strong><em>${statLabel(group.label)}</em></span>
+        </li>`).join('')}
+      </ul>`;
+    }
+
     function renderShop() {
       get('bundle-count').textContent = `${bundles.length} buildable ${bundles.length === 1 ? 'bundle' : 'bundles'}`;
       get('bundle-grid').innerHTML = bundles.map(bundle => {
+        const hero = cardHero(bundle);
         return `
         <article class="bundle-card" data-id="${escape(bundle.id)}" tabindex="0" role="button"
           aria-label="${escape('Build ' + bundle.title)}">
-          <figure class="card-art">
-            ${bundlePhotos(bundle)}
-            <span class="piece-label">${bundle.deal.qty || pieceCount(bundle)} items</span>
+          <figure class="card-hero">
+            ${hero.image}
+            <figcaption>
+              <span class="card-kicker">Workwear bundle</span>
+              <h3>${escape(bundle.title)}</h3>
+              <p>Create a custom uniform bundle for your team.</p>
+            </figcaption>
           </figure>
-          <div class="card-content">
-            <h3>${escape(bundle.title)}</h3>
-            <p class="inclusion">${inclusion(bundle)}</p>
-            <ul class="pack-contents" aria-label="Included garments">
-              ${bundle.items.map(item => `<li data-code="${escape(item.code)}">${item.quantity} × ${escape(catalogue[item.code].short)}</li>`).join('')}
-            </ul>
-            <div class="card-bottom">
-              ${price(bundle.exVat, bundle.incVat)}
-              <span class="btn primary">Build bundle <span aria-hidden="true">→</span></span>
-            </div>
+          ${cardStats(bundle)}
+          <div class="card-bar">
+            <p><strong>${money(bundle.incVat)}</strong> <small>incl. VAT</small><span>${hero.pieces} items</span></p>
+            <span class="card-cta">Build your bundle <span aria-hidden="true">→</span></span>
           </div>
         </article>`;
       }).join('');
@@ -140,9 +206,9 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         selections: Object.fromEntries(bundle.items.map(item => [item.code, []])),
         colours: Object.fromEntries(bundle.items.map(item => [item.code, variants.get(item.code).colours[0]])),
         method: bundle.methods.length === 1 ? bundle.methods[0] : '',
-        family: 'all', colourPage: null, selectionPage: 0,
+        family: 'all', colourPage: null, selectionPage: 0, itemView: 'edit',
         decoration: {},
-        logo: null, notes: '', fileError: '',
+        logo: null, logoUrl: '', notes: '', fileError: '',
       };
     }
 
@@ -235,40 +301,45 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
 
     function renderStep() {
       const bundle = draft.bundle;
-      get('bundle-title').textContent = bundle.title;
-      get('bundle-caption').textContent = [bundle.deal.bundleNumber ? 'Bundle #' + bundle.deal.bundleNumber : '', pieceCount(bundle) + ' items', money(bundle.exVat) + ' ex VAT'].filter(Boolean).join(' · ');
-      const stepNotes = ['Overview', 'Choose a finish', 'Add your design'];
+      bundleDrawer.setAttribute('aria-label', bundle.title);
+      bundleDrawer.classList.toggle('is-overview', draft.step === 0);
       get('flow-progress').innerHTML = stepNames.map((name, index) => {
         const complete = index < draft.step;
         const current = index === draft.step;
         const state = current ? ' is-active' : (complete ? ' is-complete' : '');
-        const body = `<span class="pc-progress-number">${index + 1}</span><span><strong>${name}</strong><small>${stepNotes[index]}</small></span>`;
+        const body = `<span class="bp-step-num">${complete ? '✓' : index + 1}</span><span>${name}</span>`;
         if (complete) {
           return `<li class="${state.trim()}"><button type="button" class="step-hit" data-action="step" data-step="${index}">${body}</button></li>`;
         }
         return `<li class="${state.trim()}" ${current ? 'aria-current="step"' : ''}>${body}</li>`;
       }).join('');
-      const renderers = [renderOverview, renderColour, renderCustomise];
+      const renderers = [renderOverview, renderItems, renderLogo, renderReview];
       stepContent.innerHTML = renderers[draft.step]();
-      if (draft.step === 1) refreshQuantities();
+      if (draft.step === 1 && draft.itemView !== 'summary') refreshQuantities();
       refreshFooter();
     }
 
     function renderOverview() {
       const bundle = draft.bundle;
+      const hero = cardHero(bundle);
       return `
-        <h3 tabindex="-1">What’s included</h3>
-        <p class="caption">${inclusion(bundle)}</p>
-        <div class="overview-grid">
-          <div class="included-list">
-            ${bundle.items.map(item => `<button class="included-item" type="button" data-action="pick-item" data-code="${escape(item.code)}">
-              ${photo(item.code, 'thumb')}
-              <span><span class="line-name">${escape(catalogue[item.code].name)}</span><span class="sku">${escape(item.code)}</span></span>
-              <span class="qty-pill">×${item.quantity}</span>
-            </button>`).join('')}
-          </div>
-          <figure class="overview-art">${bundlePhotos(bundle)}</figure>
-        </div>`;
+        <section class="bp-overview">
+          <figure class="card-hero">
+            ${hero.image}
+            <figcaption>
+              <span class="card-kicker">Workwear bundle</span>
+              <h3 tabindex="-1">${escape(bundle.title)}</h3>
+              <p>Create a custom uniform bundle for your team.</p>
+            </figcaption>
+          </figure>
+          ${cardStats(bundle)}
+        </section>`;
+    }
+
+    function renderItems() {
+      if (draft.itemView === 'summary' && quantitiesComplete()) return renderItemsSummary();
+      draft.itemView = 'edit';
+      return renderItemsEditor();
     }
 
     function offeredPositions(code) {
@@ -299,85 +370,125 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       </div>`;
     }
 
-    function renderColour() {
+    function renderItemsEditor() {
       const code = draft.activeCode;
       const product = catalogue[code];
       const variants = draft.variants.get(code);
       const selected = draft.colours[code];
-      const colours = variants.colours.map(name => ({name, image: variants.images.get(name), family: familyId(name)}));
-      const visible = colours.filter(entry => draft.family === 'all' || entry.family === draft.family);
-      const selectedIndex = Math.max(0, visible.findIndex(entry => entry.name === selected));
+      const colours = variants.colours.map(name => ({name, image: variants.images.get(name)}));
+      const selectedIndex = Math.max(0, colours.findIndex(entry => entry.name === selected));
       const page = draft.colourPage ?? Math.floor(selectedIndex / coloursPerPage);
       const pageStart = page * coloursPerPage;
       const preview = variants.images.get(selected) || product.image || photos[code];
       const sizes = sizesFor(variants, selected);
+      const pages = Math.ceil(colours.length / coloursPerPage);
       return `
-        <div class="progress-row colour-progress">
-          <p class="alloc-readout" id="allocation-progress" aria-live="polite"></p>
-          <div class="qty-bar" id="quantity-progress" role="progressbar" aria-valuemin="0"
-            aria-valuemax="${pieceCount(draft.bundle)}" aria-valuenow="0" aria-label="Items allocated">
-            <span class="qty-bar-fill"></span>
+        <section class="bp-items">
+          <div class="bp-head">
+            <h3 tabindex="-1">Build your bundle – Items</h3>
+            <p>Choose colours and sizes for each garment.</p>
           </div>
-        </div>
-        <div class="flow-head">
-          <div>
-            <h3 tabindex="-1">Choose your colour</h3>
-            <p class="caption">Select a finish to preview this garment. The same bundle quantity is split across the colours you use.</p>
-          </div>
-        </div>
-        ${garmentTabs()}
-        <div class="colour-layout">
-          <figure class="colour-stage">
-            ${preview ? `<img src="${escape(preview)}" alt="${escape(product.name + ' ' + selected)}" width="432" height="432">` : ''}
-            <figcaption><strong>${escape(product.name)}</strong><span>${escape(selected || '')}</span></figcaption>
-          </figure>
-          <div class="colour-panel page-2">
-            <div class="bundle-palette">
-              <div class="p2-filter-group">
-                <div class="bundle-palette-heading">
-                  <span class="p2-filter-title">Filter By Colour</span>
-                  ${pager('colours', 'Colour pages', page, Math.ceil(visible.length / coloursPerPage))}
-                </div>
-                <div class="p2-filter-options" role="group" aria-label="Filter by colour">
-                  ${colourFamilies.map(([id, label]) => `
-                    <button class="p2-filter-chip${draft.family === id ? ' is-active' : ''}" type="button" data-action="family" data-family="${id}"
-                      aria-pressed="${draft.family === id}">
-                      ${id === 'all' ? '' : `<span class="p2-filter-dot" style="background:${familyDot[id]}" aria-hidden="true"></span>`}${label}
-                    </button>`).join('')}
-                  <button class="p2-filter-reset" type="button" data-action="family" data-family="all">Reset <span aria-hidden="true">↶</span></button>
-                </div>
-              </div>
-              <div class="colour-swatches-grid">
-                ${visible.slice(pageStart, pageStart + coloursPerPage).map(entry => `
-                  <button class="colour-swatch-item${selected === entry.name ? ' selected' : ''}" type="button" data-action="colour" data-colour="${escape(entry.name)}"
-                    aria-pressed="${selected === entry.name}" title="${escape(entry.name)}">
-                    <span class="swatch-thumb">${entry.image || preview ? `<img src="${escape(entry.image || preview)}" alt="" loading="lazy">` : ''}</span>
-                    <span class="swatch-info"><span class="swatch-name">${escape(entry.name)}</span></span>
-                  </button>`).join('') || '<p class="caption">No colours in this group.</p>'}
-              </div>
+          <div class="progress-row colour-progress">
+            <p class="alloc-readout" id="allocation-progress" aria-live="polite"></p>
+            <div class="qty-bar" id="quantity-progress" role="progressbar" aria-valuemin="0"
+              aria-valuemax="${pieceCount(draft.bundle)}" aria-valuenow="0" aria-label="Items allocated">
+              <span class="qty-bar-fill"></span>
             </div>
-            <section class="size-block" id="variant-editor" aria-label="Choose sizes">
-              <div class="editor-heading">
-                <h4>Sizes</h4><span class="remaining" id="remaining"></span>
-              </div>
-              <div class="size-grid${sizes.length < 4 ? ' few' : ''}">
-                ${sizes.map(size => escape(size)).map(size => `<div class="size-row">
-                  <span class="size-label">${size}</span>
-                  <div class="quantity-control">
-                    <button type="button" data-action="decrease" data-size="${size}" aria-label="Decrease ${size}">−</button>
-                    <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${size}" aria-label="${size} quantity">
-                    <button type="button" data-action="increase" data-size="${size}" aria-label="Increase ${size}">+</button>
-                  </div>
-                </div>`).join('')}
-              </div>
-              <div class="bundle-size-actions">
-                <div class="selected-lines" id="selected-lines" aria-label="Selected variants"></div>
-                <button type="button" class="btn secondary next-garment" id="next-garment"
-                  data-action="next-garment" hidden>Next garment →</button>
-              </div>
-            </section>
           </div>
-        </div>`;
+          <div class="bp-split">
+            <div class="bp-groups" role="list">
+              ${draft.bundle.items.map(item => {
+                const done = allocated(item.code) === item.quantity;
+                return `<button class="bp-group${item.code === code ? ' is-current' : ''}${done ? ' is-done' : ''}" type="button" data-action="garment" data-code="${escape(item.code)}" aria-pressed="${item.code === code}">
+                  <span class="bp-tick" aria-hidden="true">${done ? '✓' : ''}</span>
+                  <span>${escape(catalogue[item.code].short || catalogue[item.code].name)}</span>
+                  <b data-counter="${escape(item.code)}">${allocated(item.code)} / ${item.quantity}</b>
+                </button>`;
+              }).join('')}
+            </div>
+            <div class="bp-editor">
+              <div>
+                <h4>${escape(product.name)}</h4>
+                <p class="caption">${escape(selected || '')}</p>
+                <div class="bp-swatch-head">
+                  <span>Colour</span>
+                  ${pager('colours', 'Colour pages', page, pages)}
+                </div>
+                <div class="bp-swatches">
+                  ${colours.slice(pageStart, pageStart + coloursPerPage).map(entry => `
+                    <button class="bp-swatch${selected === entry.name ? ' is-selected' : ''}" type="button" data-action="colour" data-colour="${escape(entry.name)}"
+                      aria-pressed="${selected === entry.name}" title="${escape(entry.name)}">
+                      ${entry.image || preview ? `<img src="${escape(entry.image || preview)}" alt="">` : ''}
+                    </button>`).join('') || '<p class="caption">No colours for this garment.</p>'}
+                </div>
+                <section class="size-block" id="variant-editor" aria-label="Choose sizes">
+                  <div class="editor-heading">
+                    <h4>Sizes</h4><span class="remaining" id="remaining"></span>
+                  </div>
+                  <div class="size-grid bp-sizes${sizes.length < 4 ? ' few' : ''}">
+                    ${sizes.map(size => escape(size)).map(size => `<div class="size-row">
+                      <span class="size-label">${size}</span>
+                      <div class="quantity-control">
+                        <button type="button" data-action="decrease" data-size="${size}" aria-label="Decrease ${size}">−</button>
+                        <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${size}" aria-label="${size} quantity">
+                        <button type="button" data-action="increase" data-size="${size}" aria-label="Increase ${size}">+</button>
+                      </div>
+                    </div>`).join('')}
+                  </div>
+                  <div class="bundle-size-actions">
+                    <div class="selected-lines" id="selected-lines" aria-label="Selected variants"></div>
+                    <button type="button" class="btn secondary next-garment" id="next-garment"
+                      data-action="next-garment" hidden>Next garment →</button>
+                  </div>
+                </section>
+              </div>
+              <figure class="bp-preview">
+                ${preview ? `<img src="${escape(preview)}" alt="${escape(product.name + ' ' + (selected || ''))}" width="432" height="432">` : ''}
+              </figure>
+            </div>
+          </div>
+        </section>`;
+    }
+
+    function renderItemsSummary() {
+      const bundle = draft.bundle;
+      const total = pieceCount(bundle);
+      return `
+        <section class="bp-items">
+          <div class="bp-head">
+            <h3 tabindex="-1">Items – All selected</h3>
+            <p>Your bundle is complete. ${total} of ${total} items selected.</p>
+          </div>
+          <p class="bp-complete">${total} / ${total} items</p>
+          <div class="bp-split">
+            <div class="bp-groups">
+              ${bundle.items.map(item => `<button class="bp-group is-done" type="button" data-action="garment" data-code="${escape(item.code)}">
+                <span class="bp-tick" aria-hidden="true">✓</span>
+                <span>${escape(catalogue[item.code].short || catalogue[item.code].name)}</span>
+                <b>${item.quantity} / ${item.quantity}</b>
+              </button>`).join('')}
+            </div>
+            <div class="bp-breakdown">
+              <h4>Size &amp; colour breakdown</h4>
+              ${bundle.items.map(item => `
+                <article>
+                  <strong>${escape(catalogue[item.code].name)}</strong>
+                  <div class="bp-review-shots">
+                    ${reviewByColour(item.code).map(group => {
+                      const src = colourImage(item.code, group.colour);
+                      return `<figure class="bp-review-shot">
+                        ${src ? `<img src="${escape(src)}" alt="${escape(group.colour)}" width="128" height="128">` : '<span class="bp-review-fallback" aria-hidden="true"></span>'}
+                        <figcaption>
+                          <b>${escape(group.colour)}</b>
+                          <span>${escape(group.sizes.join(', '))}</span>
+                        </figcaption>
+                      </figure>`;
+                    }).join('')}
+                  </div>
+                </article>`).join('')}
+            </div>
+          </div>
+        </section>`;
     }
 
     function decorationChosen() {
@@ -388,11 +499,32 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       });
     }
 
+    function clearLogoPreview() {
+      if (draft.logoUrl) {
+        try { URL.revokeObjectURL(draft.logoUrl); } catch (error) { /* ignore */ }
+      }
+      draft.logoUrl = '';
+    }
+
+    function attachLogo(file) {
+      clearLogoPreview();
+      draft.logo = file;
+      draft.fileError = '';
+      const previewable = /^image\//.test(file.type) || /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
+      if (!previewable || typeof URL.createObjectURL !== 'function') return;
+      try { draft.logoUrl = URL.createObjectURL(file); } catch (error) { draft.logoUrl = ''; }
+    }
+
     function renderUpload() {
+      ensureLogoPreview();
+      const preview = draft.logoUrl
+        ? `<img class="logo-preview" src="${escape(draft.logoUrl)}" alt="Preview of ${escape(draft.logo?.name || 'your logo')}">`
+        : '';
       return `
         <div class="upload-zone">
           <input class="visually-hidden" id="logo-file" type="file"
             accept=".png,.jpg,.jpeg,.pdf,.svg,.eps,.ai" aria-label="Upload your logo">
+          ${preview}
           <label class="btn secondary" for="logo-file">${draft.logo ? 'Replace logo' : 'Upload your logo'}</label>
           ${draft.logo ? `<p class="file-name">${escape(draft.logo.name)}</p>
             <button class="text-action" type="button" data-action="remove-logo">Remove logo</button>`
@@ -456,6 +588,18 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       if (quantity > 0) otherLines.push({colour, size, quantity});
       draft.selections[code] = otherLines;
       if (input && input.value !== '' && quantity !== proposed) input.value = quantity;
+      const itemRemaining = item.quantity - allocated(code);
+      if (itemRemaining === 0) {
+        const next = draft.bundle.items.find(entry => allocated(entry.code) < entry.quantity);
+        if (next) {
+          chooseGarment(next.code);
+          return;
+        }
+        draft.itemView = 'summary';
+        renderStep();
+        return;
+      }
+      draft.itemView = 'edit';
       refreshQuantities(input);
     }
 
@@ -506,10 +650,11 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
     function chooseGarment(code) {
       if (!draft.bundle.items.some(item => item.code === code)) return;
       draft.activeCode = code;
+      draft.itemView = 'edit';
       draft.colourPage = null;
       draft.selectionPage = 0;
       renderStep();
-      stepContent.querySelector('.garment-tab[aria-pressed="true"]')?.focus({preventScroll: true});
+      stepContent.querySelector('.bp-group[aria-pressed="true"], .bp-swatch[aria-pressed="true"]')?.focus({preventScroll: true});
     }
 
     function chooseColour(colour) {
@@ -526,10 +671,11 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
 
     function renderLogo() {
       const methods = draft.bundle.methods;
+      const notes = draft.notes.slice(0, 500);
       return `
-        <h3 tabindex="-1">Add your logo</h3>
-        <p class="caption">One logo for the whole bundle.</p>
-        <div class="branding">
+        <section class="bp-logo">
+          <h3 tabindex="-1">Add your logo</h3>
+          <p>Upload your company logo and add any notes for your bundle.</p>
           ${methods.length === 1 ? '<p class="inclusion">Printing included</p>' : `
             <fieldset><legend>Application method</legend>
               <div class="methods">${methods.map(method => `
@@ -537,19 +683,12 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
                   ${draft.method === method ? 'checked' : ''}> ${method}</label>`).join('')}
               </div>
             </fieldset>`}
-          <div class="upload-zone">
-            <input class="visually-hidden" id="logo-file" type="file"
-              accept=".png,.jpg,.jpeg,.pdf,.svg,.eps,.ai" aria-label="Upload your logo">
-            <label class="btn secondary" for="logo-file">${draft.logo ? 'Replace logo' : 'Upload your logo'}</label>
-            ${draft.logo ? `<p class="file-name">${escape(draft.logo.name)}</p>
-              <button class="text-action" type="button" data-action="remove-logo">Remove logo</button>`
-              : '<p class="caption">PNG, JPG, PDF, SVG, EPS or AI</p>'}
-            <p class="error" role="alert">${escape(draft.fileError)}</p>
-          </div>
-          <label class="notes-label" for="notes">Notes for our team (optional)
-            <textarea id="notes" placeholder="Add any instructions for your logo.">${escape(draft.notes)}</textarea>
+          ${renderUpload()}
+          <label class="notes-label" for="notes">Additional notes <span>(optional)</span>
+            <textarea id="notes" maxlength="500" placeholder="e.g. logo position, thread colour, or any other notes for your team…">${escape(notes)}</textarea>
+            <small id="notes-count">${notes.length} / 500</small>
           </label>
-        </div>`;
+        </section>`;
     }
 
     function selectionSummary(bundle, selections) {
@@ -564,44 +703,99 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         </section>`).join('');
     }
 
+    function ensureLogoPreview() {
+      if (!draft || draft.logoUrl || !draft.logo) return;
+      const file = draft.logo;
+      const previewable = /^image\//.test(file.type) || /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
+      if (!previewable || typeof URL.createObjectURL !== 'function') return;
+      try { draft.logoUrl = URL.createObjectURL(file); } catch (error) { draft.logoUrl = ''; }
+    }
+
+    function colourImage(code, colour) {
+      const product = draft.variants.get(code);
+      const fromColour = product && product.images ? product.images.get(colour) : '';
+      return fromColour || (catalogue[code] && catalogue[code].image) || '';
+    }
+
+    function reviewByColour(code) {
+      const groups = new Map();
+      (draft.selections[code] || []).forEach(line => {
+        const group = groups.get(line.colour) || {colour: line.colour, sizes: []};
+        group.sizes.push(line.size + ' ×' + line.quantity);
+        groups.set(line.colour, group);
+      });
+      return [...groups.values()];
+    }
+
     function renderReview() {
+      ensureLogoPreview();
+      const bundle = draft.bundle;
+      const logoName = draft.logo?.name || 'No logo yet';
       return `
-        <h3 tabindex="-1">Review your bundle</h3>
-        <p class="caption">${pieceCount(draft.bundle)} items · ${inclusion(draft.bundle)}</p>
-        <section class="review-section">
-          <div class="review-title"><h4>Garments</h4>
-            <button class="text-action" type="button" data-action="step" data-step="1">Edit colours &amp; sizes</button>
-          </div>
-          ${selectionSummary(draft.bundle, draft.selections)}
-        </section>
-        <section class="review-section">
-          <div class="review-title"><h4>Logo and notes</h4>
-            <button class="text-action" type="button" data-action="step" data-step="2">Edit logo</button>
-          </div>
-          <p class="caption">${draft.method} · ${escape(draft.logo?.name ?? '')}</p>
-          ${draft.notes.trim() ? `<p class="review-note">${escape(draft.notes.trim())}</p>` : ''}
+        <section class="bp-review">
+          <h3 tabindex="-1">Review your bundle</h3>
+          <p>Check your items, sizes, colours and logo before adding to basket.</p>
+          ${bundle.items.map(item => `
+            <article class="bp-review-row">
+              <div class="bp-review-main">
+                <p class="bp-review-title"><strong>${escape(catalogue[item.code].name)}</strong> <span>${item.quantity} items</span></p>
+                <div class="bp-review-shots">
+                  ${reviewByColour(item.code).map(group => {
+                    const src = colourImage(item.code, group.colour);
+                    return `<figure class="bp-review-shot">
+                      ${src ? `<img src="${escape(src)}" alt="${escape(group.colour)}" width="128" height="128">` : '<span class="bp-review-fallback" aria-hidden="true"></span>'}
+                      <figcaption>
+                        <b>${escape(group.colour)}</b>
+                        <span>${escape(group.sizes.join(', '))}</span>
+                      </figcaption>
+                    </figure>`;
+                  }).join('')}
+                </div>
+              </div>
+              <button class="text-action" type="button" data-action="edit-garment" data-code="${escape(item.code)}">Edit</button>
+            </article>`).join('')}
+          <article class="bp-review-row">
+            <div class="bp-review-main">
+              <div class="bp-review-shots">
+                <figure class="bp-review-shot">
+                  ${draft.logoUrl
+                    ? `<img class="logo-preview" src="${escape(draft.logoUrl)}" alt="Preview of ${escape(logoName)}" width="128" height="128">`
+                    : '<span class="bp-review-fallback" aria-hidden="true"></span>'}
+                  <figcaption>
+                    <b>Uploaded logo</b>
+                    <span>${escape(logoName)}</span>
+                    ${draft.notes.trim() ? `<p class="review-note">${escape(draft.notes.trim())}</p>` : ''}
+                  </figcaption>
+                </figure>
+              </div>
+            </div>
+            <button class="text-action" type="button" data-action="step" data-step="2">Edit</button>
+          </article>
         </section>`;
     }
 
     function refreshFooter() {
+      const bundle = draft.bundle;
       const last = draft.step === stepNames.length - 1;
-      continueButton.className = last ? 'p4-btn-next' : 'btn-continue next';
-      continueButton.innerHTML = last
-        ? 'ADD TO BASKET <span aria-hidden="true">→</span>'
-        : 'NEXT <span aria-hidden="true">→</span>';
+      const labels = ['Build your bundle', 'Continue to logo', 'Review your bundle', draft.lineId ? 'Save bundle' : 'Add bundle to basket'];
+      continueButton.className = 'bp-next';
+      continueButton.innerHTML = (saving && last ? 'Saving…' : labels[draft.step]) + ' <span aria-hidden="true">→</span>';
       get('back').hidden = draft.step === 0;
+      get('bundle-title').textContent = money(bundle.incVat) + ' incl. VAT';
+      get('bundle-caption').textContent = pieceCount(bundle) + ' items';
       let status = '';
       let ready = true;
       if (draft.step === 1 && !quantitiesComplete()) {
-        const left = pieceCount(draft.bundle) - allocatedTotal();
-        status = left + (left === 1 ? ' item left to allocate' : ' items left to allocate');
+        const left = pieceCount(bundle) - allocatedTotal();
+        status = left + ' left';
         ready = false;
       }
       if (draft.step === 2) {
-        if (!decorationChosen()) status = 'Choose a position to continue.';
+        if (!decorationChosen()) status = 'Choose a print position to continue.';
         else if (!logoComplete()) status = 'Upload your logo to continue.';
-        ready = quantitiesComplete() && decorationChosen() && logoComplete();
+        ready = decorationChosen() && logoComplete();
       }
+      if (last) ready = quantitiesComplete() && decorationChosen() && logoComplete();
       continueButton.disabled = saving || !ready;
       get('step-status').textContent = status || (saving ? 'Checking your bundle…' : draft.saveError || '');
     }
@@ -617,12 +811,14 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         const placed = Object.entries(draft.decoration[item.code] || {})
           .filter(([, method]) => method)
           .map(([position, method]) => position + ' · ' + method);
+        const picks = draft.selections[item.code] || [];
         const detail = lines.concat(placed).join(', ');
+        const colourShot = picks[0] ? colourImage(item.code, picks[0].colour) : '';
         return {
           quantity: item.quantity,
           label: catalogue[item.code].name,
           detail: detail,
-          image: garmentSrc(item.code)
+          image: colourShot || garmentSrc(item.code)
         };
       });
     }
@@ -631,6 +827,15 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       return new Promise(resolve => {
         if (!file) {
           resolve(null);
+          return;
+        }
+        if (!(file instanceof File)) {
+          resolve({
+            filename: file.name || file.filename || 'Uploaded logo',
+            logoId: file.logoId || '',
+            ref: file.ref || file.logo || '',
+            logo: file.logo || file.ref || ''
+          });
           return;
         }
         const image = /^image\//.test(file.type) || /\.(png|jpe?g|gif|webp)$/i.test(file.name);
@@ -722,7 +927,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
           filename: savedLogo.filename,
           logoId: savedLogo.logoId || '',
           ref: savedLogo.ref || '',
-          logo: savedLogo.ref || '',
+          logo: savedLogo.logo || savedLogo.ref || '',
           position: 'bundle',
           positionLabel: 'Bundle logo',
           method: 'dtf',
@@ -731,9 +936,10 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         } : null;
         const lines = bundleLines(bundle);
         const quote = readQuoteBasket();
-        quote.push({
+        const entryId = draft.lineId || ('bundle-' + bundle.id + '-' + Date.now());
+        const entry = {
           lineType: 'bundle',
-          id: 'bundle-' + bundle.id + '-' + Date.now(),
+          id: entryId,
           name: bundle.title,
           bundleId: bundle.id,
           bundleSlug: bundle.deal.slug,
@@ -744,6 +950,8 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
           bundlePrice: bundle.exVat / 100,
           qty: 1,
           image: lines.find(line => line.image)?.image || '',
+          thumbs: lines.map(line => line.image).filter(Boolean),
+          itemCount: pieceCount(bundle),
           chosenLines: lines,
           logos: logoRecord ? [logoRecord] : [],
           selection: {
@@ -752,7 +960,10 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
             allocations: selections,
             method: 'Print'
           }
-        });
+        };
+        const existing = draft.lineId ? quote.findIndex(item => item && item.id === draft.lineId) : -1;
+        if (existing >= 0) quote[existing] = entry;
+        else quote.push(entry);
         writeQuoteBasket(quote);
         window.location.href = '/basket#orderSummary';
       } catch {
@@ -830,6 +1041,10 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
           }
           break;
         case 'garment': chooseGarment(button.dataset.code); break;
+        case 'edit-garment':
+          draft.step = 1;
+          chooseGarment(button.dataset.code);
+          break;
         case 'colour': chooseColour(button.dataset.colour); break;
         case 'family': {
           draft.family = button.dataset.family;
@@ -881,6 +1096,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
           break;
         }
         case 'remove-logo':
+          clearLogoPreview();
           draft.logo = null;
           draft.fileError = '';
           renderStep();
@@ -901,7 +1117,10 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       if (input.matches('[data-quantity]')) {
         changeQuantity(input.dataset.quantity, input.value === '' ? 0 : input.valueAsNumber, input);
       } else if (input.id === 'notes') {
-        draft.notes = input.value;
+        draft.notes = input.value.slice(0, 500);
+        if (input.value !== draft.notes) input.value = draft.notes;
+        const count = get('notes-count');
+        if (count) count.textContent = draft.notes.length + ' / 500';
       }
     });
     stepContent.addEventListener('change', event => {
@@ -915,8 +1134,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       if (input.id === 'logo-file' && input.files.length > 0) {
         const file = input.files[0];
         if (artworkAccepted(file)) {
-          draft.logo = file;
-          draft.fileError = '';
+          attachLogo(file);
         } else {
           draft.fileError = 'Choose a PNG, JPG, PDF, SVG, EPS or AI file.';
         }
@@ -942,6 +1160,58 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       });
     }
 
+    async function resumeBasketEdit() {
+      const params = new URLSearchParams(location.search);
+      const editId = params.get('edit') || '';
+      const bundleKey = params.get('bundle') || '';
+      if (!editId && !bundleKey) return;
+      const line = readQuoteBasket().find(item =>
+        item && item.lineType === 'bundle' &&
+        ((editId && item.id === editId) || (!editId && (item.bundleSlug === bundleKey || item.bundleId === bundleKey)))
+      );
+      if (!line) return;
+      const entry = bundles.find(item => item.id === line.bundleSlug || item.id === line.bundleId || item.deal.slug === line.bundleSlug);
+      if (!entry) return;
+      try {
+        await openBundle(entry.id);
+      } catch (error) {
+        return;
+      }
+      if (!popupOpen || !draft || draft.bundle.id !== entry.id) return;
+      const saved = (line.selection && line.selection.allocations) || {};
+      draft.lineId = line.id;
+      draft.notes = (line.selection && line.selection.notes) || '';
+      if (line.selection && draft.bundle.methods.includes(line.selection.method)) draft.method = line.selection.method;
+      draft.selections = Object.fromEntries(draft.bundle.items.map(item => [
+        item.code,
+        (Array.isArray(saved[item.code]) ? saved[item.code] : []).map(row => ({
+          colour: row.colour,
+          size: row.size,
+          quantity: Number(row.quantity) || 0
+        })).filter(row => row.quantity > 0)
+      ]));
+      const logo = (line.selection && line.selection.logo) || (Array.isArray(line.logos) && line.logos[0]) || null;
+      if (logo) {
+        const raw = String(logo.logo || logo.ref || '');
+        const storage = window.BrandedQuoteStorage;
+        let logoUrl = '';
+        if (storage && typeof storage.resolveSrc === 'function') logoUrl = storage.resolveSrc(raw, logo.logoId) || '';
+        else if (raw.indexOf('bklogo:') !== 0) logoUrl = raw;
+        draft.logo = {
+          name: logo.filename || logo.name || 'Uploaded logo',
+          filename: logo.filename || logo.name || 'Uploaded logo',
+          logoId: logo.logoId || '',
+          ref: logo.ref || raw,
+          logo: raw
+        };
+        draft.logoUrl = logoUrl;
+      }
+      const ready = quantitiesComplete();
+      draft.itemView = ready ? 'summary' : 'edit';
+      draft.step = ready && draft.logo ? 3 : (ready ? 2 : 1);
+      renderStep();
+    }
+
     async function refreshCatalogue() {
       const count = get('bundle-count');
       const grid = get('bundle-grid');
@@ -952,6 +1222,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
           .sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
           .map(desktopOffer);
         renderShop();
+        await resumeBasketEdit();
       } catch {
         count.textContent = '';
         grid.innerHTML = '<p role="alert">We couldn’t load the bundles. <button class="btn secondary" type="button" data-action="retry-catalogue">Try again</button></p>';

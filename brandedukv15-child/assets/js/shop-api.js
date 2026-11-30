@@ -79,13 +79,21 @@ const ShopManager = (function () {
         return vatOn ? 'inc VAT' : 'ex VAT';
     }
 
+    function pricesDiffer(minPrice, maxPrice) {
+        const minVal = Number(minPrice) || 0;
+        const maxVal = Number(maxPrice) || 0;
+        return Math.abs(minVal - maxVal) >= 0.005;
+    }
+
     function formatPriceRange(minPrice, maxPrice) {
         const minVal = Number(minPrice) || 0;
         const maxVal = Number(maxPrice) || 0;
-        if (Math.abs(minVal - maxVal) < 0.005) {
+        if (!pricesDiffer(minVal, maxVal)) {
             return formatCurrency(minVal);
         }
-        return formatCurrency(minVal) + ' - ' + formatCurrency(maxVal);
+        return '<span class="price-min">' + formatCurrency(minVal) + '</span>'
+            + '<span class="price-range-sep"> - </span>'
+            + '<span class="price-max">' + formatCurrency(maxVal) + '</span>';
     }
 
     function getProductPriceRange(product) {
@@ -335,7 +343,7 @@ const ShopManager = (function () {
                     ${brandName && !['absolute','ralawise'].some(ex => brandName.toLowerCase().includes(ex)) ? (brandLogo ? `<img src="${brandLogo}" alt="${brandName}" class="brand-logo" title="${brandName}">` : `<span class="brand-name">${brandName}</span>`) : ''}
                 </div>
                 <div class="product-name">${(product.name||'').replace(/[\u00AE\u2122\u00A9]/g,'')}</div>
-                <div class="product-price" data-price-min="${minPrice}" data-price-max="${maxPrice}">
+                <div class="product-price${pricesDiffer(minPrice, maxPrice) ? ' is-range' : ''}" data-price-min="${minPrice}" data-price-max="${maxPrice}">
                     <span class="product-price-value">${formatPriceRange(minPrice, maxPrice)}</span>
                     <span class="product-price-suffix">${vatSuffix()}</span>
                 </div>
@@ -905,7 +913,9 @@ const ShopManager = (function () {
             const max = Number(priceEl.dataset.priceMax);
             const valueEl = priceEl.querySelector('.product-price-value');
             if (valueEl && Number.isFinite(min)) {
-                valueEl.textContent = formatPriceRange(min, Number.isFinite(max) ? max : min);
+                const maxVal = Number.isFinite(max) ? max : min;
+                priceEl.classList.toggle('is-range', pricesDiffer(min, maxVal));
+                valueEl.innerHTML = formatPriceRange(min, maxVal);
             }
             const suffixEl = priceEl.querySelector('.product-price-suffix');
             if (suffixEl) {
