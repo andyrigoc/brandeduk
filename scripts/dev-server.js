@@ -175,7 +175,8 @@ function serveStatic(req, res) {
     }
     const previewFiles = {
         '/__preview/prechat': 'scripts/prechat-preview/mobile.html',
-        '/__preview/prechat-adapter.js': 'scripts/prechat-preview/adapter.js'
+        '/__preview/prechat-adapter.js': 'scripts/prechat-preview/adapter.js',
+        '/__preview/chat-return.js': 'scripts/chat-return-preview.js'
     };
     if (previewFiles[urlPath]) {
         const file = path.join(ROOT,previewFiles[urlPath]);
@@ -231,10 +232,24 @@ function serveStatic(req, res) {
             // Explicit local review mode; never included in production HTML.
             // Load before storefront scripts so no real Crisp SDK can initialise.
             const preview=requestUrl.searchParams.get('prechat-preview')==='1'||/(?:^|;\s*)buk_prechat_preview=1(?:;|$)/.test(req.headers.cookie||'');
-            if (preview && path.extname(servedPath)==='.html') {
-                data=Buffer.from(data.toString().replace(/<head([^>]*)>/i,'<head$1><script src="/__preview/prechat-adapter.js"></script>'));
+            const chatReturnPreview = requestUrl.searchParams.get('chat-return-preview') === '1' ||
+                /(?:^|;\s*)buk_chat_return_preview=1(?:;|$)/.test(req.headers.cookie || '');
+            const headers = { 'Content-Type': contentType(servedPath), 'Cache-Control': 'no-store' };
+            const setCookies = [];
+            if (path.extname(servedPath) === '.html' && (preview || chatReturnPreview)) {
+                const scripts = [];
+                if (preview) scripts.push('<script src="/__preview/prechat-adapter.js"></script>');
+                if (chatReturnPreview) scripts.push('<script src="/__preview/chat-return.js"></script>');
+                data = Buffer.from(data.toString().replace(/<head([^>]*)>/i, '<head$1>' + scripts.join('')));
             }
-            send(res, 200, { 'Content-Type': contentType(servedPath), 'Cache-Control':'no-store' }, data);
+            if (chatReturnPreview && requestUrl.searchParams.get('chat-return-preview') === '1') {
+                setCookies.push('buk_chat_return_preview=1; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax');
+            }
+            if (preview && path.extname(servedPath) === '.html') {
+                setCookies.push('buk_prechat_preview=1; Path=/; HttpOnly; SameSite=Strict');
+            }
+            if (setCookies.length) headers['Set-Cookie'] = setCookies;
+            send(res, 200, headers, data);
         }
     });
 }

@@ -2,6 +2,32 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
+  <script>
+  (function () {
+    var MOBILE = '/bundle-configurator/';
+    function force() {
+      try { return (new URLSearchParams(location.search).get('force') || '').toLowerCase(); } catch (e) { return ''; }
+    }
+    function isPhone() {
+      var ua = (navigator.userAgent || '').toLowerCase();
+      var uaDataMobile = false;
+      try { uaDataMobile = !!(navigator.userAgentData && navigator.userAgentData.mobile); } catch (e) {}
+      var isIPad = ua.indexOf('ipad') !== -1 || (ua.indexOf('macintosh') !== -1 && (navigator.maxTouchPoints || 0) > 1);
+      var isIPhone = ua.indexOf('iphone') !== -1 || ua.indexOf('ipod') !== -1;
+      var isAndroid = ua.indexOf('android') !== -1;
+      var isAndroidTablet = isAndroid && ua.indexOf('mobile') === -1;
+      var isTablet = isIPad || isAndroidTablet || ua.indexOf('tablet') !== -1 || ua.indexOf('silk') !== -1;
+      return !isTablet && (uaDataMobile || isIPhone || (isAndroid && ua.indexOf('mobile') !== -1));
+    }
+    function wide() {
+      return window.matchMedia ? window.matchMedia('(min-width: 700px)').matches : window.innerWidth >= 700;
+    }
+    var f = force();
+    var mobile = f === 'mobile' || isPhone() || (f !== 'desktop' && !wide());
+    if (!mobile) return;
+    location.replace(MOBILE + location.search + location.hash);
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#273469">
   <title>Workwear bundles | Branded UK</title>
@@ -14,8 +40,8 @@
   <link rel="stylesheet" href="../brandedukv15-child/assets/css/components/header-basket-lottie.css?v=20260927-basketnoflash1">
   <link rel="stylesheet" href="../test-order-popup/order-overlay.css?v=20261111-look">
   <link rel="stylesheet" href="../test-order-popup/pc-product-popup.css?v=20261107-off-center">
-  <link rel="stylesheet" href="styles.css?v=20261111-real">
-  <link rel="stylesheet" href="site-look.css?v=20261111-real">
+  <link rel="stylesheet" href="styles.css?v=20261125-buildable-only">
+  <link rel="stylesheet" href="site-look.css?v=20261125-compact-colours">
 </head>
 <body id="top">
   <div class="header-with-promo">
@@ -1143,8 +1169,9 @@
     <section class="shop-section" id="bundle-list" aria-labelledby="shop-title">
       <div class="section-heading">
         <h2 id="shop-title">Shop bundles</h2>
-        <span id="bundle-count"></span>
+        <span id="bundle-count" role="status"></span>
       </div>
+      <p class="error" id="catalogue-error" role="alert"></p>
       <div class="bundle-grid" id="bundle-grid"></div>
       <p class="caption">Illustrative product images.</p>
     </section>
@@ -1204,9 +1231,9 @@
   </dialog>
 
   <script src="../brandedukv15-child/assets/js/header-basket-lottie.js?v=20261012-allpages"></script>
-  <script src="../brandedukv15-child/assets/js/header.js?v=20261021-hivis-unified"></script>
+  <script src="../brandedukv15-child/assets/js/header.js?v=20261126-bundles-nav"></script>
   <script src="../brandedukv15-child/assets/js/pc-nav-overflow.js?v=20261012-navmore" defer></script>
   <script src="../brandedukv15-child/assets/js/storage/quote-storage.js"></script>
-  <script src="app.js?v=20261111-real" defer></script>
+  <script src="app.js?v=20261126-same-mobile" type="module"></script>
 </body>
 </html>

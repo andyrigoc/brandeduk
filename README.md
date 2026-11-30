@@ -93,6 +93,17 @@ Playwright is not a project dependency; install it separately (for example
 `http://127.0.0.1:5510`; override with `CUSTOMIZER_TEST_URL`. It never changes
 the basket in the user's preview browser.
 
+## Workwear bundles
+
+The desktop page (`/workwear-bundles/`) and the forced mobile page
+(`/bundle-configurator/?force=mobile`) use the same live bundle catalogue.
+The desktop page keeps its own builder and loads live colour and size combinations
+for offers whose live catalogue components are linked and buildable.
+In its Colour step, long palettes are paged so size controls stay inside the
+popup without scrolling.
+Preview it with `npm run dev`, then run
+`node --test tests\desktop-bundles.test.cjs` for a focused regression check.
+
 ## 📋 Requirements
 
 - **WordPress**: 6.0+

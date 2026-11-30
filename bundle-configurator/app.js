@@ -4,7 +4,7 @@ import {
   newDraft, choiceValid, quotas, allocated, variantsValid, setChoice, setAllocation,
   acceptedFile, logoValid, readyToAdd
 } from './catalogue.js?v=20261116-printonly';
-import { loadBundles, loadDetail, loadAllDetails, loadComponentOptions, validateSelection, availability } from './bundle-api.js?v=20261116-printonly';
+import { loadBundles, loadDetail, loadAllDetails, loadComponentOptions, validateSelection, availability } from './bundle-api.js?v=20261125-same-catalogue';
 playBundlesPageIntro();
 
 const icons = {

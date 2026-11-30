@@ -168,6 +168,7 @@ function normalizeSummary(row) {
     title: cleanTitle(row.name),
     qty: Number(row.totalItemQuantity) || 0,
     price: Math.round(Number(row.priceExVat) * 100) || 0,
+    apiOrderable: row.orderable === true,
     orderable: row.orderable === true,
     status: row.status,
     catalogueStatus: row.catalogueStatus,
@@ -240,6 +241,10 @@ const isPromotionOnly = row => row.promotionOnly === true || /discount code/i.te
 // the whole page costs 3 requests. (The API allows 100 requests a minute per
 // visitor, so one request per bundle is not an option.) Older API builds ignore
 // it; those bundles load their contents later through loadAllDetails().
+//
+// PC (/workwear-bundles) and mobile (/bundle-configurator) both render this
+// list and nothing else. A bundle is on the catalogue only when it can be
+// built. Discount codes and rows with missing products stay in the API.
 export async function loadBundles() {
   const rows = [];
   for (let page = 1, pages = 1; page <= pages; page += 1) {
@@ -247,10 +252,10 @@ export async function loadBundles() {
     rows.push(...(data.bundles || []));
     pages = data.totalPages || 1;
   }
-  return rows.filter(row => !isPromotionOnly(row)).map(row => {
+  return rows.filter(row => !isPromotionOnly(row)).flatMap(row => {
     const deal = normalizeSummary(row);
     if (Array.isArray(row.components)) applyDetail(deal, row);
-    return deal;
+    return availability(deal).state === 'ready' ? [deal] : [];
   });
 }
 
@@ -258,6 +263,7 @@ export async function loadDetail(deal) {
   if (deal.detail) return deal;
   const data = await cachedGet(`/api/bundles/${encodeURIComponent(deal.slug)}`);
   if (data.bundle) {
+    deal.apiOrderable = data.bundle.orderable === true;
     // Keep any storefront activation (linked catalogue) — do not let a draft
     // CMS flag wipe orderable before applyDetail can re-enable Build.
     deal.orderable = deal.orderable || data.bundle.orderable === true;

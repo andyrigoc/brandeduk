@@ -4,6 +4,32 @@
   <meta charset="utf-8">
   <script>
   (function () {
+    var PC = '/workwear-bundles/';
+    function force() {
+      try { return (new URLSearchParams(location.search).get('force') || '').toLowerCase(); } catch (e) { return ''; }
+    }
+    function isPhone() {
+      var ua = (navigator.userAgent || '').toLowerCase();
+      var uaDataMobile = false;
+      try { uaDataMobile = !!(navigator.userAgentData && navigator.userAgentData.mobile); } catch (e) {}
+      var isIPad = ua.indexOf('ipad') !== -1 || (ua.indexOf('macintosh') !== -1 && (navigator.maxTouchPoints || 0) > 1);
+      var isIPhone = ua.indexOf('iphone') !== -1 || ua.indexOf('ipod') !== -1;
+      var isAndroid = ua.indexOf('android') !== -1;
+      var isAndroidTablet = isAndroid && ua.indexOf('mobile') === -1;
+      var isTablet = isIPad || isAndroidTablet || ua.indexOf('tablet') !== -1 || ua.indexOf('silk') !== -1;
+      return !isTablet && (uaDataMobile || isIPhone || (isAndroid && ua.indexOf('mobile') !== -1));
+    }
+    function wide() {
+      return window.matchMedia ? window.matchMedia('(min-width: 700px)').matches : window.innerWidth >= 700;
+    }
+    var f = force();
+    var desktop = f === 'desktop' || (!isPhone() && f !== 'mobile' && wide());
+    if (!desktop) return;
+    location.replace(PC + location.search + location.hash);
+  })();
+  </script>
+  <script>
+  (function () {
     var BACK = 'buk-z-back';
     var DIR = 'buk-z-dir';
     function directionNow() {
@@ -159,7 +185,7 @@
   <script src="/brandedukv15-child/assets/js/api-config.js?v=20261114-blackthumbs"></script>
   <script src="/brandedukv15-child/assets/js/storage/quote-storage.js?v=20261116-bundlecart"></script>
   <script src="/brandedukv15-child/assets/js/cart.js?v=20261116-bundlecart"></script>
-  <script type="module" src="./app.js?v=20261116-upload3"></script>
+  <script type="module" src="./app.js?v=20261125-same-catalogue"></script>
 <link rel="preload" as="image" href="/brandedukv15-child/assets/images/ui/navbar/bundles-apron-negativa.png"><link rel="preload" as="image" href="/brandedukv15-child/assets/images/ui/navbar/bundles-apron-positiva.png">
 </head>
 <body>

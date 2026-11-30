@@ -164,6 +164,8 @@
                         match = link;
                     }
                 } catch (error) { /* ignore invalid href */ }
+            }             else if (!types.length && !isDeals && !isIndustryLanding && /\/(?:workwear-bundles|bundles)\/?$/.test(window.location.pathname) && label === 'Bundles') {
+                match = link;
             } else if (!types.length && !isDeals && !isIndustryLanding && label === 'All Products') {
                 match = link;
             }
