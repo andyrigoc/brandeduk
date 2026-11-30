@@ -29,12 +29,19 @@
             return 'https://api.brandeduk.com';
         }
 
+        if (typeof window.resolveBrandedApiBase === 'function') {
+            return String(window.resolveBrandedApiBase() || 'https://api.brandeduk.com')
+                .replace(/\/+$/, '')
+                .replace(/\/api$/i, '');
+        }
+
         const override = window.BRANDED_API_BASE_URL ||
+            window.API_BASE_URL ||
             document.documentElement.getAttribute('data-api-base-url') ||
             '';
 
         if (override) {
-            return override.replace(/\/+$/, '').replace(/\/api$/, '');
+            return String(override).replace(/\/+$/, '').replace(/\/api$/i, '');
         }
 
         return 'https://api.brandeduk.com';

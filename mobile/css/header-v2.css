@@ -389,6 +389,7 @@ body:has(.mobile-header--v2) {
 }
 
 body:has(.mobile-header--v2) .header-with-promo {
+    position: relative;
     z-index: 1200;
     min-height: var(--header-height);
 }
@@ -403,7 +404,8 @@ body:has(.mobile-header--v2) .header-with-promo {
 }
 
 body:has(.mobile-header--v2) .mobile-header--v2 {
-    z-index: 2;
+    z-index: 200;
+    background: #fff;
 }
 
 /* The suggestion dropdown lives inside the header, so lift the header above

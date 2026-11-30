@@ -154,7 +154,7 @@
         }
     </style>
     <link rel="stylesheet" href="css/mobile.css?v=20261116-bundleghost">
-    <link rel="stylesheet" href="css/header-v2.css?v=20261116-bundlegap">
+    <link rel="stylesheet" href="css/header-v2.css?v=20261130-header-under">
     <link rel="stylesheet" href="css/bottom-nav.css?v=20261118-solidbar">
     <link rel="stylesheet" href="css/rainbow-atc-bar.css?v=20261019-navy">
     <link rel="stylesheet" href="css/breadcrumbs.css?v=20260407a">
@@ -1264,7 +1264,7 @@
     <script src="js/marker-editor.js?v=20260531a"></script>
     <script src="../brandedukv15-child/assets/js/api-config.js?v=20261118-lanphone"></script>
     <script src="../brandedukv15-child/assets/js/api.js?v=20261107-colourprice"></script>
-    <script src="../brandedukv15-child/assets/js/product-recommendations.js?v=20261130-product-open"></script>
+    <script src="../brandedukv15-child/assets/js/product-recommendations.js?v=20261130-alts"></script>
     <script>
     // Initialize Related & Alternative Recommendations on Customize page
     (function () {
@@ -1272,6 +1272,8 @@
 
         function getProductCode() {
             try {
+                var pathCode = (window.location.pathname || '').match(/\/product\/([^/]+)\/?$/i);
+                if (pathCode) return decodeURIComponent(pathCode[1]);
                 var params = new URLSearchParams(window.location.search);
                 var code = params.get('code');
                 if (code) return code;
