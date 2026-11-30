@@ -2603,7 +2603,7 @@
     </div>
 
     <script src="brandedukv15-child/assets/js/cart.js?v=20260417"></script>
-    <script src="mobile/js/mobile.js?v=20261120-mark"></script>
+    <script src="mobile/js/mobile.js?v=20261130-product-open"></script>
     <script src="/brandeduk.com/js/home-snow.js?v=20261120-logocenter"></script>
     <!-- customize.js only needed on customize pages, not homepage -->
     <script src="mobile/hero/hero.js?v=20261017-nopause"></script>
@@ -2612,7 +2612,7 @@
     <script src="mobile/js/header-menu.js?v=20261116-nohamburger"></script>
     <script src="mobile/js/faq.js?v=20260102"></script>
     <!-- Desktop Header JS -->
-    <script src="brandedukv15-child/assets/js/header.js?v=20261021-hivis-unified"></script>
+    <script src="brandedukv15-child/assets/js/header.js?v=20261130-product-open"></script>
     <script src="brandedukv15-child/assets/js/api-config.js?v=20261112-apiproxy"></script>
     <script src="brandedukv15-child/assets/js/account.js?v=20260521-home-auth"></script>
     <script src="brandedukv15-child/assets/js/account-panel.js?v=20261112-accountphoto"></script>
@@ -3380,6 +3380,7 @@
     </script>
 
 <!-- Featured Products (Home Highlights) -->
+<script src="/brandedukv15-child/assets/js/shop-route.js?v=20261130-product-open"></script>
 <script>
 (function() {
     'use strict';
@@ -3428,7 +3429,7 @@
     function buildCard(item, index, isDuplicate) {
         var card = document.createElement('a');
         card.className = 'carousel-item';
-        card.href='/mobile/customize-mobile?code=' + encodeURIComponent(item.style_code || '');
+        card.href = window.BrandedShopRoute ? BrandedShopRoute.publicProductUrl(item.style_code || '') : '/product/' + encodeURIComponent(item.style_code || '');
         card.style.setProperty('--i', String(index + 1));
         if (isDuplicate) {
             card.setAttribute('aria-hidden', 'true');

@@ -67,6 +67,7 @@
     <meta name="twitter:description" id="twitterDescription" content="Browse custom workwear product details, sizing, and pricing at BrandedUK. Add embroidery or screen print custom logos.">
     <meta name="twitter:image" id="twitterImage" content="https://www.brandeduk.com/brandedukv15-child/assets/images/ui/bd-logo-3d.png">
 
+    <script src="/brandedukv15-child/assets/js/shop-route.js?v=20261130-product-open"></script>
     <script>
         (function() {
             var cleanUrl = 'https://www.brandeduk.com/product';
@@ -87,6 +88,10 @@
             document.getElementById('ogUrl').setAttribute('content', cleanUrl);
             document.getElementById('twitterUrl').setAttribute('content', cleanUrl);
 
+            if (code && window.BrandedShopRoute && BrandedShopRoute.wantsMobileProduct()) {
+                window.location.replace(BrandedShopRoute.mobileProductUrl(code) + (window.location.hash || ''));
+                return;
+            }
             if (code) {
                 var targetPath = '/product/' + encodeURIComponent(code);
                 var here = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
@@ -102,7 +107,7 @@
     <link rel="stylesheet" href="brandedukv15-child/assets/css/components/header.css?v=20251230">
     <link rel="stylesheet" href="brandedukv15-child/assets/css/components/promo-bar.css?v=20260425a">
     <script src="brandedukv15-child/assets/js/pc-header-template.js?v=20261117-lockup"></script>
-    <script src="brandedukv15-child/assets/js/pc-header.js?v=20261118-minibasket"></script>
+    <script src="brandedukv15-child/assets/js/pc-header.js?v=20261130-product-open"></script>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js" media="(min-width: 700px)">
     <link rel="preload" as="fetch" href="brandedukv15-child/assets/images/ui/cart-icon-loader.json" crossorigin media="(min-width: 700px)">
@@ -2547,7 +2552,7 @@
 <script src="brandedukv15-child/assets/js/variant-pricing.js?v=20261104"></script>
 <script src="brandedukv15-child/assets/js/pages/product.js?v=20261104-variant-pricing"></script>
 <script src="brandedukv15-child/assets/js/api.js?v=20260124f"></script>
-<script src="brandedukv15-child/assets/js/product-recommendations.js?v=20260403b"></script>
+<script src="brandedukv15-child/assets/js/product-recommendations.js?v=20261130-product-open"></script>
 <script src="brandedukv15-child/assets/js/pages/customize-positions-inline.js?v=20260124d"></script>
 <!-- Color Change Modal removed - auto-save on color change -->
 

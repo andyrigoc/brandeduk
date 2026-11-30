@@ -394,7 +394,9 @@ async function submitMobileSearch(input, query) {
         sessionStorage.setItem('selectedProductData', JSON.stringify({ code, name: product.label || '' }));
         sessionStorage.setItem('customizeFreshItem', '1');
     } catch (e) { /* the ?code= in the URL is enough */ }
-    window.location.href = `/${getMobileBaseUrl()}customize-mobile?code=${encodeURIComponent(code)}`;
+    window.location.href = (window.BrandedShopRoute && typeof window.BrandedShopRoute.productUrl === 'function')
+        ? window.BrandedShopRoute.productUrl(code)
+        : `/${getMobileBaseUrl()}customize-mobile?code=${encodeURIComponent(code)}`;
 }
 
 function initSearch() {
@@ -484,7 +486,9 @@ function initSearch() {
             if (products.length) html += '<div class="suggestion-group-title">Product Results</div>';
 
             products.slice(0, 8).forEach(product => {
-                const detailUrl = `/${baseUrl}customize-mobile?code=${product.value}`;
+                const detailUrl = (window.BrandedShopRoute && typeof window.BrandedShopRoute.productUrl === 'function')
+                    ? window.BrandedShopRoute.productUrl(product.value)
+                    : `/${baseUrl}customize-mobile?code=${product.value}`;
                 const imgUrl = product.image || '/brandedukv15-child/assets/images/ui/no-image.png';
                 const safeName = (product.label || '').replace(/'/g, "\\'");
                 const brand = product.brand || product.brand_name || '';

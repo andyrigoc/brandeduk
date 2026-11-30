@@ -327,7 +327,7 @@
     function loadHeaderBehaviour() {
         if (window.__brandedukHeaderScriptsInitialized === true) return;
         var script = document.createElement('script');
-        script.src = new URL('js/header.js?v=20260924-header3', assetsRoot).href;
+        script.src = new URL('js/header.js?v=20261130-product-open', assetsRoot).href;
         script.dataset.pcHeaderBehaviour = 'true';
         document.head.appendChild(script);
     }
@@ -369,10 +369,10 @@
             });
         }
         chain.then(function () {
-            return appendScript('js/pc-search.js?v=20261120-nocount', { 'data-pc-search': 'true' });
+            return appendScript('js/pc-search.js?v=20261130-product-route', { 'data-pc-search': 'true' });
         }).catch(function () {
             // Search should still work even if the eco badge assets fail to load.
-            appendScript('js/pc-search.js?v=20261120-nocount', { 'data-pc-search': 'true' });
+            appendScript('js/pc-search.js?v=20261130-product-route', { 'data-pc-search': 'true' });
         });
     }
 
@@ -380,7 +380,7 @@
     function loadPcDeals() {
         if (window.BrandedPcDealsInitialized || document.querySelector('script[data-pc-deals]')) return;
         var script = document.createElement('script');
-        script.src = new URL('js/pc-deals.js?v=20261121-deals', assetsRoot).href;
+        script.src = new URL('js/pc-deals.js?v=20261130-product-route', assetsRoot).href;
         script.setAttribute('data-pc-deals', 'true');
         document.head.appendChild(script);
     }

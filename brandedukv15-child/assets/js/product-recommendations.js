@@ -158,6 +158,14 @@
     }
 
     function buildProductUrl(code, pageType) {
+        if (window.BrandedShopRoute) {
+            if (pageType === 'mobile' && typeof window.BrandedShopRoute.mobileProductUrl === 'function') {
+                return window.BrandedShopRoute.mobileProductUrl(code);
+            }
+            if (typeof window.BrandedShopRoute.productUrl === 'function') {
+                return window.BrandedShopRoute.productUrl(code);
+            }
+        }
         const safeCode = encodeURIComponent(code || '');
 
         if (pageType === 'mobile') {

@@ -4144,7 +4144,7 @@
 <script src="brandedukv15-child/assets/js/storage/quote-storage.js?v=20261028-fit-upload"></script>
 <script src="brandedukv15-child/assets/js/cart.js?v=20261025-storage"></script>
 <script src="brandedukv15-child/assets/js/shared-config.js?v=20261120-avif"></script>
-<script src="brandedukv15-child/assets/js/header.js?v=20261021-hivis-unified"></script>
+<script src="brandedukv15-child/assets/js/header.js?v=20261130-product-open"></script>
 <script src="brandedukv15-child/assets/js/api-config.js?v=20261021-local-catalog-proxy"></script>
 <script src="brandedukv15-child/assets/js/api.js?v=20261025-filterfix"></script>
 <script src="brandedukv15-child/assets/data/organic-sustainable-codes.js?v=20261006-leaf3"></script>
@@ -4160,8 +4160,9 @@
 <script src="mobile/js/popup-contact.js?v=20261003-consent"></script>
 <script src="mobile/js/whatsapp.js?v=20261116-prechat"></script>
 <script src="brandeduk.com/js/product-types-menu.js?v=20261006-apibase"></script>
-<script src="brandedukv15-child/assets/js/pc-search.js?v=20261120-nocount"></script>
-<script src="brandedukv15-child/assets/js/pc-deals.js?v=20261121-deals"></script>
+<script src="brandedukv15-child/assets/js/shop-route.js?v=20261130-product-open"></script>
+<script src="brandedukv15-child/assets/js/pc-search.js?v=20261130-product-route"></script>
+<script src="brandedukv15-child/assets/js/pc-deals.js?v=20261130-product-route"></script>
 <script>
 // Header Top Basket functionality
 (function() {
@@ -4610,7 +4611,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var safeName = name.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
             var safeImg = img.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
 
-            return '<a class="ac-prod" href="shop-pc.html?product=' + encodeURIComponent(code) + '" data-code="' + encodeURIComponent(code) + '" data-name="' + safeName + '">' +
+            return '<a class="ac-prod" href="' + (window.BrandedShopRoute ? BrandedShopRoute.publicProductUrl(code) : '/product/' + encodeURIComponent(code)) + '" data-code="' + encodeURIComponent(code) + '" data-name="' + safeName + '">' +
                 '<img class="ac-prod-img" src="' + safeImg + '" alt="" onerror="this.src=\'brandedukv15-child/assets/images/ui/no-image.png\'">' +
                 '<div class="ac-prod-info">' +
                     '<div class="ac-prod-name">' + highlightMatch(name, query) + '</div>' +
@@ -4761,7 +4762,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function buildCard(item, index, isDuplicate) {
         var card = document.createElement('a');
         card.className = 'carousel-item';
-        card.href='/shop-pc?product=' + encodeURIComponent(item.style_code || '');
+        card.href = window.BrandedShopRoute ? BrandedShopRoute.publicProductUrl(item.style_code || '') : '/product/' + encodeURIComponent(item.style_code || '');
         card.style.setProperty('--i', String(index + 1));
         if (isDuplicate) {
             card.setAttribute('aria-hidden', 'true');

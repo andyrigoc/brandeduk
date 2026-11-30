@@ -42,7 +42,10 @@
     }
 
     function productUrl(code) {
-        return absolute('/shop-pc?product=' + encodeURIComponent(code));
+        var path = (window.BrandedShopRoute && typeof window.BrandedShopRoute.productUrl === 'function')
+            ? window.BrandedShopRoute.productUrl(code)
+            : '/product/' + encodeURIComponent(code);
+        return absolute(path);
     }
 
     function viewAllUrl(data) {

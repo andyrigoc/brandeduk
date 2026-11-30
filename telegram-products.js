@@ -164,8 +164,7 @@
 
     var view = document.createElement('a');
     view.className = 'view-link';
-    view.href = 'https://www.brandeduk.com/mobile/customize-mobile?code=' +
-      encodeURIComponent(product.code);
+    view.href = 'https://www.brandeduk.com/product/' + encodeURIComponent(product.code);
     view.setAttribute('aria-label', 'View ' + product.code + ' on Branded UK');
     view.innerHTML = 'View <span aria-hidden="true">↗</span>';
     view.addEventListener('click', function (event) {

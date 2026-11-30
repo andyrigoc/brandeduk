@@ -79,7 +79,10 @@
     }
 
     function productUrl(code) {
-        return new URL('/shop-pc?product=' + encodeURIComponent(code), projectRoot).href;
+        var path = (window.BrandedShopRoute && typeof window.BrandedShopRoute.productUrl === 'function')
+            ? window.BrandedShopRoute.productUrl(code)
+            : '/product/' + encodeURIComponent(code);
+        return new URL(path, projectRoot).href;
     }
 
     function shopUrl(query) {

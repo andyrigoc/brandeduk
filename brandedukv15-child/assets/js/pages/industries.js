@@ -56,6 +56,9 @@
     }
 
     function productUrl(code) {
+        if (window.BrandedShopRoute && typeof window.BrandedShopRoute.productUrl === 'function') {
+            return window.BrandedShopRoute.productUrl(code);
+        }
         var safeCode = encodeURIComponent(code);
         return '/product/' + safeCode + (isMobile() ? '?force=mobile' : '');
     }
@@ -199,7 +202,7 @@
         var image = function (url) {
             return url && url.charAt(0) === '~' ? data.imageBase + url.slice(1) : url;
         };
-        var href = '/product/' + encodeURIComponent(record.c);
+        var href = productUrl(record.c);
         var methods = [];
         if (record.m & 1) methods.push('<span class="method-item best-seller">' + ICONS.crown + '<span>Best Seller</span></span>');
         if (record.m & 2) methods.push('<span class="method-item recommended"><span>Recommended</span></span>');

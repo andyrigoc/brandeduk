@@ -710,7 +710,9 @@
                 let html = '<div class="suggestion-group-title">Product Results</div>';
 
                 products.slice(0, 8).forEach(product => {
-                    const detailUrl = '/product/' + encodeURIComponent(product.value) + (isMobile ? '?force=mobile' : '');
+                    const detailUrl = (window.BrandedShopRoute && typeof window.BrandedShopRoute.productUrl === 'function')
+                        ? window.BrandedShopRoute.productUrl(product.value)
+                        : '/product/' + encodeURIComponent(product.value) + (isMobile ? '?force=mobile' : '');
                     const imgUrl = product.image || '/brandedukv15-child/assets/images/ui/no-image.png';
                     const brand = product.brand || product.brand_name || '';
                     const priceVal = Number(product.price);

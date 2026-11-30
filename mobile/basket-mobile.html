@@ -2022,7 +2022,9 @@
             // Product image/name opens the product detail flow. Logo editing
             // remains available through the separate customization action.
             if (productCode) {
-                window.location.href = `/product-mobile?code=${encodeURIComponent(productCode)}`;
+                window.location.href = window.BrandedShopRoute
+                    ? BrandedShopRoute.mobileProductUrl(productCode)
+                    : '/mobile/customize-mobile?code=' + encodeURIComponent(productCode);
                 return;
             }
             

@@ -448,7 +448,9 @@ function goToProduct(code, evt = null, selectedColor = null) {
     }
     // Detect if we're on mobile (mobile pages are in /mobile/ or served as index-mobile.html)
     var isMobile = window.innerWidth < 700 || /index-mobile\.html/i.test(window.location.pathname) || /\/mobile\//i.test(window.location.pathname);
-    window.location.href = '/product/' + encodeURIComponent(code) + (isMobile ? '?force=mobile' : '');
+    window.location.href = (window.BrandedShopRoute && typeof window.BrandedShopRoute.productUrl === 'function')
+        ? window.BrandedShopRoute.productUrl(code)
+        : '/product/' + encodeURIComponent(code) + (isMobile ? '?force=mobile' : '');
 }
 
 // ===== BASKET COUNT =====
