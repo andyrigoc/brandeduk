@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bundle card preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      background: #e7ebf2;
+      color: #1c2434;
+      font-family: "Plus Jakarta Sans", sans-serif;
+    }
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 560px;
+      margin: 0 auto 18px;
+    }
+    .preview-bar h1 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 400;
+    }
+    .vat-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 400;
+    }
+    .vat-switch button {
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid #c5d0dc;
+      border-radius: 999px;
+      background: #fff;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .vat-switch button[aria-pressed="true"] {
+      border-color: #1c2434;
+      background: #1c2434;
+      color: #fff;
+    }
+    .stack {
+      display: grid;
+      gap: 12px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .proof-card {
+      --accent: #e6b325;
+      --tint: #f6efc8;
+      --ink: #243044;
+      display: grid;
+      grid-template-columns: minmax(118px, 0.9fr) minmax(0, 1.35fr);
+      align-items: stretch;
+      min-height: 132px;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(28, 36, 52, 0.06);
+      overflow: hidden;
+    }
+    .proof-main {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 7px;
+      padding: 14px 12px 14px 16px;
+      border-left: 8px solid var(--accent);
+    }
+    .proof-price {
+      margin: 0;
+      color: var(--ink);
+      font-size: 1.45rem;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .proof-price small {
+      margin-left: 0.15em;
+      color: #8b95a5;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .proof-team,
+    .proof-num {
+      margin: 0;
+      color: #8d96a6;
+      font-size: 0.95rem;
+      font-weight: 300;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+    .proof-items {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--tint);
+      color: #9aa3b2;
+      font-size: 0.78rem;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .proof-side {
+      display: grid;
+      grid-template-columns: auto 16px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px 12px 0;
+    }
+    .proof-products {
+      display: flex;
+      gap: 8px;
+    }
+    .proof-products figure {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+    }
+    .proof-products img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+    }
+    .proof-products figcaption {
+      color: #9aa3b2;
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      letter-spacing: 0.01em;
+    }
+    .proof-rail {
+      align-self: stretch;
+      display: flex;
+      justify-content: center;
+      padding: 18px 0 8px;
+    }
+    .proof-rail span {
+      width: 0;
+      border-left: 2px dotted color-mix(in srgb, var(--accent) 70%, #c5ccd6);
+      position: relative;
+    }
+    .proof-rail span::before {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: -4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .proof-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .proof-title p {
+      margin: 0;
+      color: #2a3344;
+      font-size: 1rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .proof-title span {
+      flex: none;
+      color: #b0b8c4;
+      font-size: 1.4rem;
+      font-weight: 300;
+      line-height: 1;
+    }
+    .open-wrap {
+      max-width: 560px;
+      margin: 28px auto 0;
+    }
+    .open-wrap h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 400;
+    }
+    .open-card {
+      --accent: #7d3040;
+      --tint: #f6e4e8;
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(28, 36, 52, 0.08);
+      overflow: hidden;
+    }
+    .open-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+      padding: 10px 12px 10px 14px;
+      background: var(--accent);
+      color: #fff;
+    }
+    .open-x,
+    .open-close {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 400;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .open-close {
+      border-radius: 50%;
+      background: #fff;
+      color: #5c6574;
+      font-size: 1rem;
+    }
+    .open-head h3 {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .open-head-price {
+      flex: none;
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .open-head-price small {
+      margin-left: 0.2em;
+      font-size: 0.68rem;
+      font-weight: 400;
+      opacity: 0.9;
+    }
+    .open-body { padding: 16px 16px 14px; }
+    .open-hero {
+      display: grid;
+      grid-template-columns: 132px 18px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #eceff3;
+    }
+    .open-photo {
+      display: grid;
+      place-items: center;
+      height: 118px;
+      border-radius: 16px;
+      background: #f4f6f8;
+    }
+    .open-photo img {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+    }
+    .open-dots {
+      align-self: stretch;
+      display: flex;
+      justify-content: center;
+      padding: 10px 0;
+    }
+    .open-dots span {
+      position: relative;
+      width: 0;
+      border-left: 2px dotted var(--accent);
+    }
+    .open-dots span::before,
+    .open-dots span::after {
+      content: "";
+      position: absolute;
+      left: -5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      box-sizing: border-box;
+    }
+    .open-dots span::before {
+      top: 2px;
+      border: 1.5px solid var(--accent);
+      background: #fff;
+    }
+    .open-dots span::after {
+      bottom: 2px;
+      background: var(--accent);
+    }
+    .open-stats { display: grid; gap: 12px; }
+    .open-kicker {
+      margin: 0;
+      color: #8b95a5;
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+    }
+    .open-stat {
+      margin: 2px 0 0;
+      color: #1c2434;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    .open-included { padding: 16px 0 14px; }
+    .open-included h4 {
+      margin: 0 0 10px;
+      color: #8b95a5;
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+    }
+    .open-included h5 {
+      margin: 0 0 12px;
+      color: #1c2434;
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+    }
+    .open-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #5c6574;
+      font-size: 0.92rem;
+      font-weight: 400;
+    }
+    .open-line svg { flex: none; color: var(--accent); }
+    .open-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+      margin-bottom: 14px;
+      padding: 12px 4px;
+      border-radius: 16px;
+      background: #f4f6f8;
+    }
+    .open-summary div {
+      min-width: 0;
+      padding: 0 8px;
+      text-align: center;
+    }
+    .open-summary div + div { border-left: 1px solid #e3e7ee; }
+    .open-summary p {
+      margin: 2px 0 0;
+      color: #1c2434;
+      font-size: 0.92rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    .open-summary .price {
+      color: var(--accent);
+      font-size: 1rem;
+    }
+    .open-summary .price small {
+      display: block;
+      color: #8b95a5;
+      font-size: 0.68rem;
+      font-weight: 400;
+    }
+    .open-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .open-logo i {
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-style: normal;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+    .open-logo span {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--tint);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .open-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 52px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.92rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .open-foot {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0 0;
+      color: #8b95a5;
+      font-size: 0.78rem;
+      font-weight: 400;
+    }
+    .open-foot::before,
+    .open-foot::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e3e7ee;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-bar">
+    <h1>Bundle card preview</h1>
+    <div class="vat-switch" role="group" aria-label="VAT">
+      <button type="button" id="ex" aria-pressed="true">ex VAT</button>
+      <button type="button" id="inc" aria-pressed="false">inc VAT</button>
+    </div>
+  </div>
+  <div class="stack" id="stack"></div>
+  <div class="open-wrap">
+    <h2>Open card</h2>
+    <article class="open-card">
+      <header class="open-head">
+        <button type="button" class="open-x" aria-label="Close">×</button>
+        <h3>8x Printed Caps Bundle Deal</h3>
+        <p class="open-head-price"><span id="open-head-amount">£44.49</span> <small id="open-head-vat">ex VAT</small></p>
+        <button type="button" class="open-close" aria-label="Close bundle details">×</button>
+      </header>
+      <div class="open-body">
+        <div class="open-hero">
+          <div class="open-photo"><img src="assets/yk001.webp" alt=""></div>
+          <div class="open-dots" aria-hidden="true"><span></span></div>
+          <div class="open-stats">
+            <div>
+              <p class="open-kicker">TEAM</p>
+              <p class="open-stat">Team of 8</p>
+            </div>
+            <div>
+              <p class="open-kicker">ITEMS</p>
+              <p class="open-stat">8 items</p>
+            </div>
+          </div>
+        </div>
+        <div class="open-included">
+          <h4>WHAT’S INCLUDED</h4>
+          <h5>8x Printed Caps Bundle Deal with Free Company/Club Logo</h5>
+          <div class="open-line">
+            <svg width="22" height="16" viewBox="0 0 22 16" fill="currentColor" aria-hidden="true"><path d="M2 7.2c2.2-3.2 4.6-4.8 7.2-4.8 1.2 0 2.2.4 3 .9 1.6-1.6 3.6-2.4 6-2.1-1.1 1.6-1.4 3.2-1 4.8 1.2.6 2.1 1.6 2.4 3.1H3.2C2.4 8.4 2 7.8 2 7.2z"/><path d="M4.2 10.2h13.6c.4 1.6-.2 3-1.6 3.8-1.8.4-3.6.2-5.2-.6-1.6.8-3.4 1-5.2.6-1.4-.8-2-2.2-1.6-3.8z"/></svg>
+            Caps × 8
+          </div>
+        </div>
+        <div class="open-summary">
+          <div>
+            <p class="open-kicker">TEAM</p>
+            <p>Team of 8</p>
+          </div>
+          <div>
+            <p class="open-kicker">ITEMS</p>
+            <p>8 items</p>
+          </div>
+          <div>
+            <p class="open-kicker">BUNDLE PRICE</p>
+            <p class="price"><span id="open-sum-amount">£44.49</span> <small id="open-sum-vat">ex VAT</small></p>
+          </div>
+          <div>
+            <p class="open-kicker">LOGO</p>
+            <div class="open-logo"><i>✓</i><span>Included</span></div>
+          </div>
+        </div>
+        <button type="button" class="open-cta">BUILD YOUR BUNDLE ›</button>
+        <p class="open-foot">8 garments · Team of 8</p>
+      </div>
+    </article>
+  </div>
+  <script>
+    const cards = [
+      { accent: '#e4b423', tint: '#f7f0c9', ex: 38.99, team: 8, items: 8, number: 1, title: '8x Printed Beanie Hats Bundle Deal', shots: [['assets/bc045.webp', 'BC045']] },
+      { accent: '#7d3040', tint: '#f3dbe1', ex: 44.49, team: 8, items: 8, number: 2, title: '8x Printed Caps Bundle Deal with Free Co…', shots: [['assets/yk001.webp', 'BC025']] },
+      { accent: '#3f74b5', tint: '#d9e7f6', ex: 48.99, team: 1, items: 2, number: 41, title: 'Cold Weather Bundle with Free Logo', shots: [['assets/rg045.webp', 'RG045'], ['assets/bc045.webp', 'BC045']] },
+      { accent: '#f0a04a', tint: '#fde6cf', ex: 48.99, team: 1, items: 2, number: 88, title: 'Hi-Vis Worker Bundle with Free Logo', shots: [['assets/rx301.webp', 'UC804'], ['assets/rg045.webp', 'UC807']] }
+    ];
+    const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
+    const stack = document.getElementById('stack');
+    let includeVat = false;
+
+    function render() {
+      stack.innerHTML = cards.map(card => {
+        const amount = includeVat ? card.ex * 1.2 : card.ex;
+        const suffix = includeVat ? 'inc VAT' : 'ex VAT';
+        const shots = card.shots.map(([src, code]) => `<figure><img src="${src}" alt=""><figcaption>${code}</figcaption></figure>`).join('');
+        return `<article class="proof-card" style="--accent:${card.accent};--tint:${card.tint}">
+          <div class="proof-main">
+            <p class="proof-price">${money.format(amount)} <small>${suffix}</small></p>
+            <p class="proof-team">Team of ${card.team}</p>
+            <span class="proof-items">${card.items} items</span>
+            <p class="proof-num">Bundle n° ${card.number}</p>
+          </div>
+          <div class="proof-side">
+            <div class="proof-products">${shots}</div>
+            <div class="proof-rail" aria-hidden="true"><span></span></div>
+            <div class="proof-title"><p>${card.title}</p><span>›</span></div>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function setVat(include) {
+      includeVat = include;
+      document.getElementById('ex').setAttribute('aria-pressed', String(!include));
+      document.getElementById('inc').setAttribute('aria-pressed', String(include));
+      const openAmount = include ? 44.49 * 1.2 : 44.49;
+      const suffix = include ? 'inc VAT' : 'ex VAT';
+      document.getElementById('open-head-amount').textContent = money.format(openAmount);
+      document.getElementById('open-sum-amount').textContent = money.format(openAmount);
+      document.getElementById('open-head-vat').textContent = suffix;
+      document.getElementById('open-sum-vat').textContent = suffix;
+      render();
+    }
+
+    document.getElementById('ex').addEventListener('click', () => setVat(false));
+    document.getElementById('inc').addEventListener('click', () => setVat(true));
+    render();
+  </script>
+</body>
+</html>

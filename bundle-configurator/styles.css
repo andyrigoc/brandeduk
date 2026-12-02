@@ -425,6 +425,11 @@ select, input[type="number"] { min-height: 40px; font-size: .93rem; }
   opacity: 0.15;
   transition: background-color var(--upload-dur), opacity var(--upload-dur);
 }
+.bundle-upload[data-state="0"] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bundle-upload[data-state="0"]:active .bundle-upload__button--choose {
+  background: hsl(223 90% 50% / 0.08);
+  border-color: hsl(223 90% 50% / 0.7);
+}
 .bundle-upload.is-dragging::before { opacity: 0.28; }
 .bundle-upload[data-state="2"]::before { background: hsl(3, 90%, 60%); }
 .bundle-upload[data-state="3"]::before { background: hsl(138, 90%, 60%); }
@@ -600,6 +605,20 @@ select, input[type="number"] { min-height: 40px; font-size: .93rem; }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes bundle-upload-draw { to { stroke-dashoffset: 0; } }
+/* Mobile: compact row so the whole card fits between the step header and the price footer */
+@media (max-width: 759px) {
+  .bundle-upload { font-size: 14px; }
+  .bundle-upload__header { position: absolute; top: 0; right: 0; z-index: 2; height: auto; padding: 8px; }
+  .bundle-upload[data-state="0"] .bundle-upload__header { display: none; }
+  .bundle-upload__body { flex-direction: row; align-items: center; gap: 14px; padding: 16px; }
+  .bundle-upload__col:first-child { flex: none; }
+  .bundle-upload__col + .bundle-upload__col { min-width: 0; margin-top: 0; }
+  .bundle-upload__icon { width: 2.5rem; height: 2.5rem; }
+  .bundle-upload__title { margin-bottom: 2px; padding-right: 1.5em; font-size: 1.05rem; text-align: left; }
+  .bundle-upload__message { min-height: 0; margin-bottom: 10px; font-size: 0.84rem; line-height: 1.35; }
+  .bundle-upload .bundle-upload__button { padding: 0.6rem 1rem; }
+  .bundle-upload__preview { width: 64px; height: 64px; margin: 0 0 0.6em; }
+}
 .artwork-panel .logo-preview { flex: none; align-self: center; }
 .notes-label { display: block; margin-top: 13px; font-size: .86rem; font-weight: 720; }
 .notes-label span { color: var(--muted); font-size: .72rem; font-weight: 500; margin-left: 4px; }

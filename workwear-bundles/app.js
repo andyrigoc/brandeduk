@@ -1,5 +1,9 @@
 import {availability, loadBundles, loadComponentOptions, loadDetail, validateSelection} from '../bundle-configurator/bundle-api.js?v=20261125-same-catalogue';
+import {renderFlipCard} from '../bundle-configurator/flip-card.js?v=20261202-mobile-sheet';
+import {brandLogo} from './brand-logo.js?v=20261201-pc-uneek';
+import {mountBundleFilters} from './filters.js?v=20261201-pc-filter-by';
 import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js?v=20261116-printonly';
+import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
 
     const photos = {
   "GD005": "assets/gd005.webp",
@@ -25,6 +29,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
     ]);
     const catalogue = Object.create(null);
     let bundles = [];
+    let bundleFilters = null;
     let opening = false;
     let saving = false;
 
@@ -56,6 +61,23 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
     function price(exVat, incVat) {
       return `<div class="price"><strong>${money(exVat)}</strong> <small>ex VAT</small>
         <span class="vat-included">${money(incVat)} inc VAT</span></div>`;
+    }
+
+    function cardPrice(pence) {
+      const pounds = (Number(pence) || 0) / 100;
+      return `<strong>${moneyFormatter.format(pounds)}</strong> <small class="vat-suffix">ex VAT</small>`;
+    }
+
+    function cardImage(code) {
+      const product = catalogue[code];
+      if (product && product.image) return product.image;
+      return photos[code] || '';
+    }
+
+    function cardLabel(deal, code) {
+      const component = (deal.components || []).find(item => item.code === code);
+      if (!component) return code;
+      return component.type || component.name || code;
     }
 
     function familyId(name) {
@@ -96,14 +118,19 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       deal.components.forEach(component => {
         const code = component.code || 'Unlinked garment';
         const name = component.name || code;
-        if (!catalogue[code] || component.linked) catalogue[code] = {name, short: name, image: component.image};
+        if (!catalogue[code] || component.linked) catalogue[code] = {name, short: name, image: component.image, type: component.type || ''};
         const item = byCode.get(code) || {code, quantity: 0};
         item.quantity += component.quantity;
         byCode.set(code, item);
       });
       if (byCode.size === 1 && byCode.has('GD005')) byCode.get('GD005').positions = printPositions.get(deal.slug);
+      const items = [...byCode.values()].map(item => {
+        const meta = catalogue[item.code] || {};
+        item.family = familyOf(meta.name || item.code, meta.type || '');
+        return item;
+      });
       return {
-        deal, id: deal.slug, title: printOnlyCopy(deal.title), items: [...byCode.values()],
+        deal, id: deal.slug, title: printOnlyCopy(deal.title), items,
         methods: deal.methods, freeDelivery: deal.delivery,
         exVat: deal.price, incVat: Math.round(deal.price * 1.2)
       };
@@ -117,107 +144,160 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       tee: '<path d="M8 6.5 4.8 8.8 6.4 11.4 8 10.6V19h8v-8.4l1.6.8 1.6-2.6L16 6.5"/><path d="M10.2 6.6c.4 1.4 1 2.1 1.8 2.1s1.4-.7 1.8-2.1"/>'
     };
 
-    function garmentGroupKey(name) {
-      const text = String(name || '').toLowerCase();
-      if (/polo/.test(text)) return 'polo';
-      if (/hoodie|sweat/.test(text)) return 'hoodie';
-      if (/jacket|softshell|fleece|gilet|bodywarmer/.test(text)) return 'jacket';
-      if (/beanie|cap\b|hat|headwear/.test(text)) return 'cap';
-      if (/t-?shirt|\btee\b/.test(text)) return 'tee';
-      return '';
+    function familyOf(name, type) {
+      const text = `${type || ''} ${name || ''}`.toLowerCase();
+      if (/hoodie|sweat/.test(text)) return 'layers';
+      if (/jacket|softshell|fleece|gilet|body\s?warmer/.test(text)) return 'jacket';
+      if (/beanie|\bcaps?\b|\bhat\b|headwear/.test(text)) return 'headwear';
+      if (/polo|t-?shirt|\btees?\b/.test(text)) return 'tops';
+      return 'solo:' + String(type || name || 'garment').toLowerCase();
     }
 
-    function cardGroups(bundle) {
-      const labels = {
-        polo: 'Polo shirts',
-        hoodie: 'Hoodies / Sweatshirts',
-        jacket: 'Jackets',
-        cap: 'Caps / Beanies',
-        tee: 'T-shirts'
-      };
-      const buckets = new Map();
-      bundle.items.forEach(item => {
-        const name = catalogue[item.code]?.short || catalogue[item.code]?.name || item.code;
-        const key = garmentGroupKey(name) || item.code;
-        const bucket = buckets.get(key) || {key, icon: groupIcons[key] ? key : 'tee', quantity: 0, names: [], label: labels[key] || name};
-        bucket.quantity += item.quantity;
-        bucket.names.push(name);
-        bucket.label = bucket.names.length === 1 ? bucket.names[0] : (labels[key] || name);
-        buckets.set(key, bucket);
+    // Alternatives in one family share a single target. When every garment in the
+    // family is stamped with the same quantity, that quantity is the target
+    // (10 polos + 10 T-shirts = choose 10). Different quantities add up.
+    function groupTarget(items) {
+      const quantities = items.map(item => item.quantity);
+      if (items.length > 1 && quantities.every(qty => qty === quantities[0])) return quantities[0];
+      return quantities.reduce((sum, qty) => sum + qty, 0);
+    }
+
+    function buildGroups(items) {
+      const groups = [];
+      items.forEach(item => {
+        const meta = catalogue[item.code] || {};
+        const key = item.family || familyOf(meta.name || item.code, meta.type || '');
+        let group = groups.find(entry => entry.key === key);
+        if (!group) {
+          group = {key, items: []};
+          groups.push(group);
+        }
+        group.items.push(item);
       });
-      if (buckets.has('polo') && buckets.has('tee')) {
-        const polo = buckets.get('polo');
-        const tee = buckets.get('tee');
-        buckets.delete('polo');
-        buckets.delete('tee');
-        buckets.set('polo', {key: 'polo', icon: 'polo', quantity: polo.quantity + tee.quantity, label: 'Polo shirts / T-shirts'});
+      groups.forEach(group => { group.target = groupTarget(group.items); });
+      return groups;
+    }
+
+    function bundlePieceCount(bundle) {
+      return buildGroups(bundle.items).reduce((sum, group) => sum + group.target, 0);
+    }
+
+    const blackThumbs = new Map();
+
+    function slugifyColourName(value) {
+      return String(value || '').trim().toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+    }
+
+    function ensureThumb(card, code, url) {
+      const selector = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(code) : code;
+      const existing = [...card.querySelectorAll(`[data-sku="${selector}"]`)];
+      if (existing.length) {
+        existing.forEach(img => { img.src = url; });
+        return;
       }
-      return [...buckets.values()];
+      const preview = card.querySelector('.card__face__preview');
+      if (!preview) return;
+      let box = preview.querySelector('[data-sku-thumbs]');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'card__face__thumbs';
+        box.setAttribute('data-sku-thumbs', '1');
+        preview.insertBefore(box, preview.querySelector('.card__face__title-row'));
+      }
+      const figure = document.createElement('figure');
+      figure.className = 'card__sku-thumb';
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = '';
+      img.width = 72;
+      img.height = 72;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.dataset.sku = code;
+      const caption = document.createElement('figcaption');
+      caption.textContent = code;
+      figure.append(img, caption);
+      box.appendChild(figure);
     }
 
-    function statLabel(label) {
-      return escape(label).replace(' / ', '/<br>');
+    function paintSku(code, url) {
+      const grid = get('bundle-grid');
+      if (!grid || !url) return;
+      bundles.forEach(bundle => {
+        const codes = Object.keys(bundle.deal.fixed || {});
+        if (!codes.includes(code)) return;
+        const id = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(bundle.deal.id) : bundle.deal.id;
+        const card = grid.querySelector(`[data-bundle-id="${id}"]`);
+        if (card) ensureThumb(card, code, url);
+      });
     }
 
-    function cardHero(bundle) {
-      const lead = bundle.items[0];
-      const image = lead ? photo(lead.code, 'card-hero-img') : '';
-      const pieces = bundle.deal.qty || pieceCount(bundle);
-      return {image, pieces};
+    async function hydrateBlackThumbs() {
+      const codes = [...new Set(bundles.flatMap(bundle => Object.keys(bundle.deal.fixed || {})))];
+      const base = (typeof window.resolveBrandedApiBase === 'function'
+        ? window.resolveBrandedApiBase()
+        : (window.API_BASE_URL || 'https://api.brandeduk.com')).replace(/\/+$/, '');
+      await Promise.all(codes.filter(code => !blackThumbs.has(code)).map(async code => {
+        blackThumbs.set(code, '');
+        try {
+          const response = await fetch(`${base}/api/products/${encodeURIComponent(code)}`);
+          if (!response.ok) return;
+          const product = await response.json();
+          const colours = Array.isArray(product?.colors) ? product.colors : [];
+          const black = colours.find(colour => slugifyColourName(colour?.name) === 'black');
+          const url = black ? (black.main || black.thumb || black.image || black.image_url || '') : '';
+          if (!url) return;
+          blackThumbs.set(code, url);
+          paintSku(code, url);
+        } catch (error) {
+          blackThumbs.set(code, '');
+        }
+      }));
     }
 
-    function cardStats(bundle) {
-      const groups = cardGroups(bundle);
-      return `<ul class="card-stats" style="--groups:${Math.max(1, Math.min(groups.length, 4))}">
-        ${groups.map(group => `<li>
-          <svg viewBox="0 0 24 24" aria-hidden="true">${groupIcons[group.icon] || groupIcons.tee}</svg>
-          <span><strong>${group.quantity}</strong><em>${statLabel(group.label)}</em></span>
-        </li>`).join('')}
-      </ul>`;
+    function visibleBundles() {
+      if (!bundleFilters) return bundles;
+      return bundles.filter(bundle => bundleFilters.matches(bundle.deal));
     }
 
     function renderShop() {
-      get('bundle-count').textContent = `${bundles.length} buildable ${bundles.length === 1 ? 'bundle' : 'bundles'}`;
-      get('bundle-grid').innerHTML = bundles.map(bundle => {
-        const hero = cardHero(bundle);
-        return `
-        <article class="bundle-card" data-id="${escape(bundle.id)}" tabindex="0" role="button"
-          aria-label="${escape('Build ' + bundle.title)}">
-          <figure class="card-hero">
-            ${hero.image}
-            <figcaption>
-              <span class="card-kicker">Workwear bundle</span>
-              <h3>${escape(bundle.title)}</h3>
-              <p>Create a custom uniform bundle for your team.</p>
-            </figcaption>
-          </figure>
-          ${cardStats(bundle)}
-          <div class="card-bar">
-            <p><strong>${money(bundle.incVat)}</strong> <small>incl. VAT</small><span>${hero.pieces} items</span></p>
-            <span class="card-cta">Build your bundle <span aria-hidden="true">→</span></span>
-          </div>
-        </article>`;
-      }).join('');
+      const list = visibleBundles();
+      const filtered = list.length !== bundles.length;
+      get('bundle-count').textContent = filtered
+        ? `${list.length} of ${bundles.length} bundles`
+        : `${bundles.length} buildable ${bundles.length === 1 ? 'bundle' : 'bundles'}`;
+      get('bundle-grid').innerHTML = list.map((bundle, index) => renderFlipCard(bundle.deal, index, {
+        priceHtml: cardPrice,
+        imageFor: cardImage,
+        labelFor: code => cardLabel(bundle.deal, code),
+        brandLogo,
+        buildable: Boolean(bundle.deal.orderable && bundle.deal.buildable),
+        actionLabel: availability(bundle.deal).label
+      })).join('');
+      if (window.BundlesFlip && typeof window.BundlesFlip.refresh === 'function') window.BundlesFlip.refresh();
+      blackThumbs.forEach((url, code) => { if (url) paintSku(code, url); });
+      void hydrateBlackThumbs();
     }
 
     function createDraft(bundle, variants) {
+      const groups = buildGroups(bundle.items);
       return {
-        bundle, variants, step: 0, activeCode: bundle.items[0].code,
+        bundle, variants, groups, step: 0,
+        activeGroup: groups[0].key,
+        activeCode: groups[0].items[0].code,
         selections: Object.fromEntries(bundle.items.map(item => [item.code, []])),
         colours: Object.fromEntries(bundle.items.map(item => [item.code, variants.get(item.code).colours[0]])),
-        method: bundle.methods.length === 1 ? bundle.methods[0] : '',
-        family: 'all', colourPage: null, selectionPage: 0, itemView: 'edit',
+        method: bundle.methods.includes('Print') ? 'Print' : (bundle.methods[0] || 'Print'),
+        family: 'all', colourPage: null, colourPages: {}, selectionPage: 0, itemView: 'edit',
         decoration: {},
         logo: null, logoUrl: '', notes: '', fileError: '',
+        priceLocked: false,
       };
-    }
-
-    let openTimer = 0;
-
-    function armBundle(card) {
-      if (!card || opening || card.getAttribute('aria-disabled') === 'true') return;
-      clearTimeout(openTimer);
-      void openBundle(card.dataset.id, card);
     }
 
     async function openBundle(id, card) {
@@ -274,18 +354,20 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
     }
 
     function quantitiesComplete() {
-      return draft.bundle.items.every(item => {
-        const product = draft.variants.get(item.code);
-        const lines = draft.selections[item.code];
-        return allocated(item.code) === item.quantity && lines.every(line =>
-          product.skus.has(skuKey(line.colour, line.size)) &&
-          Number.isInteger(line.quantity) && line.quantity > 0);
+      if (!draft.groups || !draft.groups.length) return false;
+      return draft.groups.every(group => {
+        if (groupAllocated(group) !== group.target) return false;
+        return group.items.every(item => {
+          const product = draft.variants.get(item.code);
+          return (draft.selections[item.code] || []).every(line =>
+            product.skus.has(skuKey(line.colour, line.size)) &&
+            Number.isInteger(line.quantity) && line.quantity > 0);
+        });
       });
     }
 
     function logoComplete() {
-      if (draft.bundle.items.length > 1) return Boolean(draft.logo) && !draft.fileError;
-      return draft.bundle.methods.includes(draft.method) && Boolean(draft.logo) && !draft.fileError;
+      return Boolean(draft.logo) && !draft.fileError;
     }
 
     function focusStep() {
@@ -299,7 +381,120 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       focusStep();
     }
 
+    const SIZE_RANK = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', '7XL', '8XL', 'ONE SIZE', 'ONESIZE'];
+    const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.2 17 19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    function sizeRank(size) {
+      const compact = String(size || '').toUpperCase().replace(/\s+/g, '');
+      const alias = {XXL: '2XL', XXXL: '3XL', XXXXL: '4XL', XXXXXL: '5XL', '2X': '2XL', '3X': '3XL', '4X': '4XL', '5X': '5XL'};
+      const key = alias[compact] || compact;
+      const index = SIZE_RANK.indexOf(key);
+      return index === -1 ? 80 : index;
+    }
+
+    function sortSizes(sizes) {
+      return [...sizes].sort((a, b) => sizeRank(a) - sizeRank(b) || String(a).localeCompare(String(b)));
+    }
+
+    function iconSvg(name) {
+      return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${groupIcons[name] || groupIcons.tee}</svg>`;
+    }
+
+    function activeGroup() {
+      return draft.groups.find(group => group.key === draft.activeGroup) || draft.groups[0];
+    }
+
+    function groupFor(code) {
+      return draft.groups.find(group => group.items.some(item => item.code === code)) || activeGroup();
+    }
+
+    function groupAllocated(group) {
+      return group.items.reduce((sum, item) => sum + allocated(item.code), 0);
+    }
+
+    function groupProfile(group) {
+      const blob = group.items.map(item => {
+        const meta = catalogue[item.code] || {};
+        return `${meta.type || ''} ${meta.name || ''}`;
+      }).join(' ').toLowerCase();
+      const hasPolo = /polo/.test(blob);
+      const hasTee = /t-?shirt|\btee/.test(blob);
+      const hasHoodie = /hoodie/.test(blob);
+      const hasSweat = /sweat/.test(blob);
+      const hasCap = /\bcap/.test(blob);
+      const hasBeanie = /beanie/.test(blob);
+      const n = group.target;
+      const plural = n === 1 ? '' : 's';
+      if (group.key === 'tops') {
+        const both = hasPolo && hasTee;
+        return {
+          icon: hasTee && !hasPolo ? 'tee' : 'polo',
+          tab: both ? 'Polo / T-shirts' : hasPolo ? 'Polo shirts' : 'T-shirts',
+          heading: both ? `Choose ${n} polo shirt${plural} or T-shirt${plural}` : hasPolo ? `Choose ${n} polo shirt${plural}` : `Choose ${n} T-shirt${plural}`,
+          hint: both ? 'All polos, all T-shirts, or a mix of both.' : 'Choose the colour and sizes for this group.',
+          one: both ? 'top' : hasPolo ? 'polo' : 'T-shirt',
+          many: both ? 'tops' : hasPolo ? 'polos' : 'T-shirts'
+        };
+      }
+      if (group.key === 'layers') {
+        const both = hasHoodie && hasSweat;
+        return {
+          icon: 'hoodie',
+          tab: both ? 'Hoodies / Sweatshirts' : hasHoodie ? 'Hoodies' : 'Sweatshirts',
+          heading: both ? `Choose ${n} hoodie${plural} or sweatshirt${plural}` : hasHoodie ? `Choose ${n} hoodie${plural}` : `Choose ${n} sweatshirt${plural}`,
+          hint: both ? 'All hoodies, all sweatshirts, or a mix of both.' : 'Choose the colour and sizes for this group.',
+          one: 'layer',
+          many: 'layers'
+        };
+      }
+      if (group.key === 'jacket') {
+        return {
+          icon: 'jacket',
+          tab: n === 1 ? 'Jacket' : 'Jackets',
+          heading: `Choose ${n} jacket${plural}`,
+          hint: 'Choose the colour and sizes for this jacket.',
+          one: 'jacket',
+          many: 'jackets'
+        };
+      }
+      if (group.key === 'headwear') {
+        const both = hasCap && hasBeanie;
+        const beaniesOnly = hasBeanie && !hasCap;
+        return {
+          icon: 'cap',
+          tab: both ? 'Caps / Beanies' : beaniesOnly ? 'Beanies' : 'Caps',
+          heading: both ? `Choose ${n} cap${plural} or beanie${plural}` : beaniesOnly ? `Choose ${n} beanie${plural}` : `Choose ${n} cap${plural}`,
+          hint: both ? 'All caps, all beanies, or a mix of both.' : 'Choose the colour and sizes for this group.',
+          one: beaniesOnly ? 'beanie' : 'cap',
+          many: beaniesOnly ? 'beanies' : 'caps'
+        };
+      }
+      const meta = catalogue[group.items[0].code] || {};
+      const name = meta.short || meta.name || 'item';
+      return {
+        icon: 'tee',
+        tab: name,
+        heading: `Choose ${n} ${name}`,
+        hint: 'Choose the colour and sizes.',
+        one: 'item',
+        many: 'items'
+      };
+    }
+
+    function openGroup(key, code) {
+      const group = draft.groups.find(entry => entry.key === key);
+      if (!group) return;
+      draft.activeGroup = group.key;
+      draft.activeCode = group.items.some(item => item.code === code) ? code : group.items[0].code;
+      draft.itemView = 'edit';
+      draft.colourPage = null;
+      draft.selectionPage = 0;
+      renderStep();
+      stepContent.querySelector('.bbp-tab[aria-selected="true"]')?.focus({preventScroll: true});
+    }
+
     function renderStep() {
+      if (!draft.groups || !draft.groups.length) draft.groups = buildGroups(draft.bundle.items);
       const bundle = draft.bundle;
       bundleDrawer.setAttribute('aria-label', bundle.title);
       bundleDrawer.classList.toggle('is-overview', draft.step === 0);
@@ -307,7 +502,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         const complete = index < draft.step;
         const current = index === draft.step;
         const state = current ? ' is-active' : (complete ? ' is-complete' : '');
-        const body = `<span class="bp-step-num">${complete ? '✓' : index + 1}</span><span>${name}</span>`;
+        const body = `<span class="bbp-step-num">${complete ? '✓' : index + 1}</span><span>${escape(name)}</span>`;
         if (complete) {
           return `<li class="${state.trim()}"><button type="button" class="step-hit" data-action="step" data-step="${index}">${body}</button></li>`;
         }
@@ -321,18 +516,28 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
 
     function renderOverview() {
       const bundle = draft.bundle;
-      const hero = cardHero(bundle);
+      const lead = bundle.items[0];
+      const image = lead ? photo(lead.code, 'bbp-hero-img') : '';
+      const pieces = bundlePieceCount(bundle);
       return `
-        <section class="bp-overview">
-          <figure class="card-hero">
-            ${hero.image}
+        <section class="bbp-overview">
+          <figure class="bbp-hero">
+            ${image || '<span class="bbp-shot-empty" aria-hidden="true"></span>'}
             <figcaption>
-              <span class="card-kicker">Workwear bundle</span>
+              <span class="bbp-kicker">Workwear bundle</span>
               <h3 tabindex="-1">${escape(bundle.title)}</h3>
               <p>Create a custom uniform bundle for your team.</p>
             </figcaption>
           </figure>
-          ${cardStats(bundle)}
+          <ul class="bbp-stats">
+            ${draft.groups.map(group => {
+              const profile = groupProfile(group);
+              const names = group.items.map(item => (catalogue[item.code] || {}).short || (catalogue[item.code] || {}).name || item.code);
+              const label = names.length === 1 ? names[0] : profile.tab;
+              return `<li>${iconSvg(profile.icon)}<span><strong>${group.target}</strong><em>${escape(label)}</em></span></li>`;
+            }).join('')}
+          </ul>
+          <p class="bbp-piece-count">${pieces} item${pieces === 1 ? '' : 's'}</p>
         </section>`;
     }
 
@@ -347,16 +552,297 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       return Array.isArray(item && item.positions) ? item.positions : [];
     }
 
-    function garmentTabs() {
-      if (draft.bundle.items.length < 2) return '';
-      return `<div class="garment-tabs" aria-label="Bundle garments">
-        ${draft.bundle.items.map(item => `
-          <button class="garment-tab" type="button" data-action="garment" data-code="${escape(item.code)}"
-            aria-pressed="${draft.activeCode === item.code}">
-            ${photo(item.code, 'thumb')}
-            <span>${escape(catalogue[item.code].short)}</span>
-          </button>`).join('')}
+    function colourPageFor(code, colours, selected) {
+      const selectedIndex = Math.max(0, colours.findIndex(entry => entry.name === selected));
+      const stored = draft.colourPages && draft.colourPages[code];
+      if (stored != null) return stored;
+      if (draft.colourPage != null && code === draft.activeCode) return draft.colourPage;
+      return Math.floor(Math.max(0, selectedIndex) / coloursPerPage);
+    }
+
+    function colourPager(code, page, pages) {
+      if (pages < 2) return '';
+      return `<div class="bundle-pager" role="group" aria-label="Colour pages">
+        <button type="button" data-action="previous-colours" data-page="${page - 1}" data-code="${escape(code)}"
+          aria-label="Previous colours" ${page === 0 ? 'disabled' : ''}>‹</button>
+        <span aria-live="polite">${page + 1} / ${pages}</span>
+        <button type="button" data-action="next-colours" data-page="${page + 1}" data-code="${escape(code)}"
+          aria-label="Next colours" ${page + 1 === pages ? 'disabled' : ''}>›</button>
       </div>`;
+    }
+
+    function updateGroupTabs() {
+      if (!draft || !stepContent) return;
+      for (const tab of stepContent.querySelectorAll('.bbp-tab')) {
+        const group = draft.groups.find(entry => entry.key === tab.dataset.group);
+        if (!group) continue;
+        const count = groupAllocated(group);
+        const done = group.target > 0 && count === group.target;
+        const on = group.key === draft.activeGroup;
+        const profile = groupProfile(group);
+        tab.classList.toggle('is-done', done);
+        tab.classList.toggle('is-current', on);
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        const countNode = tab.querySelector('.bbp-tab-count');
+        if (countNode) countNode.textContent = count + ' / ' + group.target;
+        const fill = tab.querySelector('.bbp-tab-meter > span');
+        if (fill) fill.style.width = (group.target ? Math.min(100, (count / group.target) * 100) : 0) + '%';
+        const icon = tab.querySelector('.bbp-tab-icon');
+        if (icon) icon.innerHTML = done && !on ? tickSvg : iconSvg(profile.icon);
+      }
+    }
+
+    function renderGroupTabs(current) {
+      return `<div class="bbp-tabs" role="tablist" aria-label="Bundle groups">
+        ${draft.groups.map(group => {
+          const profile = groupProfile(group);
+          const count = groupAllocated(group);
+          const done = group.target > 0 && count === group.target;
+          const on = group.key === current.key;
+          const pct = group.target ? Math.min(100, (count / group.target) * 100) : 0;
+          return `<button class="bbp-tab${on ? ' is-current' : ''}${done ? ' is-done' : ''}" type="button" role="tab"
+            data-action="garment" data-group="${escape(group.key)}" aria-selected="${on}">
+            <span class="bbp-tab-main">
+              <span class="bbp-tab-icon">${done && !on ? tickSvg : iconSvg(profile.icon)}</span>
+              <span class="bbp-tab-name">${escape(profile.tab)}</span>
+              <span class="bbp-tab-count">${count} / ${group.target}</span>
+            </span>
+            <span class="bbp-tab-meter" aria-hidden="true"><span style="width:${pct}%"></span></span>
+          </button>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function renderProductCard(item) {
+      const code = item.code;
+      const product = catalogue[code] || {name: code, short: code};
+      const variants = draft.variants.get(code);
+      const selected = draft.colours[code];
+      const colours = (variants.colours || []).map(name => ({name, image: variants.images.get(name) || ''}));
+      const pages = Math.max(1, Math.ceil(colours.length / coloursPerPage));
+      const page = Math.max(0, Math.min(colourPageFor(code, colours, selected), pages - 1));
+      const pageStart = page * coloursPerPage;
+      const shot = selected ? (variants.images.get(selected) || '') : '';
+      const sizes = sortSizes(sizesFor(variants, selected));
+      const swatches = colours.slice(pageStart, pageStart + coloursPerPage).map(entry => `
+        <button class="bbp-swatch${selected === entry.name ? ' is-selected' : ''}" type="button" data-action="colour"
+          data-colour="${escape(entry.name)}" data-code="${escape(code)}" aria-pressed="${selected === entry.name}" title="${escape(entry.name)}">
+          ${entry.image ? `<img src="${escape(entry.image)}" alt="">` : '<span class="bbp-swatch-empty" aria-hidden="true"></span>'}
+        </button>`).join('');
+      const sizeHtml = sizes.map(size => {
+        const label = escape(size);
+        return `<label class="bbp-size"><span>${label}</span><span class="bbp-qty">
+          <button type="button" data-action="decrease" data-size="${label}" data-code="${escape(code)}" aria-label="Decrease ${label}">−</button>
+          <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${label}" data-code="${escape(code)}" aria-label="${label} quantity" value="0">
+          <button type="button" data-action="increase" data-size="${label}" data-code="${escape(code)}" aria-label="Increase ${label}">+</button>
+        </span></label>`;
+      }).join('') || '<p class="bbp-empty">No sizes for this colour.</p>';
+      const linesBlock = code === draft.activeCode
+        ? '<div class="selected-lines" id="selected-lines" aria-label="Selected variants"></div>'
+        : '';
+      return `<article class="bbp-product">
+        <figure class="bbp-shot">${shot
+          ? `<img src="${escape(shot)}" alt="${escape(product.name + ' in ' + (selected || 'the selected colour'))}">`
+          : '<span class="bbp-shot-empty" aria-hidden="true"></span>'}</figure>
+        <div class="bbp-product-copy">
+          <h4>${escape(product.name)}</h4>
+          <p class="bbp-colour-name">${escape(selected || 'Choose a colour')}</p>
+          <div class="bbp-swatch-row">
+            <div class="bbp-swatches">${swatches || '<p class="bbp-empty">No colours for this garment.</p>'}</div>
+            ${colourPager(code, page, pages)}
+          </div>
+        </div>
+        <div class="bbp-sizes">${sizeHtml}</div>
+        ${linesBlock}
+      </article>`;
+    }
+
+    function renderItemsEditor() {
+      const group = activeGroup();
+      const profile = groupProfile(group);
+      const count = groupAllocated(group);
+      const left = Math.max(0, group.target - count);
+      const exact = group.target > 0 && count === group.target;
+      return `
+        <section class="bbp-items">
+          <div class="bbp-intro">
+            <h3 tabindex="-1">Build your bundle – Choose your items</h3>
+            <p>Choose products, colours and sizes for each group.</p>
+          </div>
+          ${renderGroupTabs(group)}
+          <div class="bbp-group-copy">
+            <h4>${escape(profile.heading)}</h4>
+            <p>${escape(profile.hint)}</p>
+          </div>
+          <div class="bbp-meter${exact ? ' is-exact' : ''}">
+            <div class="bbp-meter-track qty-bar" id="quantity-progress" role="progressbar" aria-valuemin="0"
+              aria-valuemax="${group.target}" aria-valuenow="${count}" aria-label="Items selected in this group">
+              <span class="qty-bar-fill" style="width:${group.target ? (count / group.target) * 100 : 0}%"></span>
+            </div>
+            <p id="allocation-progress" aria-live="polite">${count} / ${group.target} selected${exact ? ' ✓' : ` · ${left} left`}</p>
+          </div>
+          <div class="bbp-products">${group.items.map(item => renderProductCard(item)).join('')}</div>
+        </section>`;
+    }
+
+    function sizeTable(row) {
+      const sizes = sortSizes([...row.qty.keys()]);
+      if (!sizes.length) return '';
+      return `<table class="bbp-size-table">
+        <thead><tr>${sizes.map(size => `<th>${escape(size)}</th>`).join('')}<th>Total</th></tr></thead>
+        <tbody><tr>${sizes.map(size => `<td>${row.qty.get(size) || '–'}</td>`).join('')}<td>${row.total}</td></tr></tbody>
+      </table>`;
+    }
+
+    function breakdownArticle(item) {
+      const product = catalogue[item.code] || {name: item.code};
+      const rows = reviewByColour(item.code);
+      if (!rows.length) return '';
+      return rows.map(row => {
+        const src = colourImage(item.code, row.colour);
+        return `<article class="bbp-break">
+          <div class="bbp-break-row">
+            ${src ? `<img src="${escape(src)}" alt="${escape(row.colour)}">` : '<span class="bbp-shot-empty" aria-hidden="true"></span>'}
+            <div><strong>${escape(product.name)}</strong><b>${escape(row.colour)}</b></div>
+          </div>
+          ${sizeTable(row)}
+        </article>`;
+      }).join('');
+    }
+
+    function renderItemsSummary() {
+      const total = bundlePieceCount(draft.bundle);
+      const chosen = draft.groups.reduce((sum, group) => sum + groupAllocated(group), 0);
+      return `
+        <section class="bbp-items">
+          <div class="bbp-intro">
+            <h3 tabindex="-1">Items – All selected</h3>
+            <p>Your bundle is complete. ${chosen} of ${total} items selected.</p>
+          </div>
+          <div class="bbp-all">
+            <div class="bbp-rail">
+              ${draft.groups.map(group => {
+                const profile = groupProfile(group);
+                return `<button class="bbp-rail-item is-done" type="button" data-action="garment" data-group="${escape(group.key)}">
+                  <span class="bbp-tick" aria-hidden="true">✓</span>
+                  <span>${escape(profile.tab)}</span>
+                  <b>${groupAllocated(group)} / ${group.target}</b>
+                </button>`;
+              }).join('')}
+              <p class="bbp-all-count">${chosen} / ${total} items</p>
+            </div>
+            <div class="bbp-breakdown">
+              <h4>Size &amp; colour breakdown</h4>
+              ${draft.groups.map(group => group.items.map(item => breakdownArticle(item)).join('')).join('')}
+            </div>
+          </div>
+        </section>`;
+    }
+
+    function quantityFor(code, size) {
+      const colour = draft.colours[code];
+      return (draft.selections[code] || []).find(line => line.colour === colour && line.size === size)?.quantity ?? 0;
+    }
+
+    function activeQuantity(size) {
+      return quantityFor(draft.activeCode, size);
+    }
+
+    function changeQuantity(size, proposed, input, code) {
+      code = code || (input && input.dataset.code) || draft.activeCode;
+      const colour = draft.colours[code];
+      const group = groupFor(code);
+      if (!draft.variants.get(code).skus.has(skuKey(colour, size))) return;
+      draft.saveError = '';
+      const existing = quantityFor(code, size);
+      const maximum = group.target - groupAllocated(group) + existing;
+      const quantity = Math.min(maximum, Math.max(0, Number.isFinite(proposed) ? Math.trunc(proposed) : 0));
+      const otherLines = (draft.selections[code] || []).filter(line => line.colour !== colour || line.size !== size);
+      if (quantity > 0) otherLines.push({colour, size, quantity});
+      draft.selections[code] = otherLines;
+      if (input && input.isConnected && input.value !== '' && quantity !== proposed) input.value = String(quantity);
+      draft.activeCode = code;
+      draft.activeGroup = group.key;
+      draft.itemView = quantitiesComplete() ? 'summary' : 'edit';
+      if (draft.itemView === 'summary') renderStep();
+      else refreshQuantities(input);
+    }
+
+    function refreshQuantities(activeInput) {
+      if (!draft || draft.step !== 1 || draft.itemView === 'summary') {
+        refreshFooter();
+        return;
+      }
+      const group = activeGroup();
+      const count = groupAllocated(group);
+      const target = group.target;
+      const left = Math.max(0, target - count);
+      const exact = target > 0 && count === target;
+      const progress = get('quantity-progress');
+      if (progress) {
+        progress.setAttribute('aria-valuemax', String(target));
+        progress.setAttribute('aria-valuenow', String(count));
+        progress.classList.toggle('is-exact', exact);
+        const fill = progress.querySelector('.qty-bar-fill');
+        if (fill) fill.style.width = (target ? (count / target) * 100 : 0) + '%';
+      }
+      const meter = progress && progress.closest('.bbp-meter');
+      if (meter) meter.classList.toggle('is-exact', exact);
+      const readout = get('allocation-progress');
+      if (readout) readout.textContent = exact ? `${count} / ${target} selected ✓` : `${count} / ${target} selected · ${left} left`;
+      updateGroupTabs();
+      for (const input of stepContent.querySelectorAll('[data-quantity]')) {
+        const size = input.dataset.quantity;
+        const code = input.dataset.code || draft.activeCode;
+        const quantity = quantityFor(code, size);
+        const itemGroup = groupFor(code);
+        const remaining = itemGroup.target - groupAllocated(itemGroup);
+        input.max = String(quantity + Math.max(0, remaining));
+        if (input !== activeInput) input.value = String(quantity);
+        const decrease = input.previousElementSibling;
+        const increase = input.nextElementSibling;
+        if (decrease) decrease.disabled = quantity === 0;
+        if (increase) increase.disabled = remaining <= 0;
+      }
+      const code = draft.activeCode;
+      const lines = draft.selections[code] || [];
+      draft.selectionPage = Math.max(0, Math.min(draft.selectionPage || 0, Math.max(0, lines.length - 1)));
+      const index = lines.length ? draft.selectionPage : 0;
+      const line = lines[index];
+      const selected = get('selected-lines');
+      if (selected) {
+        selected.innerHTML = line ? `
+          <button class="allocation" type="button" data-action="remove-variant" data-index="${index}" data-code="${escape(code)}"
+            aria-label="Remove ${line.quantity} ${escape(line.colour)} ${escape(line.size)}">
+            ${escape(line.colour)} · ${escape(line.size)} ×${line.quantity} <span aria-hidden="true">×</span>
+          </button>${pager('selections', 'Selected variant pages', index, lines.length)}` : '';
+      }
+      refreshFooter();
+    }
+
+    function chooseGarment(code) {
+      const group = draft.groups.find(entry => entry.items.some(item => item.code === code));
+      if (!group) return;
+      openGroup(group.key, code);
+    }
+
+    function chooseColour(colour, code) {
+      code = code || draft.activeCode;
+      const variants = draft.variants.get(code);
+      if (!variants || !variants.colours.includes(colour)) return;
+      draft.colours[code] = colour;
+      draft.activeCode = code;
+      draft.activeGroup = groupFor(code).key;
+      renderStep();
+      stepContent.querySelector('[data-colour][aria-pressed="true"]')?.focus({preventScroll: true});
+    }
+    function focusPager(action, alternate) {
+      (stepContent.querySelector(`[data-action="${action}"]:not(:disabled)`) ||
+        stepContent.querySelector(`[data-action="${alternate}"]:not(:disabled)`))?.focus({preventScroll: true});
+    }
+
+    function decorationChosen() {
+      return true;
     }
 
     function pager(key, label, page, pages) {
@@ -368,135 +854,6 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         <button type="button" data-action="next-${key}" data-page="${page + 1}"
           aria-label="Next ${key}" ${page + 1 === pages ? 'disabled' : ''}>›</button>
       </div>`;
-    }
-
-    function renderItemsEditor() {
-      const code = draft.activeCode;
-      const product = catalogue[code];
-      const variants = draft.variants.get(code);
-      const selected = draft.colours[code];
-      const colours = variants.colours.map(name => ({name, image: variants.images.get(name)}));
-      const selectedIndex = Math.max(0, colours.findIndex(entry => entry.name === selected));
-      const page = draft.colourPage ?? Math.floor(selectedIndex / coloursPerPage);
-      const pageStart = page * coloursPerPage;
-      const preview = variants.images.get(selected) || product.image || photos[code];
-      const sizes = sizesFor(variants, selected);
-      const pages = Math.ceil(colours.length / coloursPerPage);
-      return `
-        <section class="bp-items">
-          <div class="bp-head">
-            <h3 tabindex="-1">Build your bundle – Items</h3>
-            <p>Choose colours and sizes for each garment.</p>
-          </div>
-          <div class="progress-row colour-progress">
-            <p class="alloc-readout" id="allocation-progress" aria-live="polite"></p>
-            <div class="qty-bar" id="quantity-progress" role="progressbar" aria-valuemin="0"
-              aria-valuemax="${pieceCount(draft.bundle)}" aria-valuenow="0" aria-label="Items allocated">
-              <span class="qty-bar-fill"></span>
-            </div>
-          </div>
-          <div class="bp-split">
-            <div class="bp-groups" role="list">
-              ${draft.bundle.items.map(item => {
-                const done = allocated(item.code) === item.quantity;
-                return `<button class="bp-group${item.code === code ? ' is-current' : ''}${done ? ' is-done' : ''}" type="button" data-action="garment" data-code="${escape(item.code)}" aria-pressed="${item.code === code}">
-                  <span class="bp-tick" aria-hidden="true">${done ? '✓' : ''}</span>
-                  <span>${escape(catalogue[item.code].short || catalogue[item.code].name)}</span>
-                  <b data-counter="${escape(item.code)}">${allocated(item.code)} / ${item.quantity}</b>
-                </button>`;
-              }).join('')}
-            </div>
-            <div class="bp-editor">
-              <div>
-                <h4>${escape(product.name)}</h4>
-                <p class="caption">${escape(selected || '')}</p>
-                <div class="bp-swatch-head">
-                  <span>Colour</span>
-                  ${pager('colours', 'Colour pages', page, pages)}
-                </div>
-                <div class="bp-swatches">
-                  ${colours.slice(pageStart, pageStart + coloursPerPage).map(entry => `
-                    <button class="bp-swatch${selected === entry.name ? ' is-selected' : ''}" type="button" data-action="colour" data-colour="${escape(entry.name)}"
-                      aria-pressed="${selected === entry.name}" title="${escape(entry.name)}">
-                      ${entry.image || preview ? `<img src="${escape(entry.image || preview)}" alt="">` : ''}
-                    </button>`).join('') || '<p class="caption">No colours for this garment.</p>'}
-                </div>
-                <section class="size-block" id="variant-editor" aria-label="Choose sizes">
-                  <div class="editor-heading">
-                    <h4>Sizes</h4><span class="remaining" id="remaining"></span>
-                  </div>
-                  <div class="size-grid bp-sizes${sizes.length < 4 ? ' few' : ''}">
-                    ${sizes.map(size => escape(size)).map(size => `<div class="size-row">
-                      <span class="size-label">${size}</span>
-                      <div class="quantity-control">
-                        <button type="button" data-action="decrease" data-size="${size}" aria-label="Decrease ${size}">−</button>
-                        <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${size}" aria-label="${size} quantity">
-                        <button type="button" data-action="increase" data-size="${size}" aria-label="Increase ${size}">+</button>
-                      </div>
-                    </div>`).join('')}
-                  </div>
-                  <div class="bundle-size-actions">
-                    <div class="selected-lines" id="selected-lines" aria-label="Selected variants"></div>
-                    <button type="button" class="btn secondary next-garment" id="next-garment"
-                      data-action="next-garment" hidden>Next garment →</button>
-                  </div>
-                </section>
-              </div>
-              <figure class="bp-preview">
-                ${preview ? `<img src="${escape(preview)}" alt="${escape(product.name + ' ' + (selected || ''))}" width="432" height="432">` : ''}
-              </figure>
-            </div>
-          </div>
-        </section>`;
-    }
-
-    function renderItemsSummary() {
-      const bundle = draft.bundle;
-      const total = pieceCount(bundle);
-      return `
-        <section class="bp-items">
-          <div class="bp-head">
-            <h3 tabindex="-1">Items – All selected</h3>
-            <p>Your bundle is complete. ${total} of ${total} items selected.</p>
-          </div>
-          <p class="bp-complete">${total} / ${total} items</p>
-          <div class="bp-split">
-            <div class="bp-groups">
-              ${bundle.items.map(item => `<button class="bp-group is-done" type="button" data-action="garment" data-code="${escape(item.code)}">
-                <span class="bp-tick" aria-hidden="true">✓</span>
-                <span>${escape(catalogue[item.code].short || catalogue[item.code].name)}</span>
-                <b>${item.quantity} / ${item.quantity}</b>
-              </button>`).join('')}
-            </div>
-            <div class="bp-breakdown">
-              <h4>Size &amp; colour breakdown</h4>
-              ${bundle.items.map(item => `
-                <article>
-                  <strong>${escape(catalogue[item.code].name)}</strong>
-                  <div class="bp-review-shots">
-                    ${reviewByColour(item.code).map(group => {
-                      const src = colourImage(item.code, group.colour);
-                      return `<figure class="bp-review-shot">
-                        ${src ? `<img src="${escape(src)}" alt="${escape(group.colour)}" width="128" height="128">` : '<span class="bp-review-fallback" aria-hidden="true"></span>'}
-                        <figcaption>
-                          <b>${escape(group.colour)}</b>
-                          <span>${escape(group.sizes.join(', '))}</span>
-                        </figcaption>
-                      </figure>`;
-                    }).join('')}
-                  </div>
-                </article>`).join('')}
-            </div>
-          </div>
-        </section>`;
-    }
-
-    function decorationChosen() {
-      if (!draft.bundle.items.some(item => item.positions?.length)) return true;
-      return draft.bundle.items.every(item => {
-        const chosen = draft.decoration[item.code] || {};
-        return (item.positions || []).some(name => chosen[name]);
-      });
     }
 
     function clearLogoPreview() {
@@ -519,172 +876,29 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       ensureLogoPreview();
       const preview = draft.logoUrl
         ? `<img class="logo-preview" src="${escape(draft.logoUrl)}" alt="Preview of ${escape(draft.logo?.name || 'your logo')}">`
-        : '';
+        : `<span class="bbp-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V5M8 9l4-4 4 4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
       return `
-        <div class="upload-zone">
+        <div class="upload-zone bbp-upload">
           <input class="visually-hidden" id="logo-file" type="file"
-            accept=".png,.jpg,.jpeg,.pdf,.svg,.eps,.ai" aria-label="Upload your logo">
+            accept=".png,.jpg,.jpeg,.pdf,.svg,.eps,.ai,image/*,application/pdf" aria-label="Upload your logo">
           ${preview}
-          <label class="btn secondary" for="logo-file">${draft.logo ? 'Replace logo' : 'Upload your logo'}</label>
-          ${draft.logo ? `<p class="file-name">${escape(draft.logo.name)}</p>
-            <button class="text-action" type="button" data-action="remove-logo">Remove logo</button>`
-            : '<p class="caption">PNG, JPG, PDF, SVG, EPS or AI.</p>'}
+          <strong>${draft.logo ? 'Logo added' : 'Upload your logo'}</strong>
+          <p>${draft.logo ? escape(draft.logo.name) : 'Drag and drop your file here or choose a file.'}</p>
+          <label class="bbp-file" for="logo-file">${draft.logo ? 'Replace file' : 'Choose file'}</label>
+          <small>PNG, JPG, PDF, AI or SVG (max 10MB)</small>
+          ${draft.logo ? '<button class="text-action" type="button" data-action="remove-logo">Remove logo</button>' : ''}
           <p class="error" role="alert">${escape(draft.fileError)}</p>
         </div>`;
     }
 
-    function renderCustomise() {
-      if (!draft.bundle.items.some(item => item.positions?.length)) {
-        return `
-          <ul class="bundle-lineup">
-            ${draft.bundle.items.map(item => `<li>${item.quantity} × ${escape(catalogue[item.code].short)}</li>`).join('')}
-          </ul>
-          <div class="logo-standard">
-            <h3 tabindex="-1">Add your bundle logo</h3>
-            <p>Printing included</p>
-          </div>
-          ${renderUpload()}`;
-      }
-      const code = draft.activeCode;
-      const offered = offeredPositions(code);
-      const chosen = draft.decoration[code] || {};
-      const methods = draft.bundle.methods.map(method => method.toLowerCase());
-      return `
-        <h3 tabindex="-1">Customise</h3>
-        <p class="caption">Choose a print position, then upload the logo. Positions that are not in this bundle stay off.</p>
-        <div class="pos-grid">
-          ${offered.map(name => {
-            const pick = chosen[name] || '';
-            return `<article class="pos${pick ? ' is-on' : ''}">
-              <div class="pos-photo">${photo(code)}</div>
-              <h4>${name}</h4>
-              ${['Embroidery', 'Print'].map(method => {
-                const allowed = methods.includes(method.toLowerCase());
-                return `<button class="pos-method ${method === 'Embroidery' ? 'emb' : 'print'}" type="button"
-                  data-action="position" data-position="${name}" data-method="${method}"
-                  aria-pressed="${pick === method}" ${allowed ? '' : 'disabled'}>${method}</button>`;
-              }).join('')}
-            </article>`;
-          }).join('')}
-        </div>
-        ${renderUpload()}`;
-    }
-
-    function activeQuantity(size) {
-      const code = draft.activeCode;
-      return draft.selections[code].find(line => line.colour === draft.colours[code] && line.size === size)?.quantity ?? 0;
-    }
-
-    function changeQuantity(size, proposed, input) {
-      const code = draft.activeCode;
-      const colour = draft.colours[code];
-      const item = draft.bundle.items.find(item => item.code === code);
-      if (!draft.variants.get(code).skus.has(skuKey(colour, size))) return;
-      draft.saveError = '';
-      const existing = activeQuantity(size);
-      const maximum = item.quantity - allocated(code) + existing;
-      const quantity = Math.min(maximum, Math.max(0, Number.isFinite(proposed) ? Math.trunc(proposed) : 0));
-      const otherLines = draft.selections[code].filter(line => line.colour !== colour || line.size !== size);
-      if (quantity > 0) otherLines.push({colour, size, quantity});
-      draft.selections[code] = otherLines;
-      if (input && input.value !== '' && quantity !== proposed) input.value = quantity;
-      const itemRemaining = item.quantity - allocated(code);
-      if (itemRemaining === 0) {
-        const next = draft.bundle.items.find(entry => allocated(entry.code) < entry.quantity);
-        if (next) {
-          chooseGarment(next.code);
-          return;
-        }
-        draft.itemView = 'summary';
-        renderStep();
-        return;
-      }
-      draft.itemView = 'edit';
-      refreshQuantities(input);
-    }
-
-    function refreshQuantities(activeInput) {
-      const bundle = draft.bundle;
-      const count = allocatedTotal();
-      const code = draft.activeCode;
-      const currentItem = bundle.items.find(item => item.code === code);
-      const remaining = currentItem.quantity - allocated(code);
-      const total = pieceCount(bundle);
-      const full = total > 0 && count === total;
-      const progress = get('quantity-progress');
-      progress.setAttribute('aria-valuemax', total);
-      progress.setAttribute('aria-valuenow', count);
-      progress.classList.toggle('is-full', full);
-      progress.querySelector('.qty-bar-fill').style.width = (total ? (count / total) * 100 : 0) + '%';
-      progress.closest('.progress-row').classList.toggle('is-full', full);
-      get('allocation-progress').innerHTML = `<strong>${count} / ${total}</strong> allocated`;
-      get('remaining').textContent = remaining === 0 ? '✓ Complete' : remaining + ' remaining';
-      for (const item of bundle.items) {
-        const counter = [...stepContent.querySelectorAll('[data-counter]')].find(node => node.dataset.counter === item.code);
-        if (!counter) continue;
-        const assigned = allocated(item.code);
-        counter.textContent = assigned + ' / ' + item.quantity;
-        counter.classList.toggle('complete', assigned === item.quantity);
-      }
-      for (const input of stepContent.querySelectorAll('[data-quantity]')) {
-        const size = input.dataset.quantity;
-        const quantity = activeQuantity(size);
-        input.max = quantity + remaining;
-        if (input !== activeInput) input.value = quantity;
-        input.previousElementSibling.disabled = quantity === 0;
-        input.nextElementSibling.disabled = remaining === 0;
-      }
-      const lines = draft.selections[code];
-      draft.selectionPage = Math.max(0, Math.min(draft.selectionPage, lines.length - 1));
-      const index = draft.selectionPage;
-      const line = lines[index];
-      get('selected-lines').innerHTML = line ? `
-        <button class="allocation" type="button" data-action="remove-variant" data-index="${index}"
-          aria-label="Remove ${line.quantity} ${escape(line.colour)} ${escape(line.size)}">
-          ${escape(line.colour)} · ${escape(line.size)} ×${line.quantity} <span aria-hidden="true">×</span>
-        </button>${pager('selections', 'Selected variant pages', index, lines.length)}` : '';
-      get('next-garment').hidden = remaining > 0 || quantitiesComplete();
-      refreshFooter();
-    }
-
-    function chooseGarment(code) {
-      if (!draft.bundle.items.some(item => item.code === code)) return;
-      draft.activeCode = code;
-      draft.itemView = 'edit';
-      draft.colourPage = null;
-      draft.selectionPage = 0;
-      renderStep();
-      stepContent.querySelector('.bp-group[aria-pressed="true"], .bp-swatch[aria-pressed="true"]')?.focus({preventScroll: true});
-    }
-
-    function chooseColour(colour) {
-      if (!draft.variants.get(draft.activeCode).colours.includes(colour)) return;
-      draft.colours[draft.activeCode] = colour;
-      renderStep();
-      stepContent.querySelector('[data-colour][aria-pressed="true"]')?.focus({preventScroll: true});
-    }
-
-    function focusPager(action, alternate) {
-      (stepContent.querySelector(`[data-action="${action}"]:not(:disabled)`) ||
-        stepContent.querySelector(`[data-action="${alternate}"]:not(:disabled)`))?.focus({preventScroll: true});
-    }
-
     function renderLogo() {
-      const methods = draft.bundle.methods;
       const notes = draft.notes.slice(0, 500);
       return `
-        <section class="bp-logo">
+        <section class="bbp-logo">
           <h3 tabindex="-1">Add your logo</h3>
-          <p>Upload your company logo and add any notes for your bundle.</p>
-          ${methods.length === 1 ? '<p class="inclusion">Printing included</p>' : `
-            <fieldset><legend>Application method</legend>
-              <div class="methods">${methods.map(method => `
-                <label class="method"><input type="radio" name="method" value="${method}"
-                  ${draft.method === method ? 'checked' : ''}> ${method}</label>`).join('')}
-              </div>
-            </fieldset>`}
+          <p>Upload your company logo and add any notes for your bundle. One logo is used on the whole bundle.</p>
           ${renderUpload()}
-          <label class="notes-label" for="notes">Additional notes <span>(optional)</span>
+          <label class="bbp-notes" for="notes">Additional notes <span>(optional)</span>
             <textarea id="notes" maxlength="500" placeholder="e.g. logo position, thread colour, or any other notes for your team…">${escape(notes)}</textarea>
             <small id="notes-count">${notes.length} / 500</small>
           </label>
@@ -713,91 +927,116 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
 
     function colourImage(code, colour) {
       const product = draft.variants.get(code);
-      const fromColour = product && product.images ? product.images.get(colour) : '';
-      return fromColour || (catalogue[code] && catalogue[code].image) || '';
+      if (!product || !product.images || !colour) return '';
+      return product.images.get(colour) || '';
     }
 
     function reviewByColour(code) {
       const groups = new Map();
       (draft.selections[code] || []).forEach(line => {
-        const group = groups.get(line.colour) || {colour: line.colour, sizes: []};
-        group.sizes.push(line.size + ' ×' + line.quantity);
+        const group = groups.get(line.colour) || {colour: line.colour, qty: new Map(), total: 0};
+        group.qty.set(line.size, (group.qty.get(line.size) || 0) + line.quantity);
+        group.total += line.quantity;
         groups.set(line.colour, group);
       });
       return [...groups.values()];
     }
 
+    function sizeSummary(row) {
+      return sortSizes([...row.qty.keys()]).map(size => size + ' ×' + row.qty.get(size)).join(', ');
+    }
+
     function renderReview() {
       ensureLogoPreview();
-      const bundle = draft.bundle;
       const logoName = draft.logo?.name || 'No logo yet';
       return `
-        <section class="bp-review">
+        <section class="bbp-review">
           <h3 tabindex="-1">Review your bundle</h3>
           <p>Check your items, sizes, colours and logo before adding to basket.</p>
-          ${bundle.items.map(item => `
-            <article class="bp-review-row">
-              <div class="bp-review-main">
-                <p class="bp-review-title"><strong>${escape(catalogue[item.code].name)}</strong> <span>${item.quantity} items</span></p>
-                <div class="bp-review-shots">
-                  ${reviewByColour(item.code).map(group => {
-                    const src = colourImage(item.code, group.colour);
-                    return `<figure class="bp-review-shot">
-                      ${src ? `<img src="${escape(src)}" alt="${escape(group.colour)}" width="128" height="128">` : '<span class="bp-review-fallback" aria-hidden="true"></span>'}
-                      <figcaption>
-                        <b>${escape(group.colour)}</b>
-                        <span>${escape(group.sizes.join(', '))}</span>
-                      </figcaption>
-                    </figure>`;
-                  }).join('')}
-                </div>
+          ${draft.groups.map(group => {
+            const profile = groupProfile(group);
+            return `
+            <article class="bbp-review-row">
+              <span class="bbp-review-icon" aria-hidden="true">${iconSvg(profile.icon)}</span>
+              <div>
+                <p class="bbp-review-title"><strong>${escape(profile.tab)}</strong> <span>(${group.target})</span></p>
+                ${group.items.map(item => {
+                  const name = (catalogue[item.code] || {}).name || item.code;
+                  const rows = reviewByColour(item.code);
+                  if (!rows.length) return `<p class="bbp-review-line"><strong>${escape(name)}</strong> <span>None selected</span></p>`;
+                  return rows.map(row => `<p class="bbp-review-line"><strong>${escape(name)} – ${escape(row.colour)}</strong> <span>${escape(sizeSummary(row))}</span></p>`).join('');
+                }).join('')}
               </div>
-              <button class="text-action" type="button" data-action="edit-garment" data-code="${escape(item.code)}">Edit</button>
-            </article>`).join('')}
-          <article class="bp-review-row">
-            <div class="bp-review-main">
-              <div class="bp-review-shots">
-                <figure class="bp-review-shot">
-                  ${draft.logoUrl
-                    ? `<img class="logo-preview" src="${escape(draft.logoUrl)}" alt="Preview of ${escape(logoName)}" width="128" height="128">`
-                    : '<span class="bp-review-fallback" aria-hidden="true"></span>'}
-                  <figcaption>
-                    <b>Uploaded logo</b>
-                    <span>${escape(logoName)}</span>
-                    ${draft.notes.trim() ? `<p class="review-note">${escape(draft.notes.trim())}</p>` : ''}
-                  </figcaption>
-                </figure>
-              </div>
+              <button class="text-action" type="button" data-action="edit-garment" data-code="${escape(group.items[0].code)}">Edit</button>
+            </article>`;
+          }).join('')}
+          <article class="bbp-review-row">
+            <div>
+              <p class="bbp-review-title"><strong>Uploaded logo</strong></p>
+              <p class="bbp-review-line">
+                ${draft.logoUrl ? `<img class="logo-preview" src="${escape(draft.logoUrl)}" alt="Preview of ${escape(logoName)}">` : ''}
+                <span>${escape(logoName)}</span>
+              </p>
+              ${draft.notes.trim() ? `<p class="review-note">${escape(draft.notes.trim())}</p>` : ''}
             </div>
             <button class="text-action" type="button" data-action="step" data-step="2">Edit</button>
           </article>
         </section>`;
     }
 
+    function missingCopy(group) {
+      const left = Math.max(0, group.target - groupAllocated(group));
+      const profile = groupProfile(group);
+      return `Choose ${left} more ${left === 1 ? profile.one : profile.many}`;
+    }
+
+    function nextGroupLabel(group) {
+      const start = Math.max(0, draft.groups.findIndex(entry => entry.key === group.key));
+      for (let offset = 1; offset <= draft.groups.length; offset += 1) {
+        const candidate = draft.groups[(start + offset) % draft.groups.length];
+        if (groupAllocated(candidate) !== candidate.target) return groupProfile(candidate).tab;
+      }
+      return '';
+    }
+
     function refreshFooter() {
       const bundle = draft.bundle;
       const last = draft.step === stepNames.length - 1;
-      const labels = ['Build your bundle', 'Continue to logo', 'Review your bundle', draft.lineId ? 'Save bundle' : 'Add bundle to basket'];
-      continueButton.className = 'bp-next';
-      continueButton.innerHTML = (saving && last ? 'Saving…' : labels[draft.step]) + ' <span aria-hidden="true">→</span>';
-      get('back').hidden = draft.step === 0;
-      get('bundle-title').textContent = money(bundle.incVat) + ' incl. VAT';
-      get('bundle-caption').textContent = pieceCount(bundle) + ' items';
-      let status = '';
+      const pieces = bundlePieceCount(bundle);
       let ready = true;
-      if (draft.step === 1 && !quantitiesComplete()) {
-        const left = pieceCount(bundle) - allocatedTotal();
-        status = left + ' left';
-        ready = false;
+      let label = 'Build your bundle';
+      if (draft.step === 1) {
+        const group = activeGroup();
+        const groupDone = groupAllocated(group) === group.target;
+        const allDone = quantitiesComplete();
+        if (draft.itemView === 'summary' || allDone) {
+          label = 'Continue to logo';
+          ready = allDone;
+        } else if (!groupDone) {
+          label = missingCopy(group);
+          ready = false;
+        } else {
+          const next = nextGroupLabel(group);
+          label = next ? `Next: ${next}` : 'Continue to logo';
+          ready = true;
+        }
+      } else if (draft.step === 2) {
+        ready = logoComplete();
+        label = ready ? 'Review your bundle' : 'Upload your logo';
+      } else if (last) {
+        label = saving ? 'Saving…' : (draft.lineId ? 'Save bundle' : 'Add bundle to basket');
+        ready = quantitiesComplete() && logoComplete();
       }
-      if (draft.step === 2) {
-        if (!decorationChosen()) status = 'Choose a print position to continue.';
-        else if (!logoComplete()) status = 'Upload your logo to continue.';
-        ready = decorationChosen() && logoComplete();
-      }
-      if (last) ready = quantitiesComplete() && decorationChosen() && logoComplete();
-      continueButton.disabled = saving || !ready;
-      get('step-status').textContent = status || (saving ? 'Checking your bundle…' : draft.saveError || '');
+      if (!label) label = 'Continue';
+      const canGo = ready && !saving;
+      continueButton.className = 'bbp-cta' + (canGo ? ' is-ready' : '');
+      continueButton.disabled = !canGo;
+      continueButton.innerHTML = `${escape(label)}${canGo ? ' <span aria-hidden="true">→</span>' : ''}`;
+      const back = get('back');
+      if (back) back.hidden = draft.step === 0;
+      get('bundle-title').textContent = money(bundle.exVat);
+      get('bundle-caption').textContent = `excl. VAT · ${pieces} item${pieces === 1 ? '' : 's'}`;
+      get('step-status').textContent = draft.fileError || (saving ? 'Checking your bundle…' : draft.saveError || '');
     }
 
     function garmentSrc(code) {
@@ -951,7 +1190,7 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
           qty: 1,
           image: lines.find(line => line.image)?.image || '',
           thumbs: lines.map(line => line.image).filter(Boolean),
-          itemCount: pieceCount(bundle),
+          itemCount: bundlePieceCount(bundle),
           chosenLines: lines,
           logos: logoRecord ? [logoRecord] : [],
           selection: {
@@ -976,9 +1215,19 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
 
     function nextStep() {
       if (continueButton.disabled) return;
+      if (draft.step === 1 && !quantitiesComplete()) {
+        const group = activeGroup();
+        if (groupAllocated(group) !== group.target) return;
+        const nextLabel = nextGroupLabel(group);
+        const next = draft.groups.find(entry => groupProfile(entry).tab === nextLabel && groupAllocated(entry) !== entry.target);
+        if (next) {
+          openGroup(next.key);
+          return;
+        }
+      }
       if (draft.step < stepNames.length - 1) {
         goToStep(draft.step + 1);
-      } else if (quantitiesComplete() && decorationChosen() && logoComplete()) {
+      } else if (quantitiesComplete() && logoComplete()) {
         commitBundle();
       }
     }
@@ -1011,13 +1260,14 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
       document.body.classList.add('dialog-open');
     }
 
+    window.BrandedOpenBundle = (id, source) => {
+      const card = source && source.closest ? source.closest('.card') : null;
+      void openBundle(id, card || undefined);
+      return true;
+    };
+
     document.addEventListener('click', event => {
       if (saving && popupOpen && bundleDrawer.contains(event.target)) return;
-      const card = event.target.closest('.bundle-card');
-      if (card && !popupOpen) {
-        armBundle(card);
-        return;
-      }
       const button = event.target.closest('button[data-action]');
       if (!button || button.disabled) return;
       const action = button.dataset.action;
@@ -1040,12 +1290,15 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
             focusStep();
           }
           break;
-        case 'garment': chooseGarment(button.dataset.code); break;
+        case 'garment':
+          if (button.dataset.group) openGroup(button.dataset.group, button.dataset.code);
+          else chooseGarment(button.dataset.code);
+          break;
         case 'edit-garment':
           draft.step = 1;
           chooseGarment(button.dataset.code);
           break;
-        case 'colour': chooseColour(button.dataset.colour); break;
+        case 'colour': chooseColour(button.dataset.colour, button.dataset.code); break;
         case 'family': {
           draft.family = button.dataset.family;
           draft.colourPage = null;
@@ -1055,7 +1308,12 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         }
         case 'previous-colours':
         case 'next-colours': {
-          draft.colourPage = Number(button.dataset.page);
+          const page = Number(button.dataset.page);
+          const code = button.dataset.code || draft.activeCode;
+          draft.colourPages = draft.colourPages || {};
+          draft.colourPages[code] = page;
+          draft.colourPage = page;
+          draft.activeCode = code;
           renderStep();
           focusPager(action, action === 'next-colours' ? 'previous-colours' : 'next-colours');
           break;
@@ -1083,13 +1341,19 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         case 'increase':
         case 'decrease': {
           const size = button.dataset.size;
-          changeQuantity(size, activeQuantity(size) + (action === 'increase' ? 1 : -1));
+          const code = button.dataset.code || draft.activeCode;
+          draft.activeCode = code;
+          changeQuantity(size, quantityFor(code, size) + (action === 'increase' ? 1 : -1), null, code);
           break;
         }
-        case 'remove-variant':
-          draft.selections[draft.activeCode].splice(Number(button.dataset.index), 1);
+        case 'remove-variant': {
+          const code = button.dataset.code || draft.activeCode;
+          draft.selections[code].splice(Number(button.dataset.index), 1);
+          draft.activeCode = code;
+          draft.itemView = 'edit';
           refreshQuantities();
           break;
+        }
         case 'next-garment': {
           const next = draft.bundle.items.find(item => allocated(item.code) < item.quantity);
           if (next) chooseGarment(next.code);
@@ -1126,29 +1390,33 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
     stepContent.addEventListener('change', event => {
       if (saving) return;
       const input = event.target;
-      if (input.matches('[data-quantity]')) input.value = activeQuantity(input.dataset.quantity);
+      if (input.matches('[data-quantity]')) input.value = quantityFor(input.dataset.code || draft.activeCode, input.dataset.quantity);
       if (input.name === 'method') {
         draft.method = input.value;
         refreshFooter();
       }
       if (input.id === 'logo-file' && input.files.length > 0) {
         const file = input.files[0];
-        if (artworkAccepted(file)) {
-          attachLogo(file);
-        } else {
+        if (!artworkAccepted(file)) {
+          draft.logo = null;
           draft.fileError = 'Choose a PNG, JPG, PDF, SVG, EPS or AI file.';
+        } else if (file.size > 10 * 1024 * 1024) {
+          draft.logo = null;
+          draft.fileError = 'That file is larger than 10MB.';
+        } else {
+          attachLogo(file);
         }
         renderStep();
       }
     });
 
     document.addEventListener('keydown', event => {
-      const card = event.target.closest('.bundle-card');
-      if (!card || popupOpen) return;
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        armBundle(card);
-      }
+      const card = event.target.closest('#bundle-grid .card');
+      if (!card || popupOpen || !window.BundlesFlip) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (card.classList.contains('active')) window.BundlesFlip.close();
+      else window.BundlesFlip.open(card);
     });
 
     document.addEventListener('keydown', event => {
@@ -1206,6 +1474,14 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         };
         draft.logoUrl = logoUrl;
       }
+      if (line.bundlePrice != null && line.bundlePrice !== '') {
+        const pence = Math.round(Number(line.bundlePrice) * 100);
+        if (Number.isFinite(pence) && pence > 0) {
+          draft.bundle.exVat = pence;
+          draft.bundle.incVat = Math.round(pence * 1.2);
+          draft.priceLocked = true;
+        }
+      }
       const ready = quantitiesComplete();
       draft.itemView = ready ? 'summary' : 'edit';
       draft.step = ready && draft.logo ? 3 : (ready ? 2 : 1);
@@ -1221,6 +1497,14 @@ import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js
         bundles = (await loadBundles())
           .sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
           .map(desktopOffer);
+        if (!bundleFilters) {
+          bundleFilters = mountBundleFilters({
+            getDeals: () => bundles.map(bundle => bundle.deal),
+            onChange: renderShop
+          });
+        } else {
+          bundleFilters.refresh();
+        }
         renderShop();
         await resumeBasketEdit();
       } catch {

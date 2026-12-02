@@ -77,20 +77,35 @@ test('desktop shows the same paginated offers and configures a new bundle with l
   await until(() => grid.querySelector('[data-action="retry-catalogue"]') || grid.querySelector('.bundle-card'), 'Catalogue did not report its result');
   const retry = grid.querySelector('[data-action="retry-catalogue"]');
   assert.ok(retry, 'Desktop must report an API failure instead of showing the five demo offers');
-  assert.equal(grid.querySelectorAll('.bundle-card').length, 0);
+  assert.equal(grid.querySelectorAll('.card').length, 0);
 
   serviceOnline = true;
   retry.click();
   await until(() => get('bundle-count').textContent === '2 buildable bundles', 'Expected only buildable offers from both API pages');
-  const cards = [...grid.querySelectorAll('.bundle-card')];
-  assert.deepEqual(cards.map(card => card.querySelector('h3').textContent), ['Printed Team Kit', 'Preview Kit']);
-  assert.match(cards[0].textContent, /Crew T-shirt/);
-  assert.match(cards[0].textContent, /£59\.99/);
-  assert.match(cards[0].textContent, /Build your bundle/);
+  const cards = [...grid.querySelectorAll('.card')];
+  assert.deepEqual(cards.map(card => card.querySelector('.card__face__title').textContent), ['Printed Team Kit', 'Preview Kit']);
+  assert.match(cards[0].className, /theme-construction/);
+  assert.match(cards[1].className, /theme-hospitality/);
+  assert.match(cards[0].textContent, /T-shirts/);
+  assert.match(cards[0].textContent, /£49\.99/);
+  assert.match(cards[0].textContent, /ex VAT/);
+  assert.match(cards[0].textContent, /Team of 3/);
+  assert.match(cards[0].textContent, /3 items/);
+  assert.match(cards[0].textContent, /Bundle n\u00B0 42/);
+  assert.match(cards[0].textContent, /Build Your Bundle/);
   assert.equal(grid.textContent.includes('Coming soon'), false);
+  assert.equal(grid.querySelector('.bundle-card'), null);
 
-  cards[0].click();
-  await until(() => get('orderPopup').classList.contains('active'), 'Expected the new bundle in the desktop builder');
+  async function openOffer(card) {
+    card.click();
+    await until(() => card.classList.contains('active'), 'Expected the mobile flip to open the bundle card');
+    await until(() => {
+      card.querySelector('.card__request-btn')?.click();
+      return get('orderPopup').classList.contains('active');
+    }, 'Expected the desktop bundle popup after the card opens');
+  }
+
+  await openOffer(cards[0]);
   assert.match(get('step-content').textContent, /Crew T-shirt/);
   get('continue').click();
   const quantities = () => [...get('step-content').querySelectorAll('[data-quantity]')].map(input => input.dataset.quantity);
@@ -139,8 +154,7 @@ test('desktop shows the same paginated offers and configures a new bundle with l
 
   get('orderPopup').querySelector('[data-action="close-bundle"]').click();
   assert.equal(get('orderPopup').classList.contains('active'), false);
-  cards[1].click();
-  await until(() => get('orderPopup').classList.contains('active'), 'A linked draft offer should stay buildable, matching the mobile catalogue');
+  await openOffer(cards[1]);
   assert.match(get('step-content').textContent, /Crew T-shirt/);
   get('continue').click();
   const previewQuantity = get('step-content').querySelector('[data-quantity="M"]');

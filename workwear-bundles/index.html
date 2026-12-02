@@ -41,7 +41,9 @@
   <link rel="stylesheet" href="../test-order-popup/order-overlay.css?v=20261111-look">
   <link rel="stylesheet" href="../test-order-popup/pc-product-popup.css?v=20261107-off-center">
   <link rel="stylesheet" href="styles.css?v=20261130-bundle-cards">
-  <link rel="stylesheet" href="site-look.css?v=20261130-review-previews">
+  <link rel="stylesheet" href="site-look.css?v=20261201-pc-bundle-popup3">
+  <link rel="stylesheet" href="filters.css?v=20261201-pc-filter-by">
+  <link rel="stylesheet" href="../mobile/css/bundles-flip.css?v=20261202-mobile-x">
 </head>
 <body id="top">
   <div class="header-with-promo">
@@ -1166,49 +1168,40 @@
       </div>
       <figure class="hero-art" id="hero-art" aria-label="Illustrative workwear"></figure>
     </section>
-    <section class="shop-section" id="bundle-list" aria-labelledby="shop-title">
+    <section class="shop-section catalogue" id="bundle-list" aria-labelledby="shop-title">
       <div class="section-heading">
         <h2 id="shop-title">Shop bundles</h2>
         <span id="bundle-count" role="status"></span>
       </div>
       <p class="error" id="catalogue-error" role="alert"></p>
-      <div class="bundle-grid" id="bundle-grid"></div>
+      <div class="bundle-grid catalogue-grid" id="bundle-grid"></div>
       <p class="caption">Illustrative product images.</p>
     </section>
   </main>
   <div id="orderPopup" class="bundle-host" role="dialog" aria-modal="true" aria-label="Workwear bundle">
     <div class="order_wrapper">
-      <div class="order_card">
-        <button class="order_close_btn" type="button" data-action="close-bundle" aria-label="Close bundle">×</button>
-        <header class="pc-product-flow-header">
-          <div class="pc-product-flow-brand">
-            <a class="pc-product-flow-logo-link" href="/" aria-label="BrandedUK home">
-              <img class="pc-product-flow-logo" src="../brandedukv15-child/assets/images/ui/branded-uk-header-logo-black.png?v=20260927-logoblack" alt="BrandedUK">
-            </a>
-            <span class="pc-product-flow-brand-copy"><strong>Build your order</strong></span>
+      <div class="order_card bbp-shell">
+        <header class="bbp-header">
+          <div class="bbp-brand">
+            <span class="bbp-mark" aria-hidden="true">bd</span>
+            <span class="bbp-word">branded<strong>UK</strong></span>
           </div>
-          <ol class="pc-product-progress" id="flow-progress" aria-label="Bundle configuration steps"></ol>
-          <div class="pc-product-flow-help">
-            <a class="pc-flow-basket" href="/basket" aria-label="View quote basket">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-            </a>
-            <span>Need help?</span>
-            <a href="tel:02089742722">0208 974 2722</a>
-          </div>
+          <ol class="bbp-steps" id="flow-progress" aria-label="Bundle configuration steps"></ol>
+          <button class="bbp-close" type="button" data-action="close-bundle" aria-label="Close bundle">×</button>
         </header>
-        <div class="viewport">
-          <div class="pc-flow-page-nav">
-            <button type="button" class="pc-step-back" id="back" data-action="back"><span aria-hidden="true">←</span> BACK</button>
-            <div class="p2-nav-title">
-              <strong id="bundle-title"></strong>
-              <small id="bundle-caption"></small>
-            </div>
-            <button class="btn-continue next" id="continue" type="button" data-action="continue">NEXT <span aria-hidden="true">→</span></button>
+        <div class="bbp-body bundle-step" id="step-content"></div>
+        <p class="bbp-status bundle-status" id="step-status" aria-live="polite"></p>
+        <footer class="bbp-footer">
+          <div class="bbp-price">
+            <strong id="bundle-title"></strong>
+            <small id="bundle-caption"></small>
           </div>
-          <div class="bundle-step" id="step-content"></div>
-          <p class="bundle-status" id="step-status" aria-live="polite"></p>
-          <div id="bundle-price" hidden></div>
-        </div>
+          <div class="bbp-footer-actions">
+            <button type="button" class="bbp-back" id="back" data-action="back">Back</button>
+            <button class="bbp-cta" id="continue" type="button" data-action="continue">Build your bundle <span aria-hidden="true">→</span></button>
+          </div>
+        </footer>
+        <div id="bundle-price" hidden></div>
       </div>
     </div>
   </div>
@@ -1234,6 +1227,6 @@
   <script src="../brandedukv15-child/assets/js/header.js?v=20261126-bundles-nav"></script>
   <script src="../brandedukv15-child/assets/js/pc-nav-overflow.js?v=20261012-navmore" defer></script>
   <script src="../brandedukv15-child/assets/js/storage/quote-storage.js"></script>
-  <script src="app.js?v=20261130-bundle-edit" type="module"></script>
+  <script src="app.js?v=20261202-mobile-card" type="module"></script>
 </body>
 </html>

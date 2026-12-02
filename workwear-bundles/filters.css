@@ -1,0 +1,46 @@
+.pc-bundle-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.pc-bundle-filters__label {
+  color: #14213b;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+.pc-bundle-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px 4px 10px;
+  border: 1px solid #c5d0dc;
+  border-radius: 999px;
+  background: #e8eef5;
+  color: #14213b;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+.pc-bundle-filter select {
+  max-width: 180px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pc-bundle-filters__clear {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #c5d0dc;
+  border-radius: 999px;
+  background: #fff;
+  color: #14213b;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+}

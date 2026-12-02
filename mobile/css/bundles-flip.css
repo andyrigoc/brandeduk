@@ -1,6 +1,6 @@
 /* Catalogue chrome + ORIGINAL delivery-card flip (compiled literally from pasted SCSS). */
 
-@media (max-width: 699px) {
+@media (max-width: 699px), (min-width: 700px) {
   .catalogue {
     --bf-page: #d8dde6;
     --bf-ink: #14213b;
@@ -109,7 +109,8 @@
     font-weight: 700;
   }
 
-  .catalogue #catalogue-grid.catalogue-grid {
+  .catalogue #catalogue-grid.catalogue-grid,
+  .catalogue #bundle-grid.catalogue-grid {
     display: flex;
     flex-direction: column;
     gap: 0;
@@ -613,7 +614,15 @@
     text-overflow: ellipsis;
   }
 
-  .catalogue .card.theme-construction .card__face__number {
+  .catalogue .card.theme-construction .card__face__number,
+  .catalogue .card.theme-construction .card__face__price,
+  .catalogue .card.theme-construction .card__face__price small,
+  .catalogue .card.theme-construction .card__face__price .vat-suffix,
+  .catalogue .card.theme-construction .card__face__team,
+  .catalogue .card.theme-construction .card__header,
+  .catalogue .card.theme-construction .card__header__price,
+  .catalogue .card.theme-construction .card__header__price small,
+  .catalogue .card.theme-construction .card__header__price .vat-suffix {
     color: #14213b;
   }
 
@@ -691,6 +700,16 @@
   .catalogue .card__stats-panel__thumbs {
     display: flex;
     gap: 6px;
+  }
+
+  .catalogue .card__bundle-shot {
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+
+  .catalogue .card__bundle-shot figcaption {
+    display: none;
   }
 
   .catalogue .card__stats-panel__thumbs img {
@@ -838,5 +857,878 @@
     width: 22px;
     height: 22px;
     object-fit: contain;
+  }
+}
+
+/* PC bundles catalogue: the same cards, three across the content width.
+   The site header stays put. An open card lifts over the grid instead of
+   scrolling the page the way the phone list does. */
+@media (min-width: 700px) {
+  body:has(.bundle-page) .header-with-promo {
+    position: sticky;
+    top: 0;
+    z-index: 500;
+    background: #fff;
+  }
+
+  #pc-bundle-backdrop {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--pc-header-h, 0px);
+    bottom: 0;
+    z-index: 420;
+    border: 0;
+    padding: 0;
+    background: rgba(12, 30, 59, 0.38);
+    cursor: pointer;
+  }
+
+  #pc-bundle-backdrop[hidden] {
+    display: none;
+  }
+
+  body.pc-bundle-open {
+    overflow: hidden;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay,
+  .bundle-page .catalogue .card.is-pc-overlay.flip-step1,
+  .bundle-page .catalogue .card.is-pc-overlay.flip-step2,
+  .bundle-page .catalogue .card.is-pc-overlay.flip-step3,
+  .bundle-page .catalogue .card.is-pc-overlay.req-active1,
+  .bundle-page .catalogue .card.is-pc-overlay.req-active2,
+  .bundle-page .catalogue .card.is-pc-overlay.req-closing1,
+  .bundle-page .catalogue .card.is-pc-overlay.req-closing2 {
+    position: fixed;
+    z-index: 430;
+    height: var(--bf-card-h);
+    margin: 0 !important;
+    overflow: visible;
+  }
+
+  .bundle-page .catalogue #bundle-grid .card.is-pc-overlay.is-pc-slide {
+    transition: left 0.45s cubic-bezier(0.22, 0.8, 0.28, 1), top 0.45s cubic-bezier(0.22, 0.8, 0.28, 1), width 0.45s cubic-bezier(0.22, 0.8, 0.28, 1), height 0.45s cubic-bezier(0.22, 0.8, 0.28, 1) !important;
+  }
+
+  .bundle-page .catalogue #bundle-grid .card.is-pc-overlay.flip-step3 {
+    box-shadow: 0 28px 70px rgba(12, 30, 59, 0.28);
+    border-radius: 18px;
+  }
+
+  .bundle-page .catalogue #bundle-grid .card-slot {
+    width: 100%;
+    margin: 0 0 15px;
+    pointer-events: none;
+  }
+
+  .bundle-page .catalogue #bundle-grid.catalogue-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 0;
+    align-items: start;
+    padding: 4px 0 48px;
+    margin: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .bundle-page .catalogue #bundle-grid .card {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    font-family: Inter, system-ui, sans-serif;
+  }
+
+  .bundle-page .catalogue #bundle-grid .card.is-pc-overlay {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .bundle-page .catalogue .card__face__colored-side {
+    width: 42%;
+  }
+
+  .bundle-page .catalogue .card__face {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.15fr);
+  }
+
+  /* Open popup only. Closed grid cards keep the small face. */
+  .bundle-page .catalogue .card.is-pc-overlay .card__header {
+    min-height: clamp(44px, calc(var(--bf-card-h) * 0.3), 68px);
+    padding: 10px 58px 10px 22px;
+    gap: 16px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__header__id {
+    font-size: clamp(1.05rem, 1.65vw, 1.5rem);
+    line-height: 1.25;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__header__price {
+    font-size: clamp(1.2rem, 1.9vw, 1.7rem);
+    white-space: nowrap;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__header__price small,
+  .bundle-page .catalogue .card.is-pc-overlay .card__header__price .vat-suffix {
+    font-size: 0.62em;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__header__close-btn {
+    top: 12px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__part-1 > .card__part__inner {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__part-1,
+  .bundle-page .catalogue .card.is-pc-overlay .card__part-1 > .card__part__inner {
+    overflow: hidden;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__stats-panel {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    padding: 12px 28px;
+    gap: 28px;
+    overflow: hidden;
+    align-items: center;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__stats-panel__thumbs {
+    flex: 1;
+    height: auto;
+    min-width: 0;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot {
+    flex: 0 1 auto;
+    height: auto;
+    min-width: 0;
+    max-width: 520px;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot > img {
+    flex: 0 0 auto;
+    width: 132px;
+    height: 156px;
+    max-width: 132px;
+    max-height: 156px;
+    aspect-ratio: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    background: #f4f6f8;
+    padding: 4px;
+    box-sizing: border-box;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot__code {
+    color: #14213b;
+    font-size: 0.78rem;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot__brand {
+    display: block;
+    width: auto;
+    height: 18px;
+    max-width: 110px;
+    margin: 0 0 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot figcaption {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot strong {
+    color: var(--bf-ink, #14213b);
+    font-size: 0.92rem;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot span {
+    color: var(--bf-muted, #5c6778);
+    font-size: 0.78rem;
+    font-weight: 650;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__stats-panel .card__text__heading {
+    font-size: clamp(0.72rem, 0.9vw, 0.85rem);
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__stats-panel .card__text__middle {
+    font-size: clamp(1.05rem, 1.45vw, 1.35rem);
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__part-2 > .m--front {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__sender {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 12px 28px 8px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__sender__heading {
+    font-size: clamp(0.78rem, 0.95vw, 0.95rem);
+    margin-bottom: 8px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__sender__name {
+    font-size: clamp(1.1rem, 1.7vw, 1.55rem);
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__included-inline {
+    max-height: none;
+    gap: 12px 18px;
+    margin-top: 12px;
+    align-items: center;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__included-inline li {
+    font-size: 0.75rem;
+    gap: 6px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__included-inline img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__from-to {
+    padding: 8px 28px 14px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__text__heading {
+    font-size: clamp(0.72rem, 0.9vw, 0.88rem);
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__text__middle {
+    font-size: clamp(1rem, 1.4vw, 1.3rem);
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__part-4 > .m--front {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px 22px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__request-btn {
+    min-height: 46px;
+    border-radius: 12px;
+    font-size: clamp(1rem, 1.25vw, 1.15rem);
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__counter {
+    margin-top: 4px;
+    font-size: clamp(0.8rem, 0.95vw, 0.95rem);
+  }
+}
+
+/* Extra closed-card rail and open sheet. Hidden on the PC bundles page.
+   The phone catalogue (bundle-configurator, including a wide ?force=mobile
+   window and a landscape phone) uses the rules below at every width. */
+.catalogue .card__mobile-sheet,
+.catalogue .card__face__rail {
+  display: none;
+}
+
+@media (max-width: 699px), (min-width: 700px) {
+  /* Room under the last cards so a low card can scroll into the middle of the phone. */
+  body:not(:has(.bundle-page)) .catalogue {
+    padding-bottom: 52vh;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card {
+    --bf-card-h: 168px;
+    width: calc(100% - 8px);
+    margin-left: 4px;
+    margin-right: 4px;
+    font-family: "Plus Jakarta Sans", sans-serif;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__part,
+  body:not(:has(.bundle-page)) .catalogue .card__part__side,
+  body:not(:has(.bundle-page)) .catalogue .card__face {
+    border-radius: 18px;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__part-2 {
+    box-shadow: 0 8px 24px rgba(28, 36, 52, 0.06);
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face {
+    grid-template-columns: minmax(0, 122px) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    padding: 10px 8px 10px 0;
+    border-left: 8px solid var(--card-accent);
+    background: #fff;
+    box-shadow: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__colored-side {
+    display: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    padding-left: 10px;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card .card__face__price,
+  body:not(:has(.bundle-page)) .catalogue .card .card__face__price strong {
+    margin: 0;
+    color: #243044;
+    font-family: inherit;
+    font-size: clamp(1.05rem, 4.4vw, 1.28rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card .card__face__price small,
+  body:not(:has(.bundle-page)) .catalogue .card .card__face__price .vat-suffix {
+    display: inline;
+    margin-left: 0.18em;
+    color: #8b95a5;
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    text-transform: none;
+    opacity: 1;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card .card__face__team,
+  body:not(:has(.bundle-page)) .catalogue .card .card__face__number {
+    display: block;
+    margin: 0;
+    max-width: 100%;
+    color: #8d96a6;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    text-align: left;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card .card__face__items {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card-accent) 24%, #fff);
+    color: #9aa3b2;
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__preview {
+    grid-area: auto;
+    grid-template-columns: auto 10px minmax(0, 1fr);
+    grid-template-areas: "shots rail title";
+    align-items: center;
+    justify-items: stretch;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__thumbs {
+    grid-area: shots;
+    justify-content: flex-start;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__sku-thumb {
+    min-width: 0;
+    max-width: 42px;
+    gap: 2px;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__sku-thumb img {
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__sku-thumb figcaption {
+    color: #9aa3b2;
+    font-size: 0.64rem;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__rail {
+    display: flex;
+    grid-area: rail;
+    align-self: stretch;
+    justify-content: center;
+    min-height: 64px;
+    padding: 6px 0 2px;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__rail span {
+    position: relative;
+    width: 0;
+    height: 100%;
+    border-left: 2px dotted color-mix(in srgb, var(--card-accent) 70%, #c5ccd6);
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__rail span::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: -4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--card-accent);
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__title-row {
+    grid-area: title;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__title {
+    margin: 0;
+    color: #2a3344;
+    font-size: 0.86rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__face__chev {
+    flex: none;
+    color: #b0b8c4;
+    font-size: 1.35rem;
+    font-weight: 300;
+    line-height: 1;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-open {
+    z-index: 20;
+    cursor: pointer;
+    perspective: none;
+    transform: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-anim,
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-closing {
+    overflow: hidden;
+    perspective: none;
+    transform: none;
+  }
+
+  /* The 3D flip faces stay out of the open panel. Leaving them in
+     (rotated, with their own transform transition) is what shivered the card. */
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-open .card__part,
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-open .card__map,
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-anim .card__part,
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-closing .card__part {
+    display: none !important;
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-open .card__mobile-sheet {
+    display: block;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(28, 36, 52, 0.08);
+    overflow: hidden;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card.is-mobile-reveal .card__mobile-sheet {
+    opacity: 0;
+  }
+
+  @keyframes buk-mobile-face-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 10px 12px 10px 14px;
+    background: var(--card-accent);
+    color: #fff;
+  }
+
+  /* The open panel is not dismissed with an X. Any tap on the card closes it. */
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sheet .card__header__close-btn,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-x,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-round {
+    display: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: inherit;
+    font-size: 0.98rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-price,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-price strong {
+    flex: none;
+    margin: 0;
+    color: inherit;
+    font-size: 1.02rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-price small,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-price .vat-suffix {
+    margin-left: 0.2em;
+    color: inherit;
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 0.9;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-body {
+    padding: 16px 16px 14px;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-hero {
+    display: grid;
+    grid-template-columns: 118px 18px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eceff3;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-photo {
+    display: grid;
+    place-items: center;
+    height: 112px;
+    border-radius: 16px;
+    background: #f4f6f8;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-photo img {
+    width: 92px;
+    height: 92px;
+    max-width: none;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-dots {
+    align-self: stretch;
+    display: flex;
+    justify-content: center;
+    padding: 8px 0;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-dots span {
+    position: relative;
+    width: 0;
+    border-left: 2px dotted var(--card-accent);
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-dots span::before,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-dots span::after {
+    content: "";
+    position: absolute;
+    left: -5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-dots span::before {
+    top: 2px;
+    border: 1.5px solid var(--card-accent);
+    background: #fff;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-dots span::after {
+    bottom: 2px;
+    background: var(--card-accent);
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-stats {
+    display: grid;
+    gap: 12px;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sheet .card__text__heading {
+    margin: 0;
+    color: #8b95a5;
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sheet .card__text__middle {
+    margin: 2px 0 0;
+    color: #1c2434;
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-transform: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-included {
+    padding: 16px 0 14px;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-included h4 {
+    margin: 0 0 10px;
+    color: #8b95a5;
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-included h5 {
+    margin: 0 0 12px;
+    color: #1c2434;
+    font-size: 1.12rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-included ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-included li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #5c6574;
+    font-size: 0.92rem;
+    font-weight: 400;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-included img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    flex: none;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 14px;
+    padding: 12px 2px;
+    border-radius: 16px;
+    background: #f4f6f8;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-summary > div {
+    min-width: 0;
+    padding: 0 6px;
+    text-align: center;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-summary > div + div {
+    border-left: 1px solid #e3e7ee;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-summary .card__text__heading {
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-summary > div > p:last-child {
+    margin: 2px 0 0;
+    color: #1c2434;
+    font-size: 0.84rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sum-price,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sum-price strong {
+    color: var(--card-accent);
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sum-price small,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sum-price .vat-suffix {
+    display: block;
+    margin: 1px 0 0;
+    color: #8b95a5;
+    font-size: 0.64rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: 1;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 2px 0 0;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-logo i {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--card-accent);
+    color: #fff;
+    font-style: normal;
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-logo span {
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card-accent) 16%, #fff);
+    color: var(--card-accent);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sheet .card__request-btn {
+    min-height: 52px;
+    border-radius: 999px;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-sheet .card__request-btn:not(:disabled) .card__request-btn__text-1::after {
+    content: " \203A";
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-foot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0 0;
+    color: #8b95a5;
+    font-size: 0.78rem;
+    font-weight: 400;
+    text-align: center;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-foot::before,
+  body:not(:has(.bundle-page)) .catalogue .card__mobile-foot::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #e3e7ee;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-head,
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-price,
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-price strong,
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-x,
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-sheet .card__request-btn {
+    color: #14213b;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-logo i {
+    color: #14213b;
+  }
+
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-sum-price,
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-sum-price strong,
+  body:not(:has(.bundle-page)) .catalogue .card.theme-construction .card__mobile-logo span {
+    color: #8a6410;
+  }
+
+  /* Wide ?force=mobile keeps the phone card proportions. Real phones under 700px are unchanged. */
+  @media (min-width: 700px) {
+    body:not(:has(.bundle-page)) .shell {
+      width: min(100% - 32px, 560px);
+    }
   }
 }
