@@ -2,7 +2,8 @@
    Settled depth starts at 0 on every page load. It is not stored.
    Progress p after 1s, t = seconds - 1: p = 1 - e^(-t/42).
    About 0.33 at 18s (a thin drift) and about 0.52 at 32s (thicker, still capped).
-   Letter snow is a separate mound on each of b, r, a, n, d, e, d.
+   Letter snow is a speckled powder on the top edge of b, r, a, n, d, e, d. It thickens
+   with visit time and where flakes land, and never covers more than 40% of a stroke.
    Banner drift is one uneven wave along the bottom rim only. */
 (function () {
     var pageStart = Date.now();
@@ -162,10 +163,7 @@
         if (field.kind === 'header') {
             settleOnLogo(field);
             settleOnHat(field);
-            if (logoSnow && logoSnow.surface) {
-                logoSnow.reveal = Math.min(1, (logoSnow.reveal || 0) + 0.0015 * frame);
-                drawLogoPile();
-            }
+            if (logoSnow && logoSnow.surface) drawLogoPile();
             if (hatSnow && hatSnow.surface) {
                 hatSnow.reveal = Math.min(1, (hatSnow.reveal || 0) + 0.0012 * frame);
                 drawSurfacePile(hatSnow);
@@ -345,49 +343,89 @@
         }
         if (!logoSnow || logoSnow.word !== word) {
             var mask = document.createElement('canvas');
+            var paint = document.createElement('canvas');
             logoSnow = {
                 word: word,
                 canvas: canvas,
                 ctx: canvas.getContext('2d'),
                 mask: mask,
                 maskCtx: mask.getContext('2d'),
+                paint: paint,
+                paintCtx: paint.getContext('2d'),
+                image: null,
                 surface: null,
                 pile: null,
                 width: 0,
                 height: 0,
-                dpr: 1,
-                offsetX: 0,
-                offsetY: 0,
-                cap: 12,
-                reveal: 0
+                scale: 1,
+                fieldScale: 0,
+                originX: 0,
+                originY: 0,
+                pxPerVisual: 1,
+                cap: LOGO_PILE_CAP,
+                dirty: true,
+                drawnLevel: -1
             };
         } else {
             logoSnow.canvas = canvas;
+            logoSnow.ctx = canvas.getContext('2d');
         }
         rebuildLogoSurface();
+    }
+
+    // Room above the letters for the powder that rests on them, in layout px.
+    var LOGO_SNOW_ROOM = 6;
+    // Extra level a column can gain from flakes that land on it.
+    var LOGO_PILE_CAP = 0.3;
+
+    // Powder level from visit time: none for 4s, about 0.4 at 20s, 0.7 at 40s, 0.92 at 80s.
+    function logoSnowLevel(seconds) {
+        if (seconds < 4) return 0;
+        return 1 - Math.exp(-(seconds - 4) / 30);
+    }
+
+    function grainNoise(x, y, salt) {
+        var h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(salt, 1274126177);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        h ^= h >>> 16;
+        return (h >>> 0) / 4294967296;
     }
 
     function rebuildLogoSurface() {
         var snow = logoSnow;
         if (!snow || !snow.word.naturalWidth) return;
-        var rect = snow.word.getBoundingClientRect();
-        var parentRect = snow.word.parentElement.getBoundingClientRect();
+        var word = snow.word;
+        var rect = word.getBoundingClientRect();
+        var parentRect = word.parentElement.getBoundingClientRect();
+        var layoutW = word.offsetWidth || rect.width;
+        var layoutH = word.offsetHeight || rect.height;
+        // The PC header has CSS zoom (0.95). getBoundingClientRect reports zoomed px, but the
+        // canvas sits inside the same zoom, so it is placed and sized in layout px.
+        var zoom = layoutW > 0 && rect.width > 0 ? rect.width / layoutW : 1;
         var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var width = Math.max(1, Math.round(rect.width * dpr));
-        var height = Math.max(1, Math.round(rect.height * dpr));
-        snow.dpr = dpr;
+        var scale = dpr * zoom;
+        var room = Math.max(4, Math.round(LOGO_SNOW_ROOM * scale));
+        var width = Math.max(1, Math.round(layoutW * scale));
+        var glyphH = Math.max(1, Math.round(layoutH * scale));
+        var height = glyphH + room;
+        snow.scale = scale;
         snow.canvas.style.position = 'absolute';
-        snow.canvas.style.left = (rect.left - parentRect.left) + 'px';
-        snow.canvas.style.top = (rect.top - parentRect.top) + 'px';
-        snow.canvas.style.width = rect.width + 'px';
-        snow.canvas.style.height = rect.height + 'px';
+        snow.canvas.style.left = ((rect.left - parentRect.left) / zoom) + 'px';
+        snow.canvas.style.top = ((rect.top - parentRect.top) / zoom - room / scale) + 'px';
+        snow.canvas.style.width = layoutW + 'px';
+        snow.canvas.style.height = (layoutH + room / scale) + 'px';
         snow.canvas.style.zIndex = '40';
         snow.canvas.style.pointerEvents = 'none';
         var fall = fieldEl && fieldEl.querySelector('.buk-snow-canvas');
         if (fall) {
             var fallRect = fall.getBoundingClientRect();
-            snow.offsetX = rect.left - fallRect.left;
-            snow.offsetY = rect.top - fallRect.top;
+            var canvasRect = snow.canvas.getBoundingClientRect();
+            var fieldWidth = parseFloat(fall.style.width) || fallRect.width;
+            // Flakes move in field units; these turn a flake position into this canvas's pixels.
+            snow.fieldScale = fieldWidth > 0 ? fallRect.width / fieldWidth : 1;
+            snow.originX = canvasRect.left - fallRect.left;
+            snow.originY = canvasRect.top - fallRect.top;
+            snow.pxPerVisual = canvasRect.width > 0 ? width / canvasRect.width : dpr;
         }
         if (snow.width === width && snow.height === height && snow.surface && snow.pile) return;
         var previous = snow.pile;
@@ -397,47 +435,74 @@
         snow.canvas.height = height;
         snow.mask.width = width;
         snow.mask.height = height;
+        snow.paint.width = width;
+        snow.paint.height = height;
         snow.maskCtx.clearRect(0, 0, width, height);
         try {
-            snow.maskCtx.drawImage(snow.word, 0, 0, width, height);
+            snow.maskCtx.drawImage(word, 0, room, width, glyphH);
             var pixels = snow.maskCtx.getImageData(0, 0, width, height).data;
             var surface = new Float32Array(width);
-            var glyphBottom = new Float32Array(width);
+            var stroke = new Float32Array(width);
             var x;
             var y;
             for (x = 0; x < width; x += 1) {
                 surface[x] = height;
-                glyphBottom[x] = -1;
                 for (y = 0; y < height; y += 1) {
                     if (pixels[(y * width + x) * 4 + 3] > 48) {
                         surface[x] = y;
                         break;
                     }
                 }
-                for (y = height - 1; y >= 0; y -= 1) {
-                    if (pixels[(y * width + x) * 4 + 3] > 48) {
-                        glyphBottom[x] = y;
-                        break;
-                    }
+                for (y = surface[x]; y < height && pixels[(y * width + x) * 4 + 3] > 48; y += 1) {
+                    stroke[x] += 1;
                 }
             }
             snow.surface = surface;
-            snow.glyphBottom = glyphBottom;
+            snow.stroke = stroke;
+            snow.shape = logoShape(surface, width, height, scale);
             snow.ink = pixels;
+            snow.image = snow.paintCtx.createImageData(width, height);
         } catch (err) {
             snow.surface = null;
             snow.ink = null;
             return;
         }
-        snow.cap = 2 * dpr;
+        var grainA = new Float32Array(width * height);
+        var grainB = new Float32Array(width * height);
+        var i;
+        for (i = 0; i < grainA.length; i += 1) {
+            grainA[i] = grainNoise(i % width, (i / width) | 0, 1);
+            grainB[i] = grainNoise(i % width, (i / width) | 0, 2);
+        }
+        snow.grainA = grainA;
+        snow.grainB = grainB;
+        snow.cap = LOGO_PILE_CAP;
         if (previous && previous.length === width) snow.pile = previous;
         else snow.pile = new Float32Array(width);
+        snow.dirty = true;
         drawLogoPile();
+    }
+
+    // How much powder each column can hold: less on steep sides and stroke ends,
+    // with slow waves so the layer is uneven like real snow.
+    function logoShape(surface, width, height, scale) {
+        var shape = new Float32Array(width);
+        var x;
+        for (x = 0; x < width; x += 1) {
+            if (surface[x] >= height) continue;
+            var left = x >= 2 ? surface[x - 2] : height;
+            var right = x + 2 < width ? surface[x + 2] : height;
+            var slope = left >= height || right >= height ? 3 : Math.abs(right - left) / 4;
+            var hold = Math.max(0.12, Math.min(1, 1.15 - slope * 0.5));
+            var wave = 0.5 + 0.5 * Math.sin(x / (7 * scale) + 2 * Math.sin(x / (17 * scale)));
+            shape[x] = hold * (0.72 + 0.28 * wave);
+        }
+        return shape;
     }
 
     function depositSnow(column, amount) {
         var snow = logoSnow;
-        var radius = Math.max(2, Math.round(3 * snow.dpr));
+        var radius = Math.max(2, Math.round(2.5 * snow.scale));
         var i;
         for (i = -radius; i <= radius; i += 1) {
             var x = column + i;
@@ -468,84 +533,90 @@
 
     function drawLogoPile() {
         var snow = logoSnow;
-        if (!snow || !snow.surface || !snow.ink) return;
+        if (!snow || !snow.surface || !snow.ink || !snow.image) return;
+        var level = logoSnowLevel(visitSeconds());
+        if (!snow.dirty && Math.abs(level - snow.drawnLevel) < 0.003) return;
+        snow.dirty = false;
+        snow.drawnLevel = level;
         var ctx = snow.ctx;
         var width = snow.width;
         var height = snow.height;
         var ink = snow.ink;
-        var reveal = snow.reveal || 0;
-        ctx.clearRect(0, 0, width, height);
-        if (reveal < 0.04) return;
-        ctx.fillStyle = '#ffffff';
+        var data = snow.image.data;
+        var maxAbove = 2.8 * snow.scale;
+        var maxInside = 2.6 * snow.scale;
         var x;
         var y;
-        var gapLimit = Math.max(3, Math.round(height * 0.035));
+        data.fill(0);
         for (x = 0; x < width; x += 1) {
             var surfaceY = snow.surface[x];
             if (surfaceY >= height) continue;
-            var end = Math.floor(surfaceY);
-            var gap = 0;
-            var limit = snow.glyphBottom ? snow.glyphBottom[x] : height - 1;
-            for (y = end; y <= limit; y += 1) {
-                if (ink[(y * width + x) * 4 + 3] > 48) {
-                    end = y;
-                    gap = 0;
-                } else {
-                    gap += 1;
-                    if (gap > gapLimit) break;
-                }
-            }
-            var letterH = end - Math.floor(surfaceY) + 1;
-            if (letterH < 6) continue;
-            var stem = surfaceY < height * 0.25;
-            var wobble = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(x * 0.55 + 1.1));
-            // 50% deeper build-up on the logo lettering.
-            var ratio = (stem ? 0.105 : 0.075) * wobble;
-            var cover = Math.max(2, Math.round(letterH * ratio * reveal));
-            var maxCover = Math.max(2, Math.round(letterH * (stem ? 0.12 : 0.0825)));
-            if (cover > maxCover) cover = maxCover;
-            var start = Math.floor(surfaceY);
-            for (y = 0; y < cover; y += 1) {
-                var py = start + y;
-                if (py < 0 || py >= height) continue;
-                if (ink[(py * width + x) * 4 + 3] < 48) continue;
-                var fade = 1 - (y / cover) * 0.35;
-                ctx.globalAlpha = Math.min(1, reveal * 1.05) * fade;
-                ctx.fillRect(x, py, 1, 1);
+            var depth = (level + snow.pile[x]) * snow.shape[x];
+            if (depth > 1) depth = 1;
+            if (depth < 0.02) continue;
+            // Powder rests on the letter's top edge and sinks into at most 40% of the stroke,
+            // so the letter is never cut through.
+            var top = surfaceY - maxAbove * depth;
+            var bottom = surfaceY + Math.min(snow.stroke[x] * 0.4, maxInside) * Math.min(1, depth * 1.6);
+            if (bottom - top < 0.5) continue;
+            var density = Math.min(1, depth * 1.5);
+            var from = Math.max(0, Math.floor(top));
+            var to = Math.min(height, Math.ceil(bottom));
+            for (y = from; y < to; y += 1) {
+                var index = y * width + x;
+                if (y >= surfaceY && ink[index * 4 + 3] <= 48) break;
+                if (y + 0.5 < top) continue;
+                // Packed on the edge, a few loose grains on top, dusting out into the stroke.
+                var packed = y < surfaceY ?
+                    0.55 + 0.45 * (y + 0.5 - top) / Math.max(0.5, surfaceY - top) :
+                    1 - 0.85 * (y - surfaceY) / Math.max(0.5, bottom - surfaceY);
+                if (snow.grainA[index] >= density * packed) continue;
+                var p = index * 4;
+                data[p] = 255;
+                data[p + 1] = 255;
+                data[p + 2] = 255;
+                data[p + 3] = Math.round(255 * (0.7 + 0.3 * snow.grainB[index]));
             }
         }
-        ctx.globalAlpha = 1;
+        snow.paintCtx.putImageData(snow.image, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        // A faint cool outline lets the white cap read against the white header.
+        ctx.save();
+        ctx.shadowColor = 'rgba(70, 86, 104, 0.3)';
+        ctx.shadowBlur = 1 * snow.scale;
+        ctx.shadowOffsetY = 0.4 * snow.scale;
+        ctx.drawImage(snow.paint, 0, 0);
+        ctx.restore();
     }
 
     function settleOnLogo(field) {
         var snow = logoSnow;
         if (!snow || !snow.canvas) return;
-        if (!snow.pile || !snow.surface) return;
-        var scale = snow.dpr;
+        if (!snow.pile || !snow.surface || !snow.fieldScale) return;
+        var toCanvas = snow.fieldScale * snow.pxPerVisual;
         var flakes = field.flakes;
         var i;
         var hit = false;
         for (i = 0; i < flakes.length; i += 1) {
             var flake = flakes[i];
             if (flake.depth < 0.55) continue;
-            var lx = (flake.x - snow.offsetX) * scale;
-            var ly = (flake.y - snow.offsetY) * scale;
+            var lx = (flake.x * snow.fieldScale - snow.originX) * snow.pxPerVisual;
+            var ly = (flake.y * snow.fieldScale - snow.originY) * snow.pxPerVisual;
             if (lx < 0 || lx >= snow.width) continue;
             var column = lx | 0;
-            if (snow.surface[column] >= snow.height) continue;
-            var top = snow.surface[column] - snow.pile[column];
-            var reach = flake.radius * scale;
-            if (ly < top - reach) continue;
-            if (ly > top + reach + 6 * scale) continue;
-            var stem = snow.surface[column] < snow.height * 0.25 ? 1.8 : 1;
-            depositSnow(column, flake.depth * 6 * 0.3 * scale * stem);
+            var surfaceY = snow.surface[column];
+            if (surfaceY >= snow.height) continue;
+            var reach = flake.radius * toCanvas;
+            if (ly < surfaceY - reach) continue;
+            if (ly > surfaceY + reach + 4 * snow.scale) continue;
+            depositSnow(column, 0.02 + flake.depth * 0.04);
             flake.y = -flake.radius - Math.random() * 20;
             flake.x = Math.random() * field.width;
             hit = true;
         }
         if (!hit) return;
         smoothSnow();
-        drawLogoPile();
+        snow.dirty = true;
     }
 
     var hatSnow = null;
