@@ -1,0 +1,10 @@
+@media (min-width: 1024px) {
+    .has-bundle-accents .bundle-line[data-bundle-theme="construction"] { --bundle-accent: #f0c419; }
+    .has-bundle-accents .bundle-line[data-bundle-theme="hospitality"] { --bundle-accent: #7a2f3d; }
+    .has-bundle-accents .bundle-line[data-bundle-theme="cleaning"] { --bundle-accent: #2a9b8f; }
+    .has-bundle-accents .bundle-line[data-bundle-theme="logistics"] { --bundle-accent: #3b6fa8; }
+
+    .has-bundle-accents .bundle-line {
+        border-left: 5px solid var(--bundle-accent, #e6ebf2);
+    }
+}

@@ -5,7 +5,7 @@ import {
   acceptedFile, logoValid, readyToAdd
 } from './catalogue.js?v=20261116-printonly';
 import { loadBundles, loadDetail, loadAllDetails, loadComponentOptions, validateSelection, availability } from './bundle-api.js?v=20261125-same-catalogue';
-import { renderFlipCard } from './flip-card.js?v=20261202-tap-close';
+import { renderFlipCard } from './flip-card.js?v=20261202-brand-logos';
 playBundlesPageIntro();
 
 const icons = {

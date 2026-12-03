@@ -1751,6 +1751,8 @@
                         ? (window.BrandedQuoteStorage.resolveSrc(logoRaw, logo.logoId) || (logoRaw.indexOf('bklogo:') === 0 ? '' : logoRaw))
                         : (logoRaw.indexOf('bklogo:') === 0 ? '' : logoRaw);
                     const logoHtml = logoSrc ? `<img class="basket-logo-thumb" src="${escapeHtml(logoSrc)}" alt="Your logo">` : '';
+                    const itemCount = Number(item.itemCount) || 1;
+                    const logoName = logo ? (logo.filename || logo.name || '') : '';
                     html += `
                     <div class="basket-item">
                         ${thumbs ? `<div class="bundle-basket-thumbs">${thumbs}</div>` : ''}
@@ -1758,10 +1760,11 @@
                             <div class="basket-item-top">
                                 <div>
                                     <div class="basket-item-name">${escapeHtml(item.name || ('Bundle ' + number))}</div>
+                                    <div class="basket-item-meta">${itemCount} item${itemCount === 1 ? '' : 's'}</div>
+                                    ${logoName ? `<div class="basket-item-meta">Logo: ${escapeHtml(logoName)}</div>` : ''}
                                 </div>
-                                <div class="basket-item-price">${priceText}<small>Bundle price</small></div>
+                                <div class="basket-item-price">${priceText}<small>excl. VAT</small></div>
                             </div>
-                            ${logoHtml}
                             <div class="basket-item-tools">
                                 <a class="basket-item-edit" href="/workwear-bundles/?force=desktop&amp;bundle=${encodeURIComponent(slug)}&amp;edit=${encodeURIComponent(item.id || '')}">Edit bundle</a>
                                 <button type="button" class="basket-item-remove" data-drawer-action="remove" data-index="${itemIndex}">Remove</button>

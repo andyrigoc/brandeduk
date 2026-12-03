@@ -30,11 +30,15 @@ async function until(predicate, message) {
   assert.fail(message);
 }
 
-test('desktop shows the same paginated offers and configures a new bundle with live variants', async t => {
+test('desktop shows the same offers and configures a new bundle with live variants', async t => {
   const dom = new JSDOM(fs.readFileSync(path.join(directory, 'index.html'), 'utf8'), {
-    url: 'https://www.brandeduk.com/workwear-bundles/', virtualConsole: new VirtualConsole()
+    url: 'https://www.brandeduk.com/workwear-bundles/', virtualConsole: new VirtualConsole(),
+    pretendToBeVisual: true
   });
   const {window} = dom;
+  window.BrandedQuoteStorage = {
+    persistLogo: async () => ({ok: true, url: 'https://example.test/logo.png'})
+  };
   for (const name of ['window', 'document', 'location', 'sessionStorage', 'localStorage', 'FileReader', 'Event', 'fetch']) {
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, name);
     t.after(() => descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]);
@@ -98,7 +102,7 @@ test('desktop shows the same paginated offers and configures a new bundle with l
 
   async function openOffer(card) {
     card.click();
-    await until(() => card.classList.contains('active'), 'Expected the mobile flip to open the bundle card');
+    await until(() => card.classList.contains('active'), 'Expected the desktop flip to open the bundle card');
     await until(() => {
       card.querySelector('.card__request-btn')?.click();
       return get('orderPopup').classList.contains('active');
@@ -113,33 +117,42 @@ test('desktop shows the same paginated offers and configures a new bundle with l
   const colourButton = name => [...get('step-content').querySelectorAll('[data-colour]')]
     .find(button => button.dataset.colour === name);
   const action = name => get('step-content').querySelector(`[data-action="${name}"]`);
-  assert.equal(colourButton('Warm Grey 18'), undefined, 'Long palettes must keep later colours off the first page');
-  action('next-colours').click();
-  assert.deepEqual(quantities(), ['M'], 'Paging colours must leave the active colour’s sizes available');
+  assert.ok(colourButton('Warm Grey 18'), 'Long palettes must make later colours available');
   colourButton('Warm Grey 18').click();
   assert.deepEqual(quantities(), ['S']);
   action('increase').click();
-  action('previous-colours').click();
   get('step-content').querySelector('[data-colour="Black"]').click();
   assert.deepEqual(quantities(), ['L']);
   action('increase').click();
   assert.match(get('allocation-progress').textContent, /2 \/ 3/);
-  action('next-selections').click();
-  assert.match(get('selected-lines').textContent, /Black · L ×1/);
-  action('previous-selections').click();
-  action('remove-variant').click();
+  assert.match(get('selected-lines').textContent, /Warm Grey 18 · S ×1/);
+  action('edit-selection').click();
+  action('decrease').click();
   assert.match(get('allocation-progress').textContent, /1 \/ 3/);
+  get('step-content').querySelector('[data-colour="Black"]').click();
   const quantity = get('step-content').querySelector('[data-quantity="L"]');
   quantity.value = '3';
   quantity.dispatchEvent(new window.Event('input', {bubbles: true}));
   assert.equal(get('continue').disabled, false);
   get('continue').click();
-  const logo = get('logo-file');
-  Object.defineProperty(logo, 'files', {value: [new window.File(['logo'], 'logo.png', {type: 'image/png'})]});
-  logo.dispatchEvent(new window.Event('change', {bubbles: true}));
-  assert.equal(get('continue').disabled, false);
-  get('continue').click();
-  assert.match(get('step-content').textContent, /Review your bundle/);
+  const uploadLogo = async name => {
+    const frame = window.document.querySelector('iframe[title="DTF logo preview"]');
+    const markup = fs.readFileSync(path.join(directory, 'branded-v54-dtf.html'), 'utf8')
+      .split('<script>')[0] + '</body></html>';
+    frame.contentDocument.open();
+    frame.contentDocument.write(markup);
+    frame.contentDocument.close();
+    frame.dispatchEvent(new window.Event('load'));
+    const input = frame.contentDocument.getElementById('file');
+    Object.defineProperty(input, 'files', {value: [new window.File(['logo'], name, {type: 'image/png'})]});
+    input.dispatchEvent(new frame.contentWindow.Event('change', {bubbles: true}));
+    assert.equal(get('continue').disabled, true, 'An unfinished upload must not allow saving');
+    frame.contentDocument.getElementById('stage').hidden = false;
+    frame.contentDocument.getElementById('phase').textContent = 'Logo ready';
+    frame.contentDocument.getElementById('status').classList.add('success');
+    await until(() => !get('continue').disabled, 'A completed upload must allow saving');
+  };
+  await uploadLogo('logo.png');
   get('continue').click();
   await until(() => /couldn’t verify/.test(get('step-status').textContent), 'The builder should report a rejected SKU selection');
   assert.equal(window.localStorage.getItem('quoteBasket'), null);
@@ -151,9 +164,12 @@ test('desktop shows the same paginated offers and configures a new bundle with l
   assert.equal(line.bundleNumber, 42);
   assert.equal(line.bundlePrice, 49.99);
   assert.match(line.chosenLines[0].detail, /Black · L ×3/);
+  assert.equal(line.selection.logo.ref, 'https://example.test/logo.png');
 
   get('orderPopup').querySelector('[data-action="close-bundle"]').click();
   assert.equal(get('orderPopup').classList.contains('active'), false);
+  await until(() => !cards[0].classList.contains('is-pc-overlay'),
+    'The first card must finish closing before another offer opens');
   await openOffer(cards[1]);
   assert.match(get('step-content').textContent, /Crew T-shirt/);
   get('continue').click();
@@ -162,10 +178,7 @@ test('desktop shows the same paginated offers and configures a new bundle with l
   previewQuantity.value = '3';
   previewQuantity.dispatchEvent(new window.Event('input', {bubbles: true}));
   get('continue').click();
-  const previewLogo = get('logo-file');
-  Object.defineProperty(previewLogo, 'files', {value: [new window.File(['logo'], 'preview-logo.png', {type: 'image/png'})]});
-  previewLogo.dispatchEvent(new window.Event('change', {bubbles: true}));
-  get('continue').click();
+  await uploadLogo('preview-logo.png');
   get('continue').click();
   await until(() => JSON.parse(window.localStorage.getItem('quoteBasket') || '[]').length === 2,
     'The PC builder should accept a buildable draft with the same non-blocking approval result as mobile');

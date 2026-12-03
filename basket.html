@@ -70,10 +70,13 @@
     <link rel="stylesheet" href="mobile/css/whatsapp.css?v=20261116-slimchat">
 
     <link rel="stylesheet" href="brandedukv15-child/assets/css/responsive.css?v=20261124-wordmark">
+    <link rel="stylesheet" href="brandedukv15-child/assets/css/components/loader.css">
+    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-bundle-accents.css?v=20261202">
+    <script type="module" src="brandedukv15-child/assets/js/pages/basket-bundle-accents.js?v=20261202"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         /* Mobile + desktop: hide the homepage tablet chrome. Phones get the home mobile header above .basket-header. */
         body.basket-page .tablet-top-bar {
@@ -99,17 +102,17 @@
             }
         }
 
-        /* PC only: the basket under the blue bar rises into place; the header and ticker stay still.
-           #basketContent and #emptyBasket start hidden, so the rise plays when renderBasket() shows them.
-           Keep the fill "backwards": a transform left behind would trap position:fixed and sticky children. */
-        @media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
-            @keyframes basket-content-rise {
-                from { transform: translateY(100vh); }
-                to { transform: none; }
-            }
-            body.basket-page #basketContent,
-            body.basket-page #emptyBasket {
-                animation: basket-content-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        #basket-loading,
+        #basket-loading[hidden],
+        #basket-loading-error[hidden] { display: none; }
+        @media (min-width: 700px) {
+            #basket-loading {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 300px;
+                text-align: center;
             }
         }
 
@@ -956,9 +959,29 @@
         .bundle-shop-card { cursor: pointer; }
         .bundle-shop-card__logo { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 112px; height: 64px; margin-top: 2px; padding: 4px; border-radius: 8px; background: #f4f6fa; }
         .bundle-shop-card__logo-art { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; object-position: center; background: transparent; }
-        .bundle-shop-card__stamp { position: absolute; left: 50%; top: 50%; z-index: 1; display: block; width: auto; height: 86%; max-width: 86%; max-height: 86%; object-fit: contain; transform: translate(-50%, -50%) rotate(-6deg); pointer-events: none; opacity: 0.86; background: transparent; }
         .bundle-shop-card__logo-label { display: block; width: 112px; margin-top: 4px; color: #177344; font-size: 11px; font-weight: 700; text-align: center; }
         .bundle-shop-card__tools { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+        .bundle-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 14px 16px; border: 1px solid #e6ebf2; border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(12, 30, 59, 0.06); }
+        .bundle-line__thumbs { display: flex; gap: 6px; }
+        button.bundle-line__thumbs { padding: 0; border: 0; background: none; cursor: pointer; }
+        .bundle-line__thumbs img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #f4f7fb; }
+        .bundle-line__copy { min-width: 0; }
+        .bundle-line__copy h3 { margin: 0; color: #0C1E3B; font-size: 16px; }
+        .bundle-line__copy p { margin: 2px 0 0; color: #526178; font-size: 13px; }
+        .bundle-line__logo { color: #178a4a; font-weight: 750; }
+        .bundle-line__price { text-align: right; color: #0C1E3B; font-size: 18px; font-weight: 800; }
+        .bundle-line__price small { display: block; color: #667085; font-size: 11px; font-weight: 650; }
+        .bundle-line__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 16px; }
+        .bundle-line__actions button:not(.bundle-row-edit) { border: 0; background: none; color: #1d4f91; font-weight: 750; cursor: pointer; }
+        @media (min-width: 1024px) {
+            .bundle-line { position: relative; align-items: start; }
+            .bundle-line--has-logo { box-sizing: border-box; min-height: 148px; grid-template-columns: minmax(112px, max-content) minmax(0, 1fr) auto; }
+            .bundle-line__copy p { overflow-wrap: anywhere; }
+            .bundle-line .bundle-shop-card__logo { position: absolute; left: 16px; top: 70px; }
+            .bundle-line .bundle-shop-card__logo.is-zoomable { border: 0; }
+            .bundle-line__actions { grid-column: 3; grid-row: 1; }
+            .bundle-line__price { grid-column: 3; grid-row: 1; margin-top: 45px; }
+        }
         .bundle-row-kicker {
             display: inline-block;
             margin-right: 8px;
@@ -1005,7 +1028,7 @@
             letter-spacing: -0.02em;
         }
         .bundle-row-edit {
-            margin-top: 8px;
+            margin-top: 0;
             border: 1px solid #273469;
             background: #fff;
             color: #273469;
@@ -1017,6 +1040,38 @@
             cursor: pointer;
         }
         .bundle-row-edit:hover { background: #f6f7fa; }
+        @media (min-width: 1024px) {
+            .bundle-row-edit.bundle-row-edit--desktop {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                min-height: 34px;
+                padding: 0 16px;
+                border: 1px solid rgba(12, 30, 59, .08);
+                border-radius: 9px;
+                background-color: rgba(234, 107, 25, .87);
+                background-image: radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.42), transparent 48%), radial-gradient(ellipse at 90% 100%, rgba(255,255,255,.17), transparent 40%), linear-gradient(180deg, rgba(255,255,255,.08), rgba(12,30,59,.035));
+                -webkit-backdrop-filter: blur(12px);
+                backdrop-filter: blur(12px);
+                box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(12,30,59,.08), 0 4px 12px rgba(12,30,59,.10);
+                color: #0c1e3b;
+                font: 700 13px/1.2 'DM Sans', Arial, sans-serif;
+                transition: background-color 300ms ease, transform 150ms ease, box-shadow 300ms ease;
+            }
+            .bundle-row-edit--desktop svg { width: 16px; height: 16px; flex-shrink: 0; transition: transform 300ms cubic-bezier(.2,.75,.25,1); }
+            .bundle-row-edit--desktop:focus-visible { background-color: rgba(134,186,237,.87); outline: 3px solid #0c1e3b; outline-offset: 3px; }
+            .bundle-row-edit--desktop:focus-visible svg { transform: translateX(4px); }
+            .bundle-row-edit--desktop:active { background-color: rgba(134,186,237,.87); transform: scale(.98); }
+        }
+        @media (min-width: 1024px) and (hover: hover) {
+            .bundle-row-edit.bundle-row-edit--desktop:hover { background-color: rgba(134,186,237,.87); box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(12,30,59,.08), 0 6px 16px rgba(12,30,59,.12); }
+            .bundle-row-edit--desktop:hover svg { transform: translateX(4px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .bundle-row-edit--desktop, .bundle-row-edit--desktop svg { transition: none; }
+            .bundle-row-edit--desktop svg { transform: none !important; }
+        }
         .item-row-meta {
             margin: 4px 0 0;
             display: flex;
@@ -3073,6 +3128,18 @@
 
     <!-- Main Content -->
     <main class="basket-content">
+        <div id="basket-loading">
+            <div id="basket-loading-progress" role="status">
+                <div class="branded-orbit-loader" aria-hidden="true">
+                    <span class="branded-orbit-1"></span><span class="branded-orbit-2"></span><span class="branded-orbit-3"></span><span class="branded-orbit-4"></span>
+                </div>
+                <p class="loader-text">Loading your basket...</p>
+            </div>
+            <div id="basket-loading-error" role="alert" hidden>
+                <p>We couldn't load your basket. Please try again.</p>
+                <a href="">Try again</a>
+            </div>
+        </div>
         <!-- Empty State (hidden by default) -->
         <div class="empty-basket" id="emptyBasket" style="display: none;">
             <div class="empty-basket-icon">
@@ -3494,18 +3561,29 @@
 
     // --- Init ---
     document.addEventListener('DOMContentLoaded', async () => {
-        await restoreSharedBasketFromUrl();
-        if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.migrateLegacy === 'function') {
-            await window.BrandedQuoteStorage.migrateLegacy();
+        try {
+            await restoreSharedBasketFromUrl();
+            if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.migrateLegacy === 'function') {
+                await window.BrandedQuoteStorage.migrateLegacy();
+            }
+            if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.warmArtwork === 'function') {
+                await window.BrandedQuoteStorage.warmArtwork();
+            }
+            normalizeBasket();          // Single-pass: sync logos + convert to per-size rows
+            await hydrateMissingBasketPricing();
+            recalcAllTierPricing();     // Ensure consistent prices across same-code items
+            initVATToggle();
+            renderBasket();
+        } catch (error) {
+            console.error('Unable to load basket:', error);
+            if (window.matchMedia('(max-width: 699px)').matches) throw error;
+            document.getElementById('emptyBasket').style.display = 'none';
+            document.getElementById('basketContent').style.display = 'none';
+            document.getElementById('basket-loading-progress').hidden = true;
+            document.getElementById('basket-loading-error').hidden = false;
+            return;
         }
-        if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.warmArtwork === 'function') {
-            await window.BrandedQuoteStorage.warmArtwork();
-        }
-        normalizeBasket();          // Single-pass: sync logos + convert to per-size rows
-        await hydrateMissingBasketPricing();
-        recalcAllTierPricing();     // Ensure consistent prices across same-code items
-        initVATToggle();
-        renderBasket();
+        document.getElementById('basket-loading').hidden = true;
         initEventListeners();
         loadOrderNotes();
         hydrateAllBasketColorHex();
@@ -5281,6 +5359,22 @@
         document.body.style.overflow = '';
     }
 
+    function canPreviewBundleLogo() {
+        const ua = navigator.userAgent || '';
+        const tabletMac = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+        return window.innerWidth >= 1024 && !/Android|iPhone|iPad|iPod/i.test(ua) && !tabletMac;
+    }
+
+    function usesMobileBundleBuilder() {
+        const ua = (navigator.userAgent || '').toLowerCase();
+        const isIPad = ua.includes('ipad') || (ua.includes('macintosh') && navigator.maxTouchPoints > 1);
+        const isAndroid = ua.includes('android');
+        const isTablet = isIPad || (isAndroid && !ua.includes('mobile')) || ua.includes('tablet') || ua.includes('silk');
+        const isPhone = !isTablet && (Boolean(navigator.userAgentData && navigator.userAgentData.mobile) ||
+            ua.includes('iphone') || ua.includes('ipod') || (isAndroid && ua.includes('mobile')));
+        return isPhone || window.innerWidth < 700;
+    }
+
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') closePlacementPreview();
     });
@@ -5306,16 +5400,6 @@
         return cleaned || 'Bundle';
     }
 
-    function usesMobileBundleBuilder() {
-        const ua = (navigator.userAgent || '').toLowerCase();
-        const isIPad = ua.includes('ipad') || (ua.includes('macintosh') && navigator.maxTouchPoints > 1);
-        const isAndroid = ua.includes('android');
-        const isTablet = isIPad || (isAndroid && !ua.includes('mobile')) || ua.includes('tablet') || ua.includes('silk');
-        const isPhone = !isTablet && (Boolean(navigator.userAgentData && navigator.userAgentData.mobile) ||
-            ua.includes('iphone') || ua.includes('ipod') || (isAndroid && ua.includes('mobile')));
-        return isPhone || window.innerWidth < 700;
-    }
-
     function renderItems(basket) {
         const container = document.getElementById('basketItemsList');
         if (!container) return;
@@ -5337,35 +5421,30 @@
                     .concat(Array.isArray(item.thumbs) ? item.thumbs : [])
                     .concat(Array.isArray(item.chosenLines) ? item.chosenLines.map(line => line && line.image).filter(Boolean) : [])
                     .concat(item.image ? [item.image] : []);
-                const thumbs = [...new Set(thumbSources.filter(src => src && src !== logoSrc))].slice(0, 3).map(src => `<img src="${escapeAttr(src)}" alt="">`).join('');
-                const stampHtml = !usesMobileBundleBuilder() && bundleOffersFreeLogo(item) && logoSrc
-                    ? `<img class="bundle-shop-card__stamp" src="brandedukv15-child/assets/images/bundles/free-logo-stamp.png" alt="" aria-hidden="true">`
-                    : '';
-                const logoHtml = logoSrc
-                    ? `<div class="bundle-shop-card__logo"><img class="bundle-shop-card__logo-art" src="${escapeAttr(logoSrc)}" alt="Your logo">${stampHtml}</div>${usesMobileBundleBuilder() ? '<span class="bundle-shop-card__logo-label">FREE LOGO</span>' : ''}`
-                    : '';
+                const thumbs = [...new Set(thumbSources.filter(src => src && src !== logoSrc))].slice(0, canPreviewBundleLogo() ? 5 : 3).map(src => `<img src="${escapeAttr(src)}" alt="">`).join('');
+                const logoImage = logoSrc ? `<img class="bundle-shop-card__logo-art" src="${escapeAttr(logoSrc)}" alt="Your logo">` : '';
+                const logoHtml = !logoImage ? '' : canPreviewBundleLogo()
+                    ? `<button type="button" class="bundle-shop-card__logo is-zoomable" aria-label="View logo larger" title="View logo larger" onclick="if (canPreviewBundleLogo()) openImagePreview(this.querySelector('img').src, 'Your logo', 'Logo preview', true)">${logoImage}</button>`
+                    : `<div class="bundle-shop-card__logo">${logoImage}</div>${usesMobileBundleBuilder() ? '<span class="bundle-shop-card__logo-label">FREE LOGO</span>' : ''}`;
+                const logoName = logo ? (logo.filename || logo.name || 'Uploaded logo') : '';
                 html += `
                 <div class="basket-item-row basket-item-row--bundle" data-index="${index}" data-line-type="bundle">
-                    <article class="bundle-shop-card" onclick="modifyBundle(${index})">
-                        <span class="bundle-shop-card__accent" aria-hidden="true"></span>
-                        <div class="bundle-shop-card__meta">
-                            <strong>${priceText}</strong>
-                            <span>Team of ${count || 1}</span>
-                            <span class="bundle-shop-card__items">${count || 1} items</span>
-                            <p class="bundle-shop-card__number">Bundle n\u00B0 ${escapeAttr(number)}</p>
-                            <p class="bundle-shop-card__lock">Bundle price. Colour, size and logo changes open this bundle.</p>
-                        </div>
-                        <div class="bundle-shop-card__preview">
-                            <div class="bundle-shop-card__thumbs">${thumbs}</div>
-                            <h4>${title}</h4>
-                            ${(Array.isArray(item.chosenLines) ? item.chosenLines : []).map(line => line && line.detail ? `<p class="bundle-shop-card__detail">${escapeAttr(line.detail)}</p>` : '').join('')}
+                    <article class="bundle-line${logoSrc ? ' bundle-line--has-logo' : ''}" data-bundle-id="${escapeAttr(item.bundleSlug || item.bundleId || '')}" data-bundle-accent="${escapeAttr(item.bundleAccent || '')}">
+                        ${usesMobileBundleBuilder() && thumbs
+                            ? `<button type="button" class="bundle-line__thumbs" aria-label="Edit ${title}" onclick="modifyBundle(${index})">${thumbs}</button>`
+                            : `<div class="bundle-line__thumbs">${thumbs}</div>`}
+                        <div class="bundle-line__copy">
+                            <h3>${title}</h3>
+                            <p>${count || 1} item${(count || 1) === 1 ? '' : 's'}</p>
+                            ${logoName ? `<p class="bundle-line__logo">Logo: ${escapeAttr(logoName)}</p>` : ''}
                             ${logoHtml}
                         </div>
+                        <div class="bundle-line__price">${priceText}<small>excl. VAT</small></div>
+                        <div class="bundle-line__actions">
+                            <button type="button" class="bundle-row-edit${canPreviewBundleLogo() ? ' bundle-row-edit--desktop' : ''}" onclick="modifyBundle(${index})">Edit bundle${canPreviewBundleLogo() ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>' : ''}</button>
+                            <button type="button" class="item-row-remove" onclick="removeItem(${index})">Remove</button>
+                        </div>
                     </article>
-                    <div class="bundle-shop-card__tools">
-                        <button type="button" class="bundle-row-edit" data-bundles-entry onclick="event.stopPropagation(); modifyBundle(${index})">Edit bundle</button>
-                        <button type="button" class="item-row-remove" onclick="event.stopPropagation(); removeItem(${index})">Remove</button>
-                    </div>
                 </div>`;
                 return;
             }

@@ -1,0 +1,67 @@
+@media (min-width: 700px) {
+  .site-header .mega-brand-logo {
+    width: 150px;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .site-header .cat-megamenu ul:has(> li > .mega-brand-link) {
+    max-height: 340px;
+    overflow-y: auto;
+  }
+
+  .site-header .header-bottom > .header-container {
+    padding-block: 4px;
+  }
+
+  .site-header .main-nav > .menu > li > a .nav-caret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+  }
+
+  .site-header .main-nav > .menu > li > a .nav-caret::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid #ff7900;
+    border-bottom: 2px solid #ff7900;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+
+  .site-header .main-nav > .menu > li.nav-more.is-open > a .nav-caret {
+    transform: rotate(180deg);
+  }
+
+  .site-header .main-nav > .menu > li.home-bundles-menu > a {
+    display: block;
+    position: relative;
+    width: clamp(203.5px, 20.9vw, 275px);
+    aspect-ratio: 2172 / 550;
+    overflow: hidden;
+    padding: 0;
+    transform: translateY(-5px);
+  }
+
+  .home-bundles-menu img {
+    display: block;
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    height: auto;
+    transform: translateY(-50%);
+  }
+
+  .home-bundles-menu__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

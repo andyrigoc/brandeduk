@@ -1,9 +1,9 @@
 import {availability, loadBundles, loadComponentOptions, loadDetail, validateSelection} from '../bundle-configurator/bundle-api.js?v=20261125-same-catalogue';
-import {renderFlipCard} from '../bundle-configurator/flip-card.js?v=20261202-mobile-sheet';
+import {renderFlipCard} from '../bundle-configurator/flip-card.js?v=20261203-pc-basket';
 import {brandLogo} from './brand-logo.js?v=20261201-pc-uneek';
-import {mountBundleFilters} from './filters.js?v=20261201-pc-filter-by';
+import {mountBundleFilters} from './filters.js?v=20261204-initial-layout-v2';
 import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js?v=20261116-printonly';
-import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
+import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
 
     const photos = {
   "GD005": "assets/gd005.webp",
@@ -17,7 +17,6 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       ['all', 'All'], ['blacks', 'Blacks'], ['greens', 'Greens'], ['blues', 'Blues'],
       ['reds', 'Reds'], ['browns', 'Browns'], ['greys', 'Greys'], ['pinks', 'Pinks'], ['whites', 'Whites'],
     ];
-    const coloursPerPage = 18;
     const familyDot = {
       blacks: '#111827', greens: '#36a852', blues: '#2749a8', reds: '#ef2f2f',
       browns: '#914915', greys: '#858585', pinks: '#ef3c8d', whites: '#fff',
@@ -30,10 +29,11 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     const catalogue = Object.create(null);
     let bundles = [];
     let bundleFilters = null;
+    let catalogueStatus = 'loading';
     let opening = false;
     let saving = false;
 
-    const stepNames = ['Overview', 'Items', 'Logo', 'Review'];
+    const stepNames = ['Overview', 'Items', 'Logo'];
     const get = id => document.getElementById(id);
     const bundleDrawer = get('orderPopup');
     let popupOpen = false;
@@ -43,6 +43,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     const drafts = new Map();
     const basket = [];
     let draft;
+    let renderedPhase = '';
+    let phaseTimer = 0;
 
     const moneyFormatter = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP'});
     const money = pence => moneyFormatter.format(pence / 100);
@@ -56,7 +58,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       .replace(/embroidery/gi, word => (/^[A-Z]/.test(word) ? 'Printing' : 'printing'))
       .replace(/\bPrinted\/Printed\b/g, 'Printed')
       .replace(/\bprinted\/printed\b/g, 'printed');
-    const artworkAccepted = file => /\.(png|jpe?g|pdf|svg|eps|ai)$/i.test(file.name);
+    const artworkAccepted = file => /\.(png|jpe?g|svg|webp|gif)$/i.test(file.name);
+    const localPreview = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
     function price(exVat, incVat) {
       return `<div class="price"><strong>${money(exVat)}</strong> <small>ex VAT</small>
@@ -64,8 +67,18 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     }
 
     function cardPrice(pence) {
-      const pounds = (Number(pence) || 0) / 100;
-      return `<strong>${moneyFormatter.format(pounds)}</strong> <small class="vat-suffix">ex VAT</small>`;
+      const ex = (Number(pence) || 0) / 100;
+      let include = false;
+      try {
+        include = window.brandedukv15 && window.brandedukv15.vat
+          ? window.brandedukv15.vat.isOn()
+          : localStorage.getItem('brandeduk-vat-mode') === 'on';
+      } catch (error) {
+        include = false;
+      }
+      const pounds = include ? ex * 1.2 : ex;
+      const suffix = include ? 'inc VAT' : 'ex VAT';
+      return `<strong>${moneyFormatter.format(pounds)}</strong> <small class="vat-suffix">${suffix}</small>`;
     }
 
     function cardImage(code) {
@@ -118,7 +131,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       deal.components.forEach(component => {
         const code = component.code || 'Unlinked garment';
         const name = component.name || code;
-        if (!catalogue[code] || component.linked) catalogue[code] = {name, short: name, image: component.image, type: component.type || ''};
+        if (!catalogue[code] || component.linked) catalogue[code] = {
+          name, short: name, image: component.image, type: component.type || '', brand: component.brand || ''
+        };
         const item = byCode.get(code) || {code, quantity: 0};
         item.quantity += component.quantity;
         byCode.set(code, item);
@@ -175,6 +190,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         group.items.push(item);
       });
       groups.forEach(group => { group.target = groupTarget(group.items); });
+      const order = {tops: 0, layers: 1, jacket: 2, headwear: 3};
+      groups.sort((left, right) => (order[left.key] ?? 4) - (order[right.key] ?? 4));
       return groups;
     }
 
@@ -276,6 +293,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         imageFor: cardImage,
         labelFor: code => cardLabel(bundle.deal, code),
         brandLogo,
+        showFaceItems: true,
+        showBasketLink: true,
         buildable: Boolean(bundle.deal.orderable && bundle.deal.buildable),
         actionLabel: availability(bundle.deal).label
       })).join('');
@@ -287,15 +306,15 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     function createDraft(bundle, variants) {
       const groups = buildGroups(bundle.items);
       return {
-        bundle, variants, groups, step: 0,
+        bundle, variants, groups, step: 1,
         activeGroup: groups[0].key,
         activeCode: groups[0].items[0].code,
         selections: Object.fromEntries(bundle.items.map(item => [item.code, []])),
         colours: Object.fromEntries(bundle.items.map(item => [item.code, variants.get(item.code).colours[0]])),
         method: bundle.methods.includes('Print') ? 'Print' : (bundle.methods[0] || 'Print'),
-        family: 'all', colourPage: null, colourPages: {}, selectionPage: 0, itemView: 'edit',
+        family: 'all', itemView: 'edit',
         decoration: {},
-        logo: null, logoUrl: '', notes: '', fileError: '',
+        logo: null, logoUrl: '', notes: '', fileError: '', animationComplete: false,
         priceLocked: false,
       };
     }
@@ -303,6 +322,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     async function openBundle(id, card) {
       const entry = bundles.find(item => item.id === id);
       if (!entry || popupOpen || opening) return;
+      const desktopCard = card?.classList.contains('is-pc-overlay') || card?.classList.contains('is-pc-sheet');
       opening = true;
       card?.setAttribute('aria-busy', 'true');
       get('catalogue-error').textContent = '';
@@ -323,8 +343,24 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           })));
           drafts.set(id, createDraft(bundle, variants));
         }
+        if (desktopCard && (!card.isConnected || card.getAttribute('aria-busy') !== 'true')) return;
         draft = drafts.get(id);
-        renderStep();
+        if (window.innerWidth >= 1024) {
+          const sourceCard = card || [...get('bundle-grid').querySelectorAll('[data-bundle-id]')]
+            .find(node => node.dataset.bundleId === String(id));
+          if (sourceCard) {
+            const accent = window.getComputedStyle(sourceCard).getPropertyValue('--card-accent').trim();
+            draft.bundleAccent = accent;
+            const header = sourceCard.querySelector('.card__mobile-head');
+            const foreground = header ? window.getComputedStyle(header).color : '#fff';
+            bundleDrawer.style.setProperty('--bundle-accent', accent);
+            bundleDrawer.style.setProperty('--bundle-on-accent', foreground);
+            bundleDrawer.style.setProperty('--bundle-button-ink',
+              sourceCard.classList.contains('theme-construction') ? foreground : accent);
+          }
+        }
+        renderStep(Boolean(card));
+        bundleDrawer.classList.toggle('is-card-flow', Boolean(desktopCard));
         popupOpen = true;
         bundleDrawer.classList.add('active');
         document.body.classList.add('popup-open');
@@ -340,9 +376,17 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
 
     function closeBundle() {
       if (saving) return;
+      finishPhaseTransition();
+      renderedPhase = '';
       popupOpen = false;
-      bundleDrawer.classList.remove('active');
+      const cardFlow = bundleDrawer.classList.contains('is-card-flow');
+      bundleDrawer.classList.remove('active', 'is-card-flow');
       document.body.classList.remove('popup-open');
+      if (cardFlow) window.BundlesFlip?.close(false);
+      if (draft && draft.lineId) {
+        clearLogoPreview();
+        drafts.delete(draft.bundle.id);
+      }
     }
 
     function allocated(code) {
@@ -367,7 +411,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     }
 
     function logoComplete() {
-      return Boolean(draft.logo) && !draft.fileError;
+      return Boolean(draft.logo) && !draft.fileError && draft.animationComplete;
     }
 
     function focusStep() {
@@ -379,6 +423,10 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       draft.step = step;
       renderStep();
       focusStep();
+    }
+
+    function editingReview() {
+      return Boolean(draft && draft.lineId && draft.reviewEdit);
     }
 
     const SIZE_RANK = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', '7XL', '8XL', 'ONE SIZE', 'ONESIZE'];
@@ -410,6 +458,12 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
 
     function groupAllocated(group) {
       return group.items.reduce((sum, item) => sum + allocated(item.code), 0);
+    }
+
+    function allocationProgress(count, target) {
+      if (count === target) return `${count} / ${target} selected ✓`;
+      if (count > target) return `${count} / ${target} selected · ${count - target} over limit`;
+      return `${count} / ${target} selected · ${target - count} left`;
     }
 
     function groupProfile(group) {
@@ -448,13 +502,27 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         };
       }
       if (group.key === 'jacket') {
+        const types = new Map();
+        group.items.forEach(item => {
+          const meta = catalogue[item.code] || {};
+          const type = meta.type || meta.name || item.code;
+          let profile;
+          if (/fleece/i.test(type)) profile = {tab: 'Fleece', one: 'fleece', many: 'fleeces'};
+          else if (/softshell/i.test(type)) profile = {tab: 'Softshells', one: 'softshell', many: 'softshells'};
+          else if (/gilet|body\s?warmer/i.test(type)) profile = {tab: 'Gilets & Body Warmers', one: 'item', many: 'items'};
+          else if (/jacket/i.test(type)) profile = {tab: n === 1 ? 'Jacket' : 'Jackets', one: 'jacket', many: 'jackets'};
+          else profile = {tab: type, one: 'item', many: 'items'};
+          types.set(profile.tab, profile);
+        });
+        const profiles = [...types.values()];
+        const label = profiles.length === 1 ? profiles[0] : {one: 'item', many: 'items'};
         return {
           icon: 'jacket',
-          tab: n === 1 ? 'Jacket' : 'Jackets',
-          heading: `Choose ${n} jacket${plural}`,
-          hint: 'Choose the colour and sizes for this jacket.',
-          one: 'jacket',
-          many: 'jackets'
+          tab: profiles.map(profile => profile.tab).join(' / '),
+          heading: `Choose ${n} ${n === 1 ? label.one : label.many}`,
+          hint: 'Choose the colour and sizes for this group.',
+          one: label.one,
+          many: label.many
         };
       }
       if (group.key === 'headwear') {
@@ -485,60 +553,87 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       const group = draft.groups.find(entry => entry.key === key);
       if (!group) return;
       draft.activeGroup = group.key;
-      draft.activeCode = group.items.some(item => item.code === code) ? code : group.items[0].code;
+      const selected = editingReview() && group.items.find(item => draft.selections[item.code].length);
+      draft.activeCode = group.items.some(item => item.code === code) ? code : (selected || group.items[0]).code;
+      if (editingReview() && draft.itemView === 'summary') {
+        const firstLine = draft.selections[draft.activeCode][0];
+        if (firstLine) draft.colours[draft.activeCode] = firstLine.colour;
+      }
       draft.itemView = 'edit';
-      draft.colourPage = null;
-      draft.selectionPage = 0;
       renderStep();
       stepContent.querySelector('.bbp-tab[aria-selected="true"]')?.focus({preventScroll: true});
     }
 
-    function renderStep() {
+    function finishPhaseTransition() {
+      window.clearTimeout(phaseTimer);
+      phaseTimer = 0;
+      stepContent.classList.remove('is-phase-entering');
+    }
+
+    function renderStep(enteringFromCard = false) {
       if (!draft.groups || !draft.groups.length) draft.groups = buildGroups(draft.bundle.items);
       const bundle = draft.bundle;
       bundleDrawer.setAttribute('aria-label', bundle.title);
       bundleDrawer.classList.toggle('is-overview', draft.step === 0);
+      bundleDrawer.classList.toggle('is-items', draft.step === 1);
       get('flow-progress').innerHTML = stepNames.map((name, index) => {
         const complete = index < draft.step;
         const current = index === draft.step;
         const state = current ? ' is-active' : (complete ? ' is-complete' : '');
         const body = `<span class="bbp-step-num">${complete ? '✓' : index + 1}</span><span>${escape(name)}</span>`;
-        if (complete) {
+        if (complete && index > 0) {
           return `<li class="${state.trim()}"><button type="button" class="step-hit" data-action="step" data-step="${index}">${body}</button></li>`;
         }
         return `<li class="${state.trim()}" ${current ? 'aria-current="step"' : ''}>${body}</li>`;
       }).join('');
-      const renderers = [renderOverview, renderItems, renderLogo, renderReview];
-      stepContent.innerHTML = renderers[draft.step]();
+      const renderers = [renderItems, renderItems, renderLogo];
+      const reset = draft.step === 2 ? '' : '<button class="bbp-reset" type="button" data-action="reset-bundle">Reset bundle</button>';
+      const content = `${reset}${renderers[draft.step]()}`;
+      const phase = `${bundle.id}:${draft.step}:${draft.itemView}:${draft.step === 1 && draft.itemView !== 'summary' ? draft.activeGroup : ''}`;
+      const slide = window.innerWidth >= 1024 &&
+        !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches &&
+        (enteringFromCard || (popupOpen && renderedPhase && phase !== renderedPhase));
+      finishPhaseTransition();
+      stepContent.innerHTML = content;
+      renderedPhase = phase;
+      if (slide) {
+        stepContent.scrollTop = 0;
+        // Restart the slide even when another phase was selected mid-transition.
+        void stepContent.offsetWidth;
+        stepContent.classList.add('is-phase-entering');
+        phaseTimer = window.setTimeout(finishPhaseTransition, 500);
+      }
+      if (draft.step === 2) {
+        if (stepContent.querySelector('.bbp-dtf-frame')) bindDtfUpload();
+        else bindSavedLogoPreviews();
+      }
       if (draft.step === 1 && draft.itemView !== 'summary') refreshQuantities();
       refreshFooter();
     }
 
-    function renderOverview() {
-      const bundle = draft.bundle;
-      const lead = bundle.items[0];
-      const image = lead ? photo(lead.code, 'bbp-hero-img') : '';
-      const pieces = bundlePieceCount(bundle);
-      return `
-        <section class="bbp-overview">
-          <figure class="bbp-hero">
-            ${image || '<span class="bbp-shot-empty" aria-hidden="true"></span>'}
-            <figcaption>
-              <span class="bbp-kicker">Workwear bundle</span>
-              <h3 tabindex="-1">${escape(bundle.title)}</h3>
-              <p>Create a custom uniform bundle for your team.</p>
-            </figcaption>
-          </figure>
-          <ul class="bbp-stats">
-            ${draft.groups.map(group => {
-              const profile = groupProfile(group);
-              const names = group.items.map(item => (catalogue[item.code] || {}).short || (catalogue[item.code] || {}).name || item.code);
-              const label = names.length === 1 ? names[0] : profile.tab;
-              return `<li>${iconSvg(profile.icon)}<span><strong>${group.target}</strong><em>${escape(label)}</em></span></li>`;
-            }).join('')}
-          </ul>
-          <p class="bbp-piece-count">${pieces} item${pieces === 1 ? '' : 's'}</p>
-        </section>`;
+    function resetBundle() {
+      if (!window.confirm('Reset this bundle? Your selected items, logo and notes will be cleared.')) return;
+      const {bundle, variants, lineId, priceLocked, reviewEdit} = draft;
+      clearLogoPreview();
+      draft = createDraft(bundle, variants);
+      draft.colours = Object.fromEntries(bundle.items.map(item => [item.code, '']));
+      if (lineId) draft.lineId = lineId;
+      draft.priceLocked = priceLocked;
+      draft.reviewEdit = reviewEdit;
+      drafts.set(bundle.id, draft);
+      renderStep();
+      focusStep();
+    }
+
+    function resetItem() {
+      const group = activeGroup();
+      const code = draft.activeCode;
+      const item = group.items.find(entry => entry.code === code);
+      const profile = groupProfile({...group, items: [item]});
+      if (!window.confirm(`Reset all colours and sizes for this ${profile.one}? Other items and your logo will be kept.`)) return;
+      draft.selections[code] = [];
+      draft.saveError = '';
+      renderStep();
     }
 
     function renderItems() {
@@ -550,25 +645,6 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     function offeredPositions(code) {
       const item = draft.bundle.items.find(entry => entry.code === code);
       return Array.isArray(item && item.positions) ? item.positions : [];
-    }
-
-    function colourPageFor(code, colours, selected) {
-      const selectedIndex = Math.max(0, colours.findIndex(entry => entry.name === selected));
-      const stored = draft.colourPages && draft.colourPages[code];
-      if (stored != null) return stored;
-      if (draft.colourPage != null && code === draft.activeCode) return draft.colourPage;
-      return Math.floor(Math.max(0, selectedIndex) / coloursPerPage);
-    }
-
-    function colourPager(code, page, pages) {
-      if (pages < 2) return '';
-      return `<div class="bundle-pager" role="group" aria-label="Colour pages">
-        <button type="button" data-action="previous-colours" data-page="${page - 1}" data-code="${escape(code)}"
-          aria-label="Previous colours" ${page === 0 ? 'disabled' : ''}>‹</button>
-        <span aria-live="polite">${page + 1} / ${pages}</span>
-        <button type="button" data-action="next-colours" data-page="${page + 1}" data-code="${escape(code)}"
-          aria-label="Next colours" ${page + 1 === pages ? 'disabled' : ''}>›</button>
-      </div>`;
     }
 
     function updateGroupTabs() {
@@ -588,7 +664,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         const fill = tab.querySelector('.bbp-tab-meter > span');
         if (fill) fill.style.width = (group.target ? Math.min(100, (count / group.target) * 100) : 0) + '%';
         const icon = tab.querySelector('.bbp-tab-icon');
-        if (icon) icon.innerHTML = done && !on ? tickSvg : iconSvg(profile.icon);
+        if (icon && !icon.querySelector('img')) icon.innerHTML = done && !on ? tickSvg : iconSvg(profile.icon);
       }
     }
 
@@ -600,14 +676,32 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           const done = group.target > 0 && count === group.target;
           const on = group.key === current.key;
           const pct = group.target ? Math.min(100, (count / group.target) * 100) : 0;
+          const thumb = cardImage(group.items[0].code);
           return `<button class="bbp-tab${on ? ' is-current' : ''}${done ? ' is-done' : ''}" type="button" role="tab"
             data-action="garment" data-group="${escape(group.key)}" aria-selected="${on}">
             <span class="bbp-tab-main">
-              <span class="bbp-tab-icon">${done && !on ? tickSvg : iconSvg(profile.icon)}</span>
+              <span class="bbp-tab-icon">${thumb ? `<img src="${escape(thumb)}" alt="" aria-hidden="true">` : (done && !on ? tickSvg : iconSvg(profile.icon))}</span>
               <span class="bbp-tab-name">${escape(profile.tab)}</span>
               <span class="bbp-tab-count">${count} / ${group.target}</span>
             </span>
             <span class="bbp-tab-meter" aria-hidden="true"><span style="width:${pct}%"></span></span>
+          </button>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function renderProductChoices(group) {
+      return `<div class="bbp-item-choices" role="group" aria-label="Choose a product">
+        ${group.items.map(item => {
+          const product = catalogue[item.code] || {name: item.code};
+          const selected = item.code === draft.activeCode;
+          const image = cardImage(item.code);
+          return `<button class="bbp-item-choice${selected ? ' is-selected' : ''}" type="button"
+            data-action="garment" data-group="${escape(group.key)}" data-code="${escape(item.code)}"
+            aria-pressed="${selected}">
+            ${image ? `<img src="${escape(image)}" alt="" aria-hidden="true">` : '<span class="bbp-item-choice-empty" aria-hidden="true"></span>'}
+            <span class="bbp-item-choice-name">${escape(product.name)}</span>
+            <span class="bbp-item-choice-check" aria-hidden="true">${selected ? tickSvg : ''}</span>
           </button>`;
         }).join('')}
       </div>`;
@@ -619,12 +713,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       const variants = draft.variants.get(code);
       const selected = draft.colours[code];
       const colours = (variants.colours || []).map(name => ({name, image: variants.images.get(name) || ''}));
-      const pages = Math.max(1, Math.ceil(colours.length / coloursPerPage));
-      const page = Math.max(0, Math.min(colourPageFor(code, colours, selected), pages - 1));
-      const pageStart = page * coloursPerPage;
-      const shot = selected ? (variants.images.get(selected) || '') : '';
+      const shot = selected ? (variants.images.get(selected) || product.image || '') : (product.image || '');
       const sizes = sortSizes(sizesFor(variants, selected));
-      const swatches = colours.slice(pageStart, pageStart + coloursPerPage).map(entry => `
+      const swatches = colours.map(entry => `
         <button class="bbp-swatch${selected === entry.name ? ' is-selected' : ''}" type="button" data-action="colour"
           data-colour="${escape(entry.name)}" data-code="${escape(code)}" aria-pressed="${selected === entry.name}" title="${escape(entry.name)}">
           ${entry.image ? `<img src="${escape(entry.image)}" alt="">` : '<span class="bbp-swatch-empty" aria-hidden="true"></span>'}
@@ -633,27 +724,42 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         const label = escape(size);
         return `<label class="bbp-size"><span>${label}</span><span class="bbp-qty">
           <button type="button" data-action="decrease" data-size="${label}" data-code="${escape(code)}" aria-label="Decrease ${label}">−</button>
-          <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${label}" data-code="${escape(code)}" aria-label="${label} quantity" value="0">
+          <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${label}" data-code="${escape(code)}"
+            aria-label="${label} quantity" value="${quantityFor(code, size)}">
           <button type="button" data-action="increase" data-size="${label}" data-code="${escape(code)}" aria-label="Increase ${label}">+</button>
         </span></label>`;
-      }).join('') || '<p class="bbp-empty">No sizes for this colour.</p>';
+      }).join('') || `<p class="bbp-empty">${selected ? 'No sizes for this colour.' : 'Choose a colour to see sizes.'}</p>`;
       const linesBlock = code === draft.activeCode
         ? '<div class="selected-lines" id="selected-lines" aria-label="Selected variants"></div>'
         : '';
+      const brand = product.brand || '';
+      const logo = brandLogo(brand);
       return `<article class="bbp-product">
-        <figure class="bbp-shot">${shot
-          ? `<img src="${escape(shot)}" alt="${escape(product.name + ' in ' + (selected || 'the selected colour'))}">`
-          : '<span class="bbp-shot-empty" aria-hidden="true"></span>'}</figure>
-        <div class="bbp-product-copy">
-          <h4>${escape(product.name)}</h4>
-          <p class="bbp-colour-name">${escape(selected || 'Choose a colour')}</p>
-          <div class="bbp-swatch-row">
-            <div class="bbp-swatches">${swatches || '<p class="bbp-empty">No colours for this garment.</p>'}</div>
-            ${colourPager(code, page, pages)}
+        <div class="bbp-product-main">
+          <figure class="bbp-shot">${shot
+            ? `<img src="${escape(shot)}" alt="${escape(product.name + ' in ' + (selected || 'the selected colour'))}">`
+            : '<span class="bbp-shot-empty" aria-hidden="true"></span>'}</figure>
+          <div class="bbp-product-copy">
+            <div class="bbp-product-brand">${logo
+              ? `<img src="${escape(logo)}" alt="${escape(brand)}">`
+              : (brand ? `<span>${escape(brand)}</span>` : '')}</div>
+            <h4>${escape(product.name)}</h4>
+            <p class="bbp-colour-name">${escape(selected || 'Choose a colour')}</p>
+            <div class="bbp-swatch-row">
+              <div class="bbp-swatches">${swatches || '<p class="bbp-empty">No colours for this garment.</p>'}</div>
+            </div>
           </div>
         </div>
-        <div class="bbp-sizes">${sizeHtml}</div>
-        ${linesBlock}
+        <span class="bbp-product-divider" aria-hidden="true"></span>
+        <aside class="bbp-size-panel">
+          <div class="bbp-size-heading">
+            ${shot ? `<img src="${escape(shot)}" alt="" aria-hidden="true">` : '<span class="bbp-size-thumb-empty" aria-hidden="true"></span>'}
+            <strong>${escape(product.name)}</strong>
+          </div>
+          <p class="bbp-size-colour">Colour: <strong>${escape(selected || 'Choose a colour')}</strong></p>
+          <div class="bbp-sizes">${sizeHtml}</div>
+          ${linesBlock}
+        </aside>
       </article>`;
     }
 
@@ -661,8 +767,11 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       const group = activeGroup();
       const profile = groupProfile(group);
       const count = groupAllocated(group);
-      const left = Math.max(0, group.target - count);
       const exact = group.target > 0 && count === group.target;
+      const item = group.items.find(entry => entry.code === draft.activeCode) || group.items[0];
+      const itemProfile = groupProfile({...group, items: [item]});
+      const desktop = window.innerWidth >= 1024;
+      const choices = renderProductChoices(group);
       return `
         <section class="bbp-items">
           <div class="bbp-intro">
@@ -670,28 +779,46 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
             <p>Choose products, colours and sizes for each group.</p>
           </div>
           ${renderGroupTabs(group)}
-          <div class="bbp-group-copy">
-            <h4>${escape(profile.heading)}</h4>
-            <p>${escape(profile.hint)}</p>
-          </div>
-          <div class="bbp-meter${exact ? ' is-exact' : ''}">
-            <div class="bbp-meter-track qty-bar" id="quantity-progress" role="progressbar" aria-valuemin="0"
-              aria-valuemax="${group.target}" aria-valuenow="${count}" aria-label="Items selected in this group">
-              <span class="qty-bar-fill" style="width:${group.target ? (count / group.target) * 100 : 0}%"></span>
+          <div class="bbp-group-panel">
+            <div class="bbp-group-header">
+              <div class="bbp-group-copy">
+                <h4>${escape(profile.heading)}</h4>
+                <p>${escape(profile.hint)}</p>
+              </div>
+              ${desktop ? '' : choices}
             </div>
-            <p id="allocation-progress" aria-live="polite">${count} / ${group.target} selected${exact ? ' ✓' : ` · ${left} left`}</p>
+            <div class="bbp-meter${exact ? ' is-exact' : ''}">
+              <div class="bbp-meter-track qty-bar" id="quantity-progress" role="progressbar" aria-valuemin="0"
+                aria-valuemax="${group.target}" aria-valuenow="${Math.min(count, group.target)}" aria-label="Items selected in this group">
+                <span class="qty-bar-fill" style="width:${group.target ? Math.min(100, (count / group.target) * 100) : 0}%"></span>
+              </div>
+              <p id="allocation-progress" aria-live="polite">${allocationProgress(count, group.target)}</p>
+            </div>
+            ${desktop ? choices : ''}
+            ${desktop ? `<button type="button" class="bbp-reset-item" data-action="reset-item"${allocated(item.code) ? '' : ' disabled'}>Reset ${escape(itemProfile.one)}</button>` : ''}
+            <div class="bbp-products">${renderProductCard(item)}</div>
           </div>
-          <div class="bbp-products">${group.items.map(item => renderProductCard(item)).join('')}</div>
         </section>`;
     }
 
-    function sizeTable(row) {
-      const sizes = sortSizes([...row.qty.keys()]);
+    function sizeTable(item, row) {
+      const desktop = window.innerWidth >= 1024;
+      const available = desktop ? sizesFor(draft.variants.get(item.code), row.colour) : [];
+      const sizes = sortSizes([...new Set([...available, ...row.qty.keys()])]);
       if (!sizes.length) return '';
-      return `<table class="bbp-size-table">
-        <thead><tr>${sizes.map(size => `<th>${escape(size)}</th>`).join('')}<th>Total</th></tr></thead>
+      if (!desktop) return `<table class="bbp-size-table">
+        <thead><tr>${sizes.map(size => `<th${row.qty.has(size) ? '' : ' class="is-unselected"'}>${escape(size)}</th>`).join('')}<th>Total</th></tr></thead>
         <tbody><tr>${sizes.map(size => `<td>${row.qty.get(size) || '–'}</td>`).join('')}<td>${row.total}</td></tr></tbody>
       </table>`;
+      const split = sizes.length > 6 ? Math.ceil(sizes.length / 2) : sizes.length;
+      const groups = [sizes.slice(0, split), sizes.slice(split)].filter(group => group.length);
+      return `<div class="bbp-size-tables">${groups.map((group, index) => {
+       const last = index === groups.length - 1;
+       return `<table class="bbp-size-table">
+         <thead><tr>${group.map(size => `<th${row.qty.has(size) ? ' class="is-selected"' : ''}>${escape(size)}</th>`).join('')}${last ? '<th>Total</th>' : ''}</tr></thead>
+         <tbody><tr>${group.map(size => `<td>${row.qty.get(size) || '–'}</td>`).join('')}${last ? `<td>${row.total}</td>` : ''}</tr></tbody>
+       </table>`;
+      }).join('')}</div>`;
     }
 
     function breakdownArticle(item) {
@@ -705,7 +832,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
             ${src ? `<img src="${escape(src)}" alt="${escape(row.colour)}">` : '<span class="bbp-shot-empty" aria-hidden="true"></span>'}
             <div><strong>${escape(product.name)}</strong><b>${escape(row.colour)}</b></div>
           </div>
-          ${sizeTable(row)}
+          ${sizeTable(item, row)}
         </article>`;
       }).join('');
     }
@@ -723,13 +850,20 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
             <div class="bbp-rail">
               ${draft.groups.map(group => {
                 const profile = groupProfile(group);
+                const selectedItem = group.items.find(item => draft.selections[item.code].length);
+                const selectedColour = selectedItem && draft.selections[selectedItem.code][0].colour;
+                const thumbnail = selectedItem && colourImage(selectedItem.code, selectedColour);
+                const image = window.innerWidth < 1024 ? '' : `<span class="bbp-rail-thumb">${thumbnail
+                  ? `<img src="${escape(thumbnail)}" alt="" aria-hidden="true">`
+                  : iconSvg(profile.icon)}</span>`;
                 return `<button class="bbp-rail-item is-done" type="button" data-action="garment" data-group="${escape(group.key)}">
                   <span class="bbp-tick" aria-hidden="true">✓</span>
+                  ${image}
                   <span>${escape(profile.tab)}</span>
                   <b>${groupAllocated(group)} / ${group.target}</b>
                 </button>`;
               }).join('')}
-              <p class="bbp-all-count">${chosen} / ${total} items</p>
+              <p class="bbp-all-count">${window.innerWidth >= 1024 ? '<span class="bbp-tick" aria-hidden="true">✓</span>' : ''}${chosen} / ${total} items</p>
             </div>
             <div class="bbp-breakdown">
               <h4>Size &amp; colour breakdown</h4>
@@ -754,8 +888,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       const group = groupFor(code);
       if (!draft.variants.get(code).skus.has(skuKey(colour, size))) return;
       draft.saveError = '';
+      const count = groupAllocated(group);
       const existing = quantityFor(code, size);
-      const maximum = group.target - groupAllocated(group) + existing;
+      const maximum = Math.max(existing, group.target - count + existing);
       const quantity = Math.min(maximum, Math.max(0, Number.isFinite(proposed) ? Math.trunc(proposed) : 0));
       const otherLines = (draft.selections[code] || []).filter(line => line.colour !== colour || line.size !== size);
       if (quantity > 0) otherLines.push({colour, size, quantity});
@@ -763,9 +898,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       if (input && input.isConnected && input.value !== '' && quantity !== proposed) input.value = String(quantity);
       draft.activeCode = code;
       draft.activeGroup = group.key;
-      draft.itemView = quantitiesComplete() ? 'summary' : 'edit';
-      if (draft.itemView === 'summary') renderStep();
-      else refreshQuantities(input);
+      draft.itemView = 'edit';
+      refreshQuantities(input);
     }
 
     function refreshQuantities(activeInput) {
@@ -776,46 +910,54 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       const group = activeGroup();
       const count = groupAllocated(group);
       const target = group.target;
-      const left = Math.max(0, target - count);
       const exact = target > 0 && count === target;
       const progress = get('quantity-progress');
       if (progress) {
         progress.setAttribute('aria-valuemax', String(target));
-        progress.setAttribute('aria-valuenow', String(count));
+        progress.setAttribute('aria-valuenow', String(Math.min(count, target)));
         progress.classList.toggle('is-exact', exact);
         const fill = progress.querySelector('.qty-bar-fill');
-        if (fill) fill.style.width = (target ? (count / target) * 100 : 0) + '%';
+        if (fill) fill.style.width = (target ? Math.min(100, (count / target) * 100) : 0) + '%';
       }
       const meter = progress && progress.closest('.bbp-meter');
       if (meter) meter.classList.toggle('is-exact', exact);
       const readout = get('allocation-progress');
-      if (readout) readout.textContent = exact ? `${count} / ${target} selected ✓` : `${count} / ${target} selected · ${left} left`;
+      if (readout) readout.textContent = allocationProgress(count, target);
       updateGroupTabs();
+      const resetItemButton = stepContent.querySelector('[data-action="reset-item"]');
+      if (resetItemButton) resetItemButton.disabled = allocated(draft.activeCode) === 0;
       for (const input of stepContent.querySelectorAll('[data-quantity]')) {
         const size = input.dataset.quantity;
         const code = input.dataset.code || draft.activeCode;
         const quantity = quantityFor(code, size);
         const itemGroup = groupFor(code);
         const remaining = itemGroup.target - groupAllocated(itemGroup);
+        const unavailable = remaining <= 0 && quantity === 0;
         input.max = String(quantity + Math.max(0, remaining));
         if (input !== activeInput) input.value = String(quantity);
+        input.disabled = unavailable;
+        const sizeControl = input.closest('.bbp-size');
+        if (sizeControl) {
+          sizeControl.classList.toggle('is-unavailable', unavailable);
+          sizeControl.classList.toggle('is-selected', quantity > 0);
+        }
         const decrease = input.previousElementSibling;
         const increase = input.nextElementSibling;
         if (decrease) decrease.disabled = quantity === 0;
         if (increase) increase.disabled = remaining <= 0;
       }
-      const code = draft.activeCode;
-      const lines = draft.selections[code] || [];
-      draft.selectionPage = Math.max(0, Math.min(draft.selectionPage || 0, Math.max(0, lines.length - 1)));
-      const index = lines.length ? draft.selectionPage : 0;
-      const line = lines[index];
       const selected = get('selected-lines');
       if (selected) {
-        selected.innerHTML = line ? `
-          <button class="allocation" type="button" data-action="remove-variant" data-index="${index}" data-code="${escape(code)}"
-            aria-label="Remove ${line.quantity} ${escape(line.colour)} ${escape(line.size)}">
-            ${escape(line.colour)} · ${escape(line.size)} ×${line.quantity} <span aria-hidden="true">×</span>
-          </button>${pager('selections', 'Selected variant pages', index, lines.length)}` : '';
+        const otherSelections = group.items.flatMap(item =>
+          (draft.selections[item.code] || [])
+            .filter(line => item.code !== draft.activeCode || line.colour !== draft.colours[draft.activeCode])
+            .map(line => ({code: item.code, ...line})));
+        selected.innerHTML = otherSelections.length ? `
+          <span>Already selected (click to edit):</span>
+          ${otherSelections.map(line => `<button class="allocation" type="button" data-action="edit-selection"
+            data-code="${escape(line.code)}" data-colour="${escape(line.colour)}">
+            ${group.items.length > 1 ? `${escape(catalogue[line.code]?.name || line.code)} · ` : ''}${escape(line.colour)} · ${escape(line.size)} ×${line.quantity}
+          </button>`).join('')}` : '';
       }
       refreshFooter();
     }
@@ -836,24 +978,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       renderStep();
       stepContent.querySelector('[data-colour][aria-pressed="true"]')?.focus({preventScroll: true});
     }
-    function focusPager(action, alternate) {
-      (stepContent.querySelector(`[data-action="${action}"]:not(:disabled)`) ||
-        stepContent.querySelector(`[data-action="${alternate}"]:not(:disabled)`))?.focus({preventScroll: true});
-    }
-
     function decorationChosen() {
       return true;
-    }
-
-    function pager(key, label, page, pages) {
-      if (pages < 2) return '';
-      return `<div class="bundle-pager" role="group" aria-label="${label}">
-        <button type="button" data-action="previous-${key}" data-page="${page - 1}"
-          aria-label="Previous ${key}" ${page === 0 ? 'disabled' : ''}>‹</button>
-        <span aria-live="polite">${page + 1} / ${pages}</span>
-        <button type="button" data-action="next-${key}" data-page="${page + 1}"
-          aria-label="Next ${key}" ${page + 1 === pages ? 'disabled' : ''}>›</button>
-      </div>`;
     }
 
     function clearLogoPreview() {
@@ -867,42 +993,276 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       clearLogoPreview();
       draft.logo = file;
       draft.fileError = '';
+      draft.animationComplete = false;
       const previewable = /^image\//.test(file.type) || /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
       if (!previewable || typeof URL.createObjectURL !== 'function') return;
       try { draft.logoUrl = URL.createObjectURL(file); } catch (error) { draft.logoUrl = ''; }
     }
 
-    function renderUpload() {
-      ensureLogoPreview();
-      const preview = draft.logoUrl
-        ? `<img class="logo-preview" src="${escape(draft.logoUrl)}" alt="Preview of ${escape(draft.logo?.name || 'your logo')}">`
-        : `<span class="bbp-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V5M8 9l4-4 4 4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
-      return `
-        <div class="upload-zone bbp-upload">
-          <input class="visually-hidden" id="logo-file" type="file"
-            accept=".png,.jpg,.jpeg,.pdf,.svg,.eps,.ai,image/*,application/pdf" aria-label="Upload your logo">
-          ${preview}
-          <strong>${draft.logo ? 'Logo added' : 'Upload your logo'}</strong>
-          <p>${draft.logo ? escape(draft.logo.name) : 'Drag and drop your file here or choose a file.'}</p>
-          <label class="bbp-file" for="logo-file">${draft.logo ? 'Replace file' : 'Choose file'}</label>
-          <small>PNG, JPG, PDF, AI or SVG (max 10MB)</small>
-          ${draft.logo ? '<button class="text-action" type="button" data-action="remove-logo">Remove logo</button>' : ''}
-          <p class="error" role="alert">${escape(draft.fileError)}</p>
-        </div>`;
+    function logoSource(logo) {
+      return String(logo && (logo.logo || logo.ref || logo.url) || '');
+    }
+
+    function reusableLogo(raw) {
+      const source = logoSource(raw) || (raw && raw.logoId ? `bklogo:${raw.logoId}` : '');
+      if (!source) return null;
+      return {
+        name: raw.filename || raw.name || 'Uploaded logo',
+        filename: raw.filename || raw.name || 'Uploaded logo',
+        logoId: raw.logoId || (source.startsWith('bklogo:') ? source.slice(7) : ''),
+        ref: raw.ref || source,
+        logo: source,
+        localOnly: Boolean(raw.localOnly)
+      };
+    }
+
+    function savedLogoChoices(current) {
+      let gallery = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem('brandeduk-logos') || '[]');
+        if (Array.isArray(stored)) gallery = stored;
+        else console.warn('[bundle] Saved logo gallery is not a list');
+      } catch (error) {
+        console.warn('[bundle] Could not read saved logo gallery:', error);
+      }
+      const basketLogos = readQuoteBasket().flatMap(line => line && Array.isArray(line.logos) ? line.logos : []);
+      const seen = new Set();
+      return [current, ...gallery, ...basketLogos].map(reusableLogo).filter(logo => {
+        if (!logo) return false;
+        const identity = logo.logoId || logo.logo;
+        if (seen.has(identity)) return false;
+        seen.add(identity);
+        return true;
+      });
+    }
+
+    function savedLogoPreview(logo) {
+      if (!logo) return '';
+      const storage = window.BrandedQuoteStorage;
+      const src = logoSource(logo);
+      return storage && typeof storage.resolveSrc === 'function'
+        ? storage.resolveSrc(src, logo.logoId) || ''
+        : (/^(https?:|data:image|blob:)/i.test(src) ? src : '');
     }
 
     function renderLogo() {
-      const notes = draft.notes.slice(0, 500);
-      return `
-        <section class="bbp-logo">
-          <h3 tabindex="-1">Add your logo</h3>
-          <p>Upload your company logo and add any notes for your bundle. One logo is used on the whole bundle.</p>
-          ${renderUpload()}
-          <label class="bbp-notes" for="notes">Additional notes <span>(optional)</span>
-            <textarea id="notes" maxlength="500" placeholder="e.g. logo position, thread colour, or any other notes for your team…">${escape(notes)}</textarea>
-            <small id="notes-count">${notes.length} / 500</small>
-          </label>
+      if (editingReview() && draft.savedLogos && draft.savedLogos.length && !draft.logoUploadMode) {
+        return `<section class="bbp-saved-logos">
+          <h3 tabindex="-1">Your bundle logo</h3>
+          <p>Choose one logo for your bundle.</p>
+          <div class="bbp-saved-logo-list">${draft.savedLogos.map((logo, index) => {
+            const selected = draft.logo === logo;
+            const src = savedLogoPreview(logo);
+            return `<button type="button" class="bbp-saved-logo${selected ? ' is-selected' : ''}" data-action="select-saved-logo" data-index="${index}" aria-pressed="${selected}">
+              <span class="bbp-saved-logo-image">${src ? `<img src="${escape(src)}" alt="">` : '<span>Preview unavailable</span>'}</span>
+              <span>${escape(logo.name)}</span><strong>${selected ? 'Selected' : 'Choose logo'}</strong>
+            </button>`;
+          }).join('')}</div>
+          <button type="button" class="bbp-change-logo" data-action="change-logo">Change logo</button>
         </section>`;
+      }
+      const desktop = window.innerWidth >= 1024;
+      const keepLogo = editingReview() && draft.logoUploadMode
+        ? '<button type="button" class="bbp-change-logo" data-action="cancel-logo-change">Keep selected logo</button>'
+        : '';
+      return `
+        <section class="bbp-logo${desktop ? ' bbp-logo-upload' : ''}">
+          <h3 class="visually-hidden" tabindex="-1">Upload your logo</h3>
+          ${desktop ? `<aside class="bbp-dtf-description">
+            <span class="bbp-dtf-badge">DTF Printing</span>
+            <h3>DTF Printing</h3>
+            <p class="bbp-dtf-subtitle">Direct to Film</p>
+            <p class="bbp-dtf-copy">A modern garment decoration technique that transfers full-colour designs onto fabric using heat and pressure.</p>
+            <ul class="bbp-dtf-benefits">
+              <li class="bbp-dtf-benefit">
+                <span class="bbp-dtf-benefit-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40"><defs><linearGradient id="bbp-dtf-colours" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff341f"/><stop offset=".25" stop-color="#ffdb00"/><stop offset=".5" stop-color="#00d277"/><stop offset=".75" stop-color="#008dff"/><stop offset="1" stop-color="#c000e9"/></linearGradient></defs><path fill="url(#bbp-dtf-colours)" d="M20 3C17 8 7 19 7 25a13 13 0 0 0 26 0C33 19 23 8 20 3Z"/><circle cx="17" cy="27" r="3.2" fill="#fff" opacity=".8"/></svg>
+                </span>
+                <span><strong>Vibrant Colours</strong> <span>Rich, high-impact prints</span></span>
+              </li>
+              <li class="bbp-dtf-benefit">
+                <span class="bbp-dtf-benefit-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="#405e7a"><path d="M20 6 3 12l17 6 17-6-17-6Zm-17 11 17 6 17-6v4l-17 6-17-6v-4Zm0 9 17 6 17-6v4l-17 6L3 30v-4Z"/></svg>
+                </span>
+                <span><strong>Great Detail</strong> <span>Perfect for complex logos</span></span>
+              </li>
+              <li class="bbp-dtf-benefit">
+                <span class="bbp-dtf-benefit-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="#101f3d" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c4 3 8 4 13 5v10c0 8-5 13-13 17C12 32 7 27 7 19V9c5-1 9-2 13-5Z"/><path d="m14 20 4 4 8-9"/></svg>
+                </span>
+                <span><strong>Durable &amp; Versatile</strong> <span>Long-lasting on cotton, polyester and blends</span></span>
+              </li>
+            </ul>
+            ${keepLogo}
+          </aside>` : keepLogo}
+          <iframe class="bbp-dtf-frame" src="branded-v54-dtf.html" title="DTF logo preview"></iframe>
+          ${localPreview() ? '<p class="bbp-dtf-local">Local preview: your logo is saved in this browser only.</p>' : ''}
+          <p class="bbp-dtf-error" role="alert">${escape(draft.fileError)}</p>
+        </section>`;
+    }
+
+    function bindSavedLogoPreviews() {
+      const storage = window.BrandedQuoteStorage;
+      if (!storage || typeof storage.getQuoteFile !== 'function') return;
+      stepContent.querySelectorAll('.bbp-saved-logo').forEach(button => {
+        const logo = draft.savedLogos[Number(button.dataset.index)];
+        const container = button.querySelector('.bbp-saved-logo-image');
+        if (!logo || container.querySelector('img')) return;
+        storage.getQuoteFile(logoSource(logo), logo.logoId).then(file => {
+          if (!button.isConnected || !file) return;
+          if (typeof file === 'string') {
+            if (!/^(https?:|data:image|blob:)/i.test(file)) return;
+            const image = document.createElement('img');
+            image.alt = '';
+            image.src = file;
+            container.replaceChildren(image);
+          } else {
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (!button.isConnected || typeof reader.result !== 'string') return;
+              const image = document.createElement('img');
+              image.alt = '';
+              image.src = reader.result;
+              container.replaceChildren(image);
+            };
+            reader.onerror = () => console.warn('[bundle] Could not read saved logo preview');
+            reader.readAsDataURL(file);
+          }
+        }).catch(error => console.warn('[bundle] Could not load saved logo preview:', error));
+      });
+    }
+
+    function bindDtfUpload() {
+      const frame = stepContent.querySelector('.bbp-dtf-frame');
+      const currentDraft = draft;
+      frame.addEventListener('load', () => {
+        if (!frame.isConnected || draft !== currentDraft) return;
+        const doc = frame.contentDocument;
+        const child = frame.contentWindow;
+        const input = doc && doc.getElementById('file');
+        const drop = doc && doc.getElementById('drop');
+        const phase = doc && doc.getElementById('phase');
+        const status = doc && doc.getElementById('status');
+        const card = doc && doc.querySelector('.card');
+        const stage = doc && doc.getElementById('stage');
+        const upload = doc && doc.getElementById('upload');
+        const desktop = window.innerWidth >= 1024;
+        const showError = message => {
+          currentDraft.fileError = message;
+          stepContent.querySelector('.bbp-dtf-error').textContent = message;
+          refreshFooter();
+        };
+        if (!input || !drop || !phase || !status || !card || !stage || !upload) {
+          showError('The DTF preview could not be loaded. Please try again.');
+          return;
+        }
+        let syncPreview;
+        if (desktop) {
+          doc.documentElement.classList.add('bbp-dtf-pc');
+          const stylesheet = doc.createElement('link');
+          stylesheet.rel = 'stylesheet';
+          stylesheet.href = new URL('dtf-preview.css', frame.src).href;
+          stylesheet.addEventListener('load', () => frame.classList.add('is-preview-ready'));
+          stylesheet.addEventListener('error', () => {
+            if (frame.isConnected && draft === currentDraft) {
+              showError('The DTF preview could not be loaded. Please try again.');
+            }
+          });
+          doc.head.append(stylesheet);
+          const visual = doc.createElement('div');
+          visual.className = 'dtf-visual';
+          const controls = doc.createElement('div');
+          controls.className = 'dtf-controls';
+          const note = doc.querySelector('.note');
+          const localNote = stepContent.querySelector('.bbp-dtf-local');
+          [
+            phase, status, doc.getElementById('filename'), stage.querySelector('.progress'),
+            stage.querySelector('.bg-option'), doc.getElementById('bgInfo'),
+            doc.getElementById('liveTools'), doc.getElementById('actions')
+          ].forEach(node => { if (node) controls.append(node); });
+          const eyebrow = card.querySelector('.eyebrow');
+          if (eyebrow) visual.append(eyebrow);
+          visual.append(upload, stage);
+          card.append(visual, controls);
+          [note, localNote].forEach(node => { if (node) controls.append(node); });
+          syncPreview = () => {
+            if (!stage.hidden) return;
+            if (phase.textContent !== 'Ready to upload') phase.textContent = 'Ready to upload';
+            if (status.textContent !== '0% · Waiting for artwork') status.textContent = '0% · Waiting for artwork';
+            if (status.classList.contains('success')) status.classList.remove('success');
+            doc.getElementById('actions').hidden = true;
+            doc.getElementById('bgInfo').hidden = true;
+          };
+          syncPreview();
+        }
+        const clearSelection = () => {
+          clearLogoPreview();
+          currentDraft.logo = null;
+          currentDraft.animationComplete = false;
+          currentDraft.saveError = '';
+          showError('');
+        };
+        const selectFile = (file, event) => {
+          if (!file) return;
+          if (!artworkAccepted(file) || !file.size || file.size > 5 * 1024 * 1024) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            clearSelection();
+            showError('Choose a PNG, JPG, SVG, WebP or GIF image up to 5MB.');
+            return;
+          }
+          attachLogo(file);
+          currentDraft.saveError = '';
+          showError('');
+        };
+        doc.addEventListener('change', event => {
+          if (event.target === input) selectFile(input.files[0], event);
+        }, true);
+        doc.addEventListener('drop', event => {
+          if (drop.contains(event.target)) selectFile(event.dataTransfer?.files[0], event);
+        }, true);
+        ['reset', 'newLogo', 'demo'].forEach(id => {
+          doc.getElementById(id)?.addEventListener('click', clearSelection);
+        });
+        const originalReset = child.reset;
+        if (typeof originalReset === 'function') {
+          child.reset = () => {
+            originalReset();
+            if (frame.isConnected && draft === currentDraft) clearSelection();
+          };
+        }
+        const observer = new window.MutationObserver(() => {
+          if (!frame.isConnected || draft !== currentDraft) {
+            observer.disconnect();
+            return;
+          }
+          const savedLogo = currentDraft.lineId && currentDraft.logo
+            && Object.prototype.toString.call(currentDraft.logo) !== '[object File]'
+            && (currentDraft.logo.ref || currentDraft.logo.logo);
+          currentDraft.animationComplete = Boolean(savedLogo || (currentDraft.logo
+            && phase.textContent === 'Logo ready' && status.classList.contains('success')));
+          syncPreview?.();
+          refreshFooter();
+        });
+        observer.observe(phase, {childList: true, characterData: true, subtree: true});
+        observer.observe(status, {attributes: true, attributeFilter: ['class']});
+        if (syncPreview) observer.observe(stage, {attributes: true, attributeFilter: ['hidden']});
+        if (!desktop && typeof window.ResizeObserver === 'function') {
+          const resize = new window.ResizeObserver(() => {
+            if (!frame.isConnected) {
+              resize.disconnect();
+              return;
+            }
+            frame.style.height = `${Math.ceil(card.getBoundingClientRect().height + 36)}px`;
+          });
+          resize.observe(card);
+        }
+        if (currentDraft.logo && Object.prototype.toString.call(currentDraft.logo) === '[object File]' && typeof child.file === 'function') {
+          child.file(currentDraft.logo);
+        } else if (currentDraft.logo && currentDraft.logoUrl && typeof child.load === 'function') {
+          child.load(currentDraft.logoUrl, currentDraft.logo.name || 'Uploaded logo');
+        }
+      });
     }
 
     function selectionSummary(bundle, selections) {
@@ -915,14 +1275,6 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
             </li>`).join('')}
           </ul>
         </section>`).join('');
-    }
-
-    function ensureLogoPreview() {
-      if (!draft || draft.logoUrl || !draft.logo) return;
-      const file = draft.logo;
-      const previewable = /^image\//.test(file.type) || /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
-      if (!previewable || typeof URL.createObjectURL !== 'function') return;
-      try { draft.logoUrl = URL.createObjectURL(file); } catch (error) { draft.logoUrl = ''; }
     }
 
     function colourImage(code, colour) {
@@ -942,51 +1294,10 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       return [...groups.values()];
     }
 
-    function sizeSummary(row) {
-      return sortSizes([...row.qty.keys()]).map(size => size + ' ×' + row.qty.get(size)).join(', ');
-    }
-
-    function renderReview() {
-      ensureLogoPreview();
-      const logoName = draft.logo?.name || 'No logo yet';
-      return `
-        <section class="bbp-review">
-          <h3 tabindex="-1">Review your bundle</h3>
-          <p>Check your items, sizes, colours and logo before adding to basket.</p>
-          ${draft.groups.map(group => {
-            const profile = groupProfile(group);
-            return `
-            <article class="bbp-review-row">
-              <span class="bbp-review-icon" aria-hidden="true">${iconSvg(profile.icon)}</span>
-              <div>
-                <p class="bbp-review-title"><strong>${escape(profile.tab)}</strong> <span>(${group.target})</span></p>
-                ${group.items.map(item => {
-                  const name = (catalogue[item.code] || {}).name || item.code;
-                  const rows = reviewByColour(item.code);
-                  if (!rows.length) return `<p class="bbp-review-line"><strong>${escape(name)}</strong> <span>None selected</span></p>`;
-                  return rows.map(row => `<p class="bbp-review-line"><strong>${escape(name)} – ${escape(row.colour)}</strong> <span>${escape(sizeSummary(row))}</span></p>`).join('');
-                }).join('')}
-              </div>
-              <button class="text-action" type="button" data-action="edit-garment" data-code="${escape(group.items[0].code)}">Edit</button>
-            </article>`;
-          }).join('')}
-          <article class="bbp-review-row">
-            <div>
-              <p class="bbp-review-title"><strong>Uploaded logo</strong></p>
-              <p class="bbp-review-line">
-                ${draft.logoUrl ? `<img class="logo-preview" src="${escape(draft.logoUrl)}" alt="Preview of ${escape(logoName)}">` : ''}
-                <span>${escape(logoName)}</span>
-              </p>
-              ${draft.notes.trim() ? `<p class="review-note">${escape(draft.notes.trim())}</p>` : ''}
-            </div>
-            <button class="text-action" type="button" data-action="step" data-step="2">Edit</button>
-          </article>
-        </section>`;
-    }
-
     function missingCopy(group) {
-      const left = Math.max(0, group.target - groupAllocated(group));
+      const left = group.target - groupAllocated(group);
       const profile = groupProfile(group);
+      if (left < 0) return `Remove ${-left} ${left === -1 ? profile.one : profile.many} to continue`;
       return `Choose ${left} more ${left === 1 ? profile.one : profile.many}`;
     }
 
@@ -1002,7 +1313,6 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
     function refreshFooter() {
       const bundle = draft.bundle;
       const last = draft.step === stepNames.length - 1;
-      const pieces = bundlePieceCount(bundle);
       let ready = true;
       let label = 'Build your bundle';
       if (draft.step === 1) {
@@ -1010,7 +1320,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         const groupDone = groupAllocated(group) === group.target;
         const allDone = quantitiesComplete();
         if (draft.itemView === 'summary' || allDone) {
-          label = 'Continue to logo';
+          label = editingReview() && draft.itemView !== 'summary' ? 'Continue to items' : 'Continue to logo';
           ready = allDone;
         } else if (!groupDone) {
           label = missingCopy(group);
@@ -1020,9 +1330,6 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           label = next ? `Next: ${next}` : 'Continue to logo';
           ready = true;
         }
-      } else if (draft.step === 2) {
-        ready = logoComplete();
-        label = ready ? 'Review your bundle' : 'Upload your logo';
       } else if (last) {
         label = saving ? 'Saving…' : (draft.lineId ? 'Save bundle' : 'Add bundle to basket');
         ready = quantitiesComplete() && logoComplete();
@@ -1032,10 +1339,22 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       continueButton.className = 'bbp-cta' + (canGo ? ' is-ready' : '');
       continueButton.disabled = !canGo;
       continueButton.innerHTML = `${escape(label)}${canGo ? ' <span aria-hidden="true">→</span>' : ''}`;
+      const frame = stepContent.querySelector('.bbp-dtf-frame');
+      if (frame) frame.inert = saving;
       const back = get('back');
-      if (back) back.hidden = draft.step === 0;
-      get('bundle-title').textContent = money(bundle.exVat);
-      get('bundle-caption').textContent = `excl. VAT · ${pieces} item${pieces === 1 ? '' : 's'}`;
+      if (back) back.hidden = draft.step <= 1 && (!editingReview() || draft.itemView === 'summary');
+      let includeVat = false;
+      try {
+        includeVat = window.brandedukv15 && window.brandedukv15.vat
+          ? window.brandedukv15.vat.isOn()
+          : localStorage.getItem('brandeduk-vat-mode') === 'on';
+      } catch (error) {
+        includeVat = false;
+      }
+      get('bundle-title').textContent = money(includeVat ? bundle.incVat : bundle.exVat);
+      const itemCount = allocatedTotal();
+      const showItemCount = window.innerWidth >= 1024 && draft.step === 1 && draft.itemView === 'summary';
+      get('bundle-caption').textContent = `${includeVat ? 'incl.' : 'excl.'} VAT${showItemCount ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : ''}`;
       get('step-status').textContent = draft.fileError || (saving ? 'Checking your bundle…' : draft.saveError || '');
     }
 
@@ -1062,45 +1381,97 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       });
     }
 
-    function storeLogo(file) {
+    function artworkStoredLocally(id, dataUrl) {
       return new Promise(resolve => {
-        if (!file) {
-          resolve(null);
+        if (!window.indexedDB) {
+          resolve(false);
           return;
         }
-        if (!(file instanceof File)) {
+        const request = window.indexedDB.open('brandeduk-artwork');
+        request.onupgradeneeded = () => request.transaction.abort();
+        request.onerror = request.onblocked = () => resolve(false);
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('logos')) {
+            db.close();
+            resolve(false);
+            return;
+          }
+          try {
+            const read = db.transaction('logos', 'readonly').objectStore('logos').get(id);
+            read.onsuccess = () => {
+              const matches = Boolean(read.result && read.result.dataUrl === dataUrl);
+              db.close();
+              resolve(matches);
+            };
+            read.onerror = () => {
+              db.close();
+              resolve(false);
+            };
+          } catch (error) {
+            db.close();
+            resolve(false);
+          }
+        };
+      });
+    }
+
+    function storeLogo(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) {
+          reject(new Error('No logo selected'));
+          return;
+        }
+        if (Object.prototype.toString.call(file) !== '[object File]') {
+          if (!file.ref && !file.logo) {
+            reject(new Error('The saved logo is unavailable'));
+            return;
+          }
           resolve({
             filename: file.name || file.filename || 'Uploaded logo',
             logoId: file.logoId || '',
             ref: file.ref || file.logo || '',
-            logo: file.logo || file.ref || ''
+            logo: file.logo || file.ref || '',
+            localOnly: Boolean(file.localOnly)
           });
           return;
         }
-        const image = /^image\//.test(file.type) || /\.(png|jpe?g|gif|webp)$/i.test(file.name);
-        if (!image) {
-          resolve({ filename: file.name, logoId: '', ref: '' });
+        const storage = window.BrandedQuoteStorage;
+        if (!storage || typeof storage.persistLogo !== 'function') {
+          reject(new Error('Logo storage is unavailable'));
+          return;
+        }
+        const ext = file.name.split('.').pop().toLowerCase();
+        const mime = {png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', webp: 'image/webp', gif: 'image/gif'}[ext];
+        if (!mime) {
+          reject(new Error('Unsupported logo format'));
           return;
         }
         const reader = new FileReader();
-        reader.onerror = () => resolve({ filename: file.name, logoId: '', ref: '' });
+        reader.onerror = () => reject(new Error('Could not read the logo'));
         reader.onload = () => {
           const dataUrl = String(reader.result || '');
-          const storage = window.BrandedQuoteStorage;
-          if (!storage || typeof storage.persistLogo !== 'function' || dataUrl.indexOf('data:image') !== 0) {
-            resolve({ filename: file.name, logoId: '', ref: '' });
-            return;
-          }
-          storage.persistLogo(dataUrl, file.name).then(result => {
-            const logoId = result && result.logoId ? result.logoId : '';
+          storage.persistLogo(dataUrl, file.name).then(async result => {
+            let localOnly = false;
+            if (result && !result.ok && result.pending && result.logoId && localPreview()
+              && typeof storage.flushArtwork === 'function' && typeof storage.refFor === 'function') {
+              await storage.flushArtwork();
+              localOnly = await artworkStoredLocally(result.logoId, dataUrl);
+            }
+            if (!result || (!result.ok && !localOnly) || (!result.logoId && !result.url)) {
+              reject(new Error((result && result.customerMessage) || 'The logo could not be uploaded'));
+              return;
+            }
+            const logoId = result.logoId || '';
             resolve({
               filename: file.name,
               logoId: logoId,
-              ref: logoId && storage.refFor ? storage.refFor(logoId) : ''
+              ref: logoId && storage.refFor ? storage.refFor(logoId) : result.url,
+              localOnly
             });
-          }).catch(() => resolve({ filename: file.name, logoId: '', ref: '' }));
+          }).catch(reject);
         };
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(new window.Blob([file], {type: mime}));
       });
     }
 
@@ -1119,7 +1490,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
 
     function writeQuoteBasket(next) {
       if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.saveBasket === 'function') {
-        window.BrandedQuoteStorage.saveBasket(next);
+        const result = window.BrandedQuoteStorage.saveBasket(next);
+        if (!result || !result.ok) throw new Error('Could not save the basket');
       } else {
         localStorage.setItem('quoteBasket', JSON.stringify(next));
       }
@@ -1171,7 +1543,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           positionLabel: 'Bundle logo',
           method: 'dtf',
           included: true,
-          unitPrice: 0
+          unitPrice: 0,
+          ...(savedLogo.localOnly ? {localOnly: true} : {})
         } : null;
         const lines = bundleLines(bundle);
         const quote = readQuoteBasket();
@@ -1183,6 +1556,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           bundleId: bundle.id,
           bundleSlug: bundle.deal.slug,
           bundleNumber: bundle.deal.bundleNumber,
+          ...(draft.bundleAccent ? {bundleAccent: draft.bundleAccent} : {}),
           currency: 'GBP',
           vatExcluded: true,
           price: bundle.exVat / 100,
@@ -1201,6 +1575,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           }
         };
         const existing = draft.lineId ? quote.findIndex(item => item && item.id === draft.lineId) : -1;
+        if (draft.lineId && existing < 0) throw new Error('The saved bundle no longer exists in the basket');
         if (existing >= 0) quote[existing] = entry;
         else quote.push(entry);
         writeQuoteBasket(quote);
@@ -1224,6 +1599,12 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           openGroup(next.key);
           return;
         }
+      }
+      if (editingReview() && draft.step === 1 && draft.itemView !== 'summary' && quantitiesComplete()) {
+        draft.itemView = 'summary';
+        renderStep();
+        focusStep();
+        return;
       }
       if (draft.step < stepNames.length - 1) {
         goToStep(draft.step + 1);
@@ -1274,13 +1655,57 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       switch (action) {
         case 'retry-catalogue': void refreshCatalogue(); break;
         case 'close-bundle': closeBundle(); break;
+        case 'reset-bundle': resetBundle(); break;
+        case 'reset-item': resetItem(); break;
         case 'open-basket': openBasket(); break;
         case 'close-basket': basketDrawer.close(); break;
         case 'continue': nextStep(); break;
-        case 'back': if (draft.step > 0) goToStep(draft.step - 1); break;
+        case 'select-saved-logo': {
+          if (!editingReview() || draft.step !== 2 || !draft.savedLogos) break;
+          const logo = draft.savedLogos[Number(button.dataset.index)];
+          if (!logo) break;
+          draft.logo = logo;
+          draft.logoUrl = savedLogoPreview(logo);
+          draft.animationComplete = true;
+          draft.fileError = '';
+          draft.saveError = '';
+          renderStep();
+          break;
+        }
+        case 'change-logo':
+          if (editingReview() && draft.step === 2 && draft.savedLogos && draft.savedLogos.length) {
+            draft.previousLogo = draft.logo;
+            draft.logo = null;
+            draft.logoUrl = '';
+            draft.logoUploadMode = true;
+            draft.animationComplete = false;
+            draft.fileError = '';
+            renderStep();
+          }
+          break;
+        case 'cancel-logo-change':
+          if (editingReview() && draft.step === 2 && draft.logoUploadMode) {
+            if (Object.prototype.toString.call(draft.logo) === '[object File]') clearLogoPreview();
+            draft.logo = draft.previousLogo;
+            draft.logoUrl = savedLogoPreview(draft.logo);
+            draft.logoUploadMode = false;
+            draft.animationComplete = Boolean(draft.logo);
+            draft.fileError = '';
+            draft.saveError = '';
+            renderStep();
+          }
+          break;
+        case 'back':
+          if (editingReview() && draft.step === 1 && quantitiesComplete()) {
+            draft.itemView = 'summary';
+            renderStep();
+            focusStep();
+          }
+          else if (draft.step > 1) goToStep(draft.step - 1);
+          break;
         case 'step': {
           const step = Number(button.dataset.step);
-          if (step >= 0 && step < draft.step) goToStep(step);
+          if (step >= 1 && step < draft.step) goToStep(step);
           break;
         }
         case 'pick-item':
@@ -1294,35 +1719,12 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           if (button.dataset.group) openGroup(button.dataset.group, button.dataset.code);
           else chooseGarment(button.dataset.code);
           break;
-        case 'edit-garment':
-          draft.step = 1;
-          chooseGarment(button.dataset.code);
-          break;
         case 'colour': chooseColour(button.dataset.colour, button.dataset.code); break;
+        case 'edit-selection': chooseColour(button.dataset.colour, button.dataset.code); break;
         case 'family': {
           draft.family = button.dataset.family;
-          draft.colourPage = null;
           renderStep();
           stepContent.querySelector('.p2-filter-chip[aria-pressed="true"]')?.focus({preventScroll: true});
-          break;
-        }
-        case 'previous-colours':
-        case 'next-colours': {
-          const page = Number(button.dataset.page);
-          const code = button.dataset.code || draft.activeCode;
-          draft.colourPages = draft.colourPages || {};
-          draft.colourPages[code] = page;
-          draft.colourPage = page;
-          draft.activeCode = code;
-          renderStep();
-          focusPager(action, action === 'next-colours' ? 'previous-colours' : 'next-colours');
-          break;
-        }
-        case 'previous-selections':
-        case 'next-selections': {
-          draft.selectionPage = Number(button.dataset.page);
-          refreshQuantities();
-          focusPager(action, action === 'next-selections' ? 'previous-selections' : 'next-selections');
           break;
         }
         case 'position': {
@@ -1346,26 +1748,11 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           changeQuantity(size, quantityFor(code, size) + (action === 'increase' ? 1 : -1), null, code);
           break;
         }
-        case 'remove-variant': {
-          const code = button.dataset.code || draft.activeCode;
-          draft.selections[code].splice(Number(button.dataset.index), 1);
-          draft.activeCode = code;
-          draft.itemView = 'edit';
-          refreshQuantities();
-          break;
-        }
         case 'next-garment': {
           const next = draft.bundle.items.find(item => allocated(item.code) < item.quantity);
           if (next) chooseGarment(next.code);
           break;
         }
-        case 'remove-logo':
-          clearLogoPreview();
-          draft.logo = null;
-          draft.fileError = '';
-          renderStep();
-          get('logo-file').focus();
-          break;
         case 'remove-basket': {
           const index = basket.findIndex(line => line.id === Number(button.dataset.id));
           if (index >= 0) basket.splice(index, 1);
@@ -1380,11 +1767,6 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       const input = event.target;
       if (input.matches('[data-quantity]')) {
         changeQuantity(input.dataset.quantity, input.value === '' ? 0 : input.valueAsNumber, input);
-      } else if (input.id === 'notes') {
-        draft.notes = input.value.slice(0, 500);
-        if (input.value !== draft.notes) input.value = draft.notes;
-        const count = get('notes-count');
-        if (count) count.textContent = draft.notes.length + ' / 500';
       }
     });
     stepContent.addEventListener('change', event => {
@@ -1395,32 +1777,21 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         draft.method = input.value;
         refreshFooter();
       }
-      if (input.id === 'logo-file' && input.files.length > 0) {
-        const file = input.files[0];
-        if (!artworkAccepted(file)) {
-          draft.logo = null;
-          draft.fileError = 'Choose a PNG, JPG, PDF, SVG, EPS or AI file.';
-        } else if (file.size > 10 * 1024 * 1024) {
-          draft.logo = null;
-          draft.fileError = 'That file is larger than 10MB.';
-        } else {
-          attachLogo(file);
-        }
-        renderStep();
-      }
     });
 
     document.addEventListener('keydown', event => {
       const card = event.target.closest('#bundle-grid .card');
       if (!card || popupOpen || !window.BundlesFlip) return;
       if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (card.classList.contains('is-pc-overlay') || card.classList.contains('is-pc-sheet')) return;
       event.preventDefault();
       if (card.classList.contains('active')) window.BundlesFlip.close();
       else window.BundlesFlip.open(card);
     });
 
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && popupOpen) closeBundle();
+      if (event.key === 'Escape' && popupOpen && window.innerWidth < 1024 &&
+          !bundleDrawer.classList.contains('is-card-flow')) closeBundle();
     });
     if (basketDrawer) {
       basketDrawer.addEventListener('close', () => {
@@ -1437,17 +1808,18 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
         item && item.lineType === 'bundle' &&
         ((editId && item.id === editId) || (!editId && (item.bundleSlug === bundleKey || item.bundleId === bundleKey)))
       );
-      if (!line) return;
+      if (!line) throw new Error('The saved bundle could not be found in the basket.');
       const entry = bundles.find(item => item.id === line.bundleSlug || item.id === line.bundleId || item.deal.slug === line.bundleSlug);
-      if (!entry) return;
-      try {
-        await openBundle(entry.id);
-      } catch (error) {
-        return;
+      if (!entry) throw new Error('The saved bundle is no longer available.');
+      await openBundle(entry.id);
+      if (!popupOpen || !draft || draft.bundle.id !== entry.id) {
+        throw new Error(get('catalogue-error').textContent || 'The bundle editor could not be opened.');
       }
-      if (!popupOpen || !draft || draft.bundle.id !== entry.id) return;
       const saved = (line.selection && line.selection.allocations) || {};
       draft.lineId = line.id;
+      draft.reviewEdit = window.matchMedia
+        ? window.matchMedia('(min-width: 1024px)').matches
+        : window.innerWidth >= 1024;
       draft.notes = (line.selection && line.selection.notes) || '';
       if (line.selection && draft.bundle.methods.includes(line.selection.method)) draft.method = line.selection.method;
       draft.selections = Object.fromEntries(draft.bundle.items.map(item => [
@@ -1470,9 +1842,15 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
           filename: logo.filename || logo.name || 'Uploaded logo',
           logoId: logo.logoId || '',
           ref: logo.ref || raw,
-          logo: raw
+          logo: raw,
+          localOnly: Boolean(logo.localOnly)
         };
         draft.logoUrl = logoUrl;
+        draft.animationComplete = Boolean(draft.reviewEdit && (draft.logo.ref || draft.logo.logo));
+      }
+      if (draft.reviewEdit) {
+        draft.savedLogos = savedLogoChoices(draft.logo);
+        if (draft.logo && draft.savedLogos.length) draft.logo = draft.savedLogos[0];
       }
       if (line.bundlePrice != null && line.bundlePrice !== '') {
         const pence = Math.round(Number(line.bundlePrice) * 100);
@@ -1484,30 +1862,56 @@ import '../mobile/js/bundles-flip.js?v=20261202-mobile-sheet';
       }
       const ready = quantitiesComplete();
       draft.itemView = ready ? 'summary' : 'edit';
-      draft.step = ready && draft.logo ? 3 : (ready ? 2 : 1);
+      draft.step = draft.reviewEdit ? 1 : (ready ? 2 : 1);
+      const url = new URL(location.href);
+      url.searchParams.delete('edit');
+      url.searchParams.delete('bundle');
+      window.history.replaceState(window.history.state, '', url);
       renderStep();
+      document.documentElement.classList.remove('is-restoring-bundle');
     }
 
     async function refreshCatalogue() {
       const count = get('bundle-count');
       const grid = get('bundle-grid');
+      const restoring = document.documentElement.classList.contains('is-restoring-bundle');
+      if (restoring) {
+        get('bundle-edit-error').hidden = true;
+        get('bundle-edit-loading').hidden = false;
+      }
       count.textContent = 'Loading bundles…';
       grid.replaceChildren();
+      catalogueStatus = 'loading';
       try {
-        bundles = (await loadBundles())
-          .sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
-          .map(desktopOffer);
         if (!bundleFilters) {
           bundleFilters = mountBundleFilters({
             getDeals: () => bundles.map(bundle => bundle.deal),
-            onChange: renderShop
+            getStatus: () => catalogueStatus,
+            onChange: () => { if (catalogueStatus === 'ready') renderShop(); }
           });
         } else {
           bundleFilters.refresh();
         }
+        bundles = (await loadBundles())
+          .sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
+          .map(desktopOffer);
+        catalogueStatus = 'ready';
+        bundleFilters.refresh();
         renderShop();
+        document.addEventListener('brandeduk:vat-change', () => {
+          if (bundles.length) renderShop();
+          if (popupOpen) refreshFooter();
+        });
         await resumeBasketEdit();
-      } catch {
+      } catch (error) {
+        catalogueStatus = 'error';
+        if (bundleFilters) bundleFilters.refresh();
+        else document.querySelector('.pc-filter-panel__subtitle').textContent = 'Filters unavailable. Please try again.';
+        console.error('Unable to load bundles:', error);
+        if (restoring) {
+          get('bundle-edit-loading').hidden = true;
+          get('bundle-edit-error').hidden = false;
+        }
         count.textContent = '';
         grid.innerHTML = '<p role="alert">We couldn’t load the bundles. <button class="btn secondary" type="button" data-action="retry-catalogue">Try again</button></p>';
       }

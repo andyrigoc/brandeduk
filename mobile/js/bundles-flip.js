@@ -1,4 +1,4 @@
-/* Delivery-card flip: scroll once under the sticky header, THEN four-phase rotateX.
+/* Delivery-card flip: scroll once under the sticky header, THEN three rotateX hinges.
    No concurrent scroll during the roll (that caused the open/close tremble). */
 (function () {
   'use strict';
@@ -12,6 +12,12 @@
   /* Same length as the old roll: open 325+250+500, close 250+325+500. */
   var mobileOpenMs = Math.round(step1 * 0.65 + step2 * 0.5 + step3);
   var mobileCloseMs = Math.round(step3 / 2 + step2 * 0.65 + step1);
+  /* The PC card reaches the shared popup frame before its three hinges unfold. */
+  var pcTravelMs = 450;
+  var pcArrivalMs = 550;
+  var pcExpandMs = 500;
+  document.documentElement.style.setProperty('--pc-open-ms', mobileOpenMs + 'ms');
+  document.documentElement.style.setProperty('--pc-close-ms', mobileCloseMs + 'ms');
   var reqStep1 = 600;
   var reqStep2 = 800;
   var reqClosingStep1 = 500;
@@ -51,18 +57,6 @@
       return window.matchMedia('(min-width: 700px)').matches;
     } catch (e) {
       return true;
-    }
-  }
-
-  /* Phone catalogue at any width, including ?force=mobile on a wide window.
-     The PC bundles page keeps the coloured-panel flip. */
-  function useMobileSheet() {
-    if (isDesktopBundlePage()) return false;
-    if (document.getElementById('catalogue-grid') && !document.querySelector('.bundle-page')) return true;
-    try {
-      return window.matchMedia('(max-width: 699px)').matches;
-    } catch (e) {
-      return false;
     }
   }
 
@@ -136,6 +130,87 @@
     return { left: left, top: top, width: width, height: cardH };
   }
 
+  /* Use the PC popup's frame throughout the animation, not just once it has opened. */
+  function desktopSheetFrame(origin, height, expanded) {
+    var frameStyle = window.getComputedStyle(document.documentElement);
+    var inset = parseFloat(frameStyle.getPropertyValue('--bundle-pc-inset'));
+    var maxHeight = parseFloat(frameStyle.getPropertyValue('--bundle-pc-max-height'));
+    if (inset > 0 && maxHeight > 0) {
+      var frameHeight = Math.max(1, Math.min(expanded ? maxHeight : (height || maxHeight), window.innerHeight - inset * 2));
+      return {
+        left: inset,
+        top: Math.max(inset, (window.innerHeight - frameHeight) / 2),
+        width: Math.max(1, window.innerWidth - inset * 2),
+        height: frameHeight
+      };
+    }
+    var headerH = desktopHeaderHeight();
+    document.documentElement.style.setProperty('--pc-header-h', headerH + 'px');
+    var margin = 16;
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var grid = document.getElementById('bundle-grid');
+    var gridRect = grid ? grid.getBoundingClientRect() : null;
+    var maxW = Math.max(280, vw - margin * 2);
+    var width = gridRect && gridRect.width > 0 ? Math.min(gridRect.width, maxW) : Math.min(1080, maxW);
+    var left = gridRect && gridRect.width > 0 ? gridRect.left : (vw - width) / 2;
+    if (left < margin) left = margin;
+    if (left + width > vw - margin) left = Math.max(margin, vw - margin - width);
+    left = Math.round(left);
+    width = Math.round(width);
+    var topMin = headerH + 12;
+    var openH = height || (origin && origin.height) || 168;
+    var available = Math.max(220, vh - topMin - margin);
+    if (openH > available) openH = available;
+    var top = Math.max(topMin, Math.round((vh - openH) / 2));
+    if (top + openH > vh - margin) top = Math.max(margin, vh - margin - openH);
+    return { left: left, top: top, width: width, height: Math.round(openH) };
+  }
+
+  function desktopFlipFrame(origin, expanded) {
+    var frame = desktopSheetFrame(origin, 680, true);
+    if (!expanded) frame.height = Math.max(1, (frame.height - 155) / 2);
+    return frame;
+  }
+
+  function desktopOpeningFrame(origin, phase) {
+    var frame = desktopFlipFrame(origin, false);
+    if (phase === 'travel') {
+      frame.width = origin.width;
+      frame.height = origin.height;
+    }
+    frame.left = (window.innerWidth - frame.width) / 2;
+    frame.top = (window.innerHeight - frame.height) / 2;
+    return frame;
+  }
+
+  function expandDesktopCard(card) {
+    if (activeCard !== card || card._pcPhase !== 'travel') return;
+    card._pcPhase = 'expand';
+    card.classList.remove('is-pc-arriving');
+    card.classList.add('is-pc-expanding');
+    void card.offsetHeight;
+    placeDesktopCard(card, desktopOpeningFrame(card._pcOrigin, 'expand'), false);
+    card._pcTimer = window.setTimeout(function () {
+      card._pcTimer = 0;
+      openDesktopFlip(card);
+    }, pcExpandMs + 30);
+  }
+
+  function openDesktopFlip(card) {
+    if (activeCard !== card || (card._pcPhase !== 'travel' && card._pcPhase !== 'expand')) return;
+    var frame = desktopFlipFrame(card._pcOrigin, true);
+    var startTop = prefersReducedMotion() ? frame.top : card.getBoundingClientRect().top;
+    card.classList.remove('is-pc-arriving', 'is-pc-expanding');
+    card.classList.add('is-pc-unrolling');
+    card.style.setProperty('--bf-panel-h', Math.max(1, (frame.height - 155) / 2) + 'px');
+    placeDesktopCard(card, { left: frame.left, top: startTop, width: frame.width, height: frame.height }, false);
+    void card.offsetHeight;
+    card.style.top = frame.top + 'px';
+    card._pcPhase = 'flip';
+    startFlipSequence(card);
+  }
+
   function placeDesktopCard(card, box, animate) {
     if (animate) card.classList.add('is-pc-slide');
     else card.classList.remove('is-pc-slide');
@@ -155,18 +230,23 @@
       window.clearTimeout(card._pcTimer);
       card._pcTimer = 0;
     }
-    card.classList.remove('is-pc-slide');
+    card.classList.remove('is-pc-slide', 'is-pc-grow', 'is-pc-shrink', 'is-pc-arriving', 'is-pc-expanding', 'is-pc-unrolling');
+    card.style.transition = '';
     card.style.left = '';
     card.style.top = '';
     card.style.width = '';
     card.style.height = '';
     card.style.removeProperty('--bf-card-h');
+    card.style.removeProperty('--bf-panel-h');
     card.style.transform = '';
     card._pcOrigin = null;
+    card._pcOpenHeight = 0;
     card._pcPhase = '';
   }
 
   function pinDesktopOverlay(card) {
+    document.body.classList.add('pc-bundle-open');
+    void card.offsetWidth;
     var rect = card.getBoundingClientRect();
     card._pcOrigin = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
     card._pcPhase = 'travel';
@@ -180,29 +260,38 @@
     }
     card.classList.add('is-pc-overlay');
     placeDesktopCard(card, card._pcOrigin, false);
-    document.body.classList.add('pc-bundle-open');
     var backdrop = document.getElementById('pc-bundle-backdrop');
     if (!backdrop) {
-      backdrop = document.createElement('button');
+      backdrop = document.createElement('div');
       backdrop.id = 'pc-bundle-backdrop';
-      backdrop.type = 'button';
-      backdrop.setAttribute('aria-label', 'Close bundle card');
-      backdrop.addEventListener('click', function () {
-        if (activeCard) closeCard(activeCard);
-      });
+      backdrop.setAttribute('aria-hidden', 'true');
       document.body.appendChild(backdrop);
     }
     backdrop.hidden = false;
+    if (prefersReducedMotion()) {
+      placeDesktopCard(card, desktopFlipFrame(card._pcOrigin, false), false);
+      openDesktopFlip(card);
+      return;
+    }
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(function () {
         if (card._pcPhase !== 'travel') return;
-        placeDesktopCard(card, desktopCenter(card._pcOrigin), true);
+        card.classList.add('is-pc-arriving');
+        void card.offsetHeight;
+        placeDesktopCard(card, desktopOpeningFrame(card._pcOrigin, 'travel'), false);
+        if (card._pcTimer) window.clearTimeout(card._pcTimer);
+        card._pcTimer = window.setTimeout(function () {
+          card._pcTimer = 0;
+          if (activeCard !== card || card._pcPhase !== 'travel') return;
+          expandDesktopCard(card);
+        }, pcArrivalMs + 30);
       });
     });
   }
 
   function slideDesktopHome(card, done) {
     card._pcPhase = 'return';
+    card.classList.remove('is-pc-grow', 'is-pc-shrink', 'is-pc-unrolling');
     var target = card._pcOrigin;
     if (card._pcSlot) {
       var slotRect = card._pcSlot.getBoundingClientRect();
@@ -213,18 +302,48 @@
       if (done) done();
       return;
     }
+    if (!card.classList.contains('is-pc-slide')) {
+      card.style.transition = '';
+      card.classList.add('is-pc-slide');
+      void card.offsetHeight;
+    }
     placeDesktopCard(card, target, true);
     card._pcTimer = window.setTimeout(function () {
       card._pcTimer = 0;
       clearDesktopMotion(card);
       releaseDesktopOverlay(card);
       if (done) done();
-    }, 460);
+    }, pcTravelMs + 40);
+  }
+
+  /* Fold the same hinges in reverse before returning the PC card to its slot. */
+  function closeDesktopFlip(card) {
+    if (!card || card._pcPhase === 'closing' || card._pcPhase === 'return') return;
+    if (card._pcTimer) {
+      window.clearTimeout(card._pcTimer);
+      card._pcTimer = 0;
+    }
+    if (card._pcPhase !== 'travel' && card._pcPhase !== 'expand') {
+      closeFlip(card);
+      return;
+    }
+    var box = card.getBoundingClientRect();
+    card.classList.remove('is-pc-arriving', 'is-pc-expanding');
+    placeDesktopCard(card, box, false);
+    animating = true;
+    card.setAttribute('aria-expanded', 'false');
+    slideDesktopHome(card, function () {
+      if (activeCard === card) activeCard = null;
+      var g = grid();
+      if (g && !g.querySelector('.card.active, .card.flip-step1, .card.is-pc-overlay')) g.classList.remove('is-opening');
+      animating = false;
+    });
   }
 
   function releaseDesktopOverlay(card) {
     if (!card) return;
-    card.classList.remove('is-pc-overlay');
+    card.classList.remove('is-pc-overlay', 'is-pc-sheet', 'active');
+    card.setAttribute('aria-expanded', 'false');
     if (card._pcSlot && card._pcSlot.parentNode) card._pcSlot.parentNode.removeChild(card._pcSlot);
     card._pcSlot = null;
     if (!document.querySelector('.card.is-pc-overlay')) {
@@ -411,6 +530,7 @@
   }
 
   function resetCardClasses(card) {
+    clearFlipTimer(card);
     card.classList.remove(
       'req-closing2',
       'req-closing1',
@@ -432,26 +552,47 @@
     card.setAttribute('aria-expanded', 'false');
   }
 
+  function clearFlipTimer(card) {
+    if (!card._flipTimer) return;
+    window.clearTimeout(card._flipTimer);
+    card._flipTimer = 0;
+  }
+
   function startFlipSequence(card) {
+    clearFlipTimer(card);
     card.classList.add('flip-step1', 'active');
     card.setAttribute('aria-expanded', 'true');
 
-    window.setTimeout(function () {
+    function finish() {
+      card._flipTimer = 0;
+      if (card.classList.contains('is-pc-overlay')) {
+        card._pcPhase = 'open';
+        card.classList.remove('is-pc-unrolling');
+      }
+      animating = false;
+    }
+
+    if (prefersReducedMotion()) {
+      card.classList.add('flip-step2', 'flip-step3');
+      finish();
+      return;
+    }
+
+    card._flipTimer = window.setTimeout(function () {
       card.classList.add('flip-step2');
 
-      window.setTimeout(function () {
+      card._flipTimer = window.setTimeout(function () {
         card.classList.add('flip-step3');
 
-        window.setTimeout(function () {
-          animating = false;
-        }, step3);
+        card._flipTimer = window.setTimeout(finish, step3);
       }, step2 * 0.5);
     }, step1 * 0.65);
   }
 
-  /* Scroll ONCE under the header, THEN the four-phase roll (no scroll during flip). */
+  /* Scroll once under the header before unfolding the three nested hinges. */
   function openCard(card) {
     if (!isFlipContext() || animating || !card || card.classList.contains('active')) return;
+    if (card.classList.contains('is-pc-overlay') || card.classList.contains('is-pc-sheet')) return;
     if (activeCard && activeCard !== card) closeCard(activeCard, true);
     clearPress(card);
     animating = true;
@@ -461,17 +602,6 @@
 
     if (isDesktopBundlePage()) {
       pinDesktopOverlay(card);
-      card._pcTimer = window.setTimeout(function () {
-        card._pcTimer = 0;
-        if (activeCard !== card || card._pcPhase !== 'travel') return;
-        card._pcPhase = 'open';
-        startFlipSequence(card);
-      }, 460);
-      return;
-    }
-
-    if (useMobileSheet()) {
-      openMobileSheet(card);
       return;
     }
 
@@ -483,7 +613,7 @@
     /* Recompute after a forced layout so the pin uses the live card position. */
     void card.offsetTop;
     openScrollTopVal = computeScrollTopVal(card, openScrollEl);
-    /* Instant snap under the header, THEN the four-phase roll (no scroll during flip). */
+    /* No concurrent scroll while the hinges unfold. */
     setScrollTop(openScrollEl, openScrollTopVal);
     void card.offsetTop;
     openScrollTopVal = computeScrollTopVal(card, openScrollEl);
@@ -644,17 +774,20 @@
 
   /* Close roll without mid-animation scroll fights; final snap keeps card under header. */
   function closeFlip(card) {
+    clearFlipTimer(card);
     animating = true;
     clearPress(card);
     if (card.classList.contains('is-pc-overlay')) {
       card._pcPhase = 'closing';
       card.classList.remove('flip-step3', 'active');
       card.setAttribute('aria-expanded', 'false');
-      window.setTimeout(function () {
+      card._pcTimer = window.setTimeout(function () {
         card.classList.remove('flip-step2');
-        window.setTimeout(function () {
+        card._pcTimer = window.setTimeout(function () {
+          placeDesktopCard(card, desktopFlipFrame(card._pcOrigin, false), false);
+          card.style.removeProperty('--bf-panel-h');
           card.classList.remove('flip-step1');
-          window.setTimeout(function () {
+          card._pcTimer = window.setTimeout(function () {
             slideDesktopHome(card, function () {
               if (activeCard === card) activeCard = null;
               var g = grid();
@@ -678,13 +811,14 @@
     card.classList.remove('flip-step3', 'active');
     card.setAttribute('aria-expanded', 'false');
 
-    window.setTimeout(function () {
+    card._flipTimer = window.setTimeout(function () {
       card.classList.remove('flip-step2');
 
-      window.setTimeout(function () {
+      card._flipTimer = window.setTimeout(function () {
         card.classList.remove('flip-step1');
 
-        window.setTimeout(function () {
+        card._flipTimer = window.setTimeout(function () {
+          card._flipTimer = 0;
           function finishClose() {
             card.style.overflowAnchor = '';
             document.documentElement.style.overflowAnchor = '';
@@ -739,8 +873,11 @@
 
   function closeCard(card, instant) {
     if (!card) return;
+    if (prefersReducedMotion()) instant = true;
     var mobileSheetCard = isMobileCatalogueCard(card) && card.classList.contains('is-mobile-open') && !card.classList.contains('is-pc-overlay');
-    if (!instant && animating && !mobileSheetCard) return;
+    var pcCard = card.classList.contains('is-pc-overlay') || card.classList.contains('is-pc-sheet');
+    if (pcCard) card.removeAttribute('aria-busy');
+    if (!instant && animating && !mobileSheetCard && !pcCard) return;
     if (mobileSheetCard && card.classList.contains('is-mobile-closing') && !instant) return;
     if (
       !card.classList.contains('active') &&
@@ -757,18 +894,8 @@
       return;
     }
 
-    if (!instant && card.classList.contains('is-pc-overlay') && card._pcPhase === 'travel') {
-      if (card._pcTimer) {
-        window.clearTimeout(card._pcTimer);
-        card._pcTimer = 0;
-      }
-      animating = true;
-      slideDesktopHome(card, function () {
-        if (activeCard === card) activeCard = null;
-        var gTravel = grid();
-        if (gTravel && !gTravel.querySelector('.card.active, .card.flip-step1')) gTravel.classList.remove('is-opening');
-        animating = false;
-      });
+    if (!instant && pcCard) {
+      closeDesktopFlip(card);
       return;
     }
 
@@ -856,10 +983,12 @@
       event.preventDefault();
       event.stopPropagation();
       if (requestBtn.disabled) return;
-      if (animating && !isMobileCatalogueCard(reqCard)) return;
+      if (animating && !isMobileCatalogueCard(reqCard) && !reqCard.classList.contains('is-pc-overlay') && !reqCard.classList.contains('is-pc-sheet')) return;
       // Build Your Bundle opens the builder. It is not a close tap.
       openBuilderFromCard(reqCard, requestBtn);
-      closeCard(reqCard, true);
+      if (!reqCard.classList.contains('is-pc-overlay') && !reqCard.classList.contains('is-pc-sheet')) {
+        closeCard(reqCard, true);
+      }
       return;
     }
 
@@ -880,12 +1009,15 @@
     }
 
     if (!card || !grid() || !grid().contains(card)) return;
+    if (card.classList.contains('is-pc-overlay') || card.classList.contains('is-pc-sheet')) return;
     event.preventDefault();
     event.stopPropagation();
     if (
       card.classList.contains('active') ||
       card.classList.contains('flip-step1') ||
-      card.classList.contains('req-active1')
+      card.classList.contains('req-active1') ||
+      card.classList.contains('is-pc-overlay') ||
+      card.classList.contains('is-pc-sheet')
     ) {
       closeCard(card);
       return;
@@ -894,7 +1026,13 @@
   }
 
   function onKey(event) {
-    if (event.key === 'Escape' && activeCard) closeCard(activeCard);
+    var closeBtn = event.target.closest && event.target.closest('.card__header__close-btn');
+    if (isDesktopBundlePage() && closeBtn && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      closeCard(closeBtn.closest('.card'));
+      return;
+    }
+    if (event.key === 'Escape' && activeCard && !isDesktopBundlePage()) closeCard(activeCard);
   }
 
   function onPressStart(event) {
@@ -913,7 +1051,13 @@
   window.addEventListener('resize', function () {
     if (!activeCard || !activeCard.classList.contains('is-pc-overlay')) return;
     if (activeCard._pcPhase === 'return' || activeCard._pcPhase === 'closing') return;
-    placeDesktopCard(activeCard, desktopCenter(activeCard._pcOrigin), false);
+    if (activeCard._pcPhase === 'travel' || activeCard._pcPhase === 'expand') {
+      placeDesktopCard(activeCard, desktopOpeningFrame(activeCard._pcOrigin, activeCard._pcPhase), false);
+      return;
+    }
+    var frame = desktopFlipFrame(activeCard._pcOrigin, true);
+    activeCard.style.setProperty('--bf-panel-h', Math.max(1, (frame.height - 155) / 2) + 'px');
+    placeDesktopCard(activeCard, frame, false);
   });
 
   document.addEventListener('click', onClick, true);
@@ -927,6 +1071,7 @@
 
   window.BundlesFlip = {
     refresh: function () {
+      if (activeCard) closeCard(activeCard, true);
       document.querySelectorAll('.card.is-pc-overlay').forEach(releaseDesktopOverlay);
       clearPress();
       activeCard = null;
@@ -937,8 +1082,8 @@
       var g = grid();
       if (g) g.classList.remove('is-opening');
     },
-    close: function () {
-      if (activeCard) closeCard(activeCard, true);
+    close: function (instant) {
+      if (activeCard) closeCard(activeCard, instant !== false);
     },
     open: function (card) {
       openCard(card);

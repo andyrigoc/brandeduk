@@ -4,7 +4,7 @@
 const stagePound = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP', minimumFractionDigits: 0, maximumFractionDigits: 0});
 
 const radialCatalog = [
-  {id: 'industry', title: 'Industry', iconFile: 'industry', prompt: 'What industry are you in?', multi: true, values: ['Construction', 'Cleaning', 'Hospitality', 'Corporate / Office', 'Education / Leavers', 'Sport & Fitness']},
+  {id: 'industry', title: 'Industry', iconFile: 'industry', prompt: 'What industry are you in?', multi: true, values: ['Construction', 'Cleaning', 'Hospitality', 'Corporate / Office', 'Education / Leavers', 'Sport & Fitness', 'Logistics']},
   {id: 'team', title: 'Team Size', iconFile: 'team-size', prompt: 'How many people are you buying for?', values: ['1–2', '3–5', '6–10', '11–20', '21–30', '31–50', '51–100', '100+']},
   {id: 'budget', title: 'Budget', iconFile: 'budget', prompt: 'What is your budget?', values: []},
   {id: 'clothing', title: 'Clothing', iconFile: 'clothing', prompt: 'What type of clothing do you need?', values: ['T-Shirts', 'Polos', 'Hoodies', 'Sweats', 'Jackets', 'Workwear']},
@@ -20,7 +20,8 @@ const INDUSTRY_SECTORS = {
   Hospitality: 'hospitality',
   'Corporate / Office': 'corporate',
   'Education / Leavers': 'education',
-  'Sport & Fitness': 'sport'
+  'Sport & Fitness': 'sport',
+  Logistics: 'logistics'
 };
 const TEAM_RANGES = {
   '1–2': [1, 2], '3–5': [3, 5], '6–10': [6, 10], '11–20': [11, 20],
@@ -116,13 +117,9 @@ function escapeHtml(value) {
   })[character]);
 }
 
-export function mountBundleFilters({getDeals, onChange}) {
+export function mountBundleFilters({getDeals, onChange, getStatus = () => 'ready'}) {
   const applied = Object.fromEntries(radialCatalog.map(item => [item.id, item.multi ? [] : '']));
   let budgetStages = [];
-  let draft = null;
-  let focusId = null;
-  let othersOpen = false;
-
   const list = document.getElementById('bundle-list');
   const grid = document.getElementById('bundle-grid');
   const bar = document.createElement('div');
@@ -144,8 +141,8 @@ export function mountBundleFilters({getDeals, onChange}) {
     select.setAttribute('aria-label', `Filter by ${item.title}`);
     select.addEventListener('change', () => {
       applied[item.id] = item.multi ? (select.value ? [select.value] : []) : select.value;
-      onChange();
       paintPicks();
+      onChange();
     });
     field.append(name, select);
     bar.append(field);
@@ -156,13 +153,105 @@ export function mountBundleFilters({getDeals, onChange}) {
   clear.className = 'pc-bundle-filters__clear';
   clear.textContent = 'Clear';
   clear.hidden = true;
-  clear.addEventListener('click', () => {
+  function resetFilters() {
     radialCatalog.forEach(item => { applied[item.id] = item.multi ? [] : ''; });
+    panel.querySelectorAll('details[open]').forEach(section => { section.open = false; });
     paintPicks();
     onChange();
-  });
+  }
+  clear.addEventListener('click', resetFilters);
   bar.append(clear);
   if (list && grid) list.insertBefore(bar, grid);
+
+  const page = list && list.closest('.bundle-page');
+  const active = (page && page.querySelector(':scope > .pc-active-filters')) || document.createElement('div');
+  active.className = 'pc-active-filters';
+  active.setAttribute('role', 'group');
+  active.setAttribute('aria-label', 'Active filters');
+  const panel = (page && page.querySelector(':scope > .pc-filter-panel')) || document.createElement('aside');
+  panel.className = 'pc-filter-panel';
+  panel.setAttribute('aria-label', 'Bundle filters');
+  panel.replaceChildren();
+  const heading = document.createElement('div');
+  heading.className = 'pc-filter-panel__heading';
+  const title = document.createElement('h2');
+  title.innerHTML = '<span aria-hidden="true">☷</span> Filters';
+  heading.append(title);
+  const subtitle = document.createElement('p');
+  subtitle.className = 'pc-filter-panel__subtitle';
+  subtitle.textContent = 'Refine your bundle selection';
+  panel.append(heading, subtitle);
+  const icons = {
+    Construction: '👷', Cleaning: '🧴', Hospitality: '🛎', 'Corporate / Office': '🏢',
+    'Education / Leavers': '🎓', 'Sport & Fitness': '🏋', Logistics: '🚜'
+  };
+  const optionGroups = new Map();
+  radialCatalog.forEach(item => {
+    const section = document.createElement('details');
+    section.className = 'pc-filter-panel__section';
+    section.dataset.filterId = item.id;
+    const summary = document.createElement('summary');
+    summary.textContent = item.title;
+    summary.addEventListener('click', () => {
+      if (!section.open) {
+        panel.querySelectorAll('details[open]').forEach(other => { other.open = false; });
+      }
+    });
+    const options = document.createElement('div');
+    options.className = `pc-filter-panel__options pc-filter-panel__options--${item.id}`;
+    options.addEventListener('click', event => {
+      const button = event.target.closest('button[data-filter-value]');
+      if (!button) return;
+      const value = button.dataset.filterValue;
+      if (item.multi) {
+        applied[item.id] = applied[item.id].includes(value)
+          ? applied[item.id].filter(choice => choice !== value)
+          : [...applied[item.id], value];
+      } else {
+        applied[item.id] = applied[item.id] === value ? '' : value;
+      }
+      section.open = false;
+      paintPicks();
+      onChange();
+      summary.focus({preventScroll: true});
+    });
+    section.append(summary, options);
+    panel.append(section);
+    optionGroups.set(item.id, options);
+  });
+  const actions = document.createElement('div');
+  actions.className = 'pc-filter-panel__actions';
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.dataset.action = 'reset-filters';
+  reset.textContent = 'Reset all';
+  reset.addEventListener('click', resetFilters);
+  const show = document.createElement('a');
+  show.className = 'pc-filter-panel__show';
+  show.href = '#bundle-list';
+  show.addEventListener('click', event => {
+    if (getStatus() !== 'ready') event.preventDefault();
+  });
+  actions.append(reset, show);
+  panel.append(actions);
+  document.addEventListener('click', event => {
+    if (!panel.contains(event.target)) {
+      panel.querySelectorAll('details[open]').forEach(section => { section.open = false; });
+    }
+  });
+  panel.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const section = event.target.closest('details[open]');
+    if (!section) return;
+    section.open = false;
+    section.querySelector('summary').focus();
+    event.stopPropagation();
+  });
+  if (page) {
+    page.classList.add('has-pc-filter-panel');
+    list.before(active);
+    page.append(panel);
+  }
 
   function deals() {
     return getDeals().filter(deal => deal && deal.price > 0);
@@ -228,7 +317,7 @@ export function mountBundleFilters({getDeals, onChange}) {
   }
 
   function count(filters) {
-    return deals().filter(deal => matches(deal, filters)).length;
+    return getDeals().filter(deal => deal && matches(deal, filters)).length;
   }
 
   function fillSelect(item) {
@@ -260,7 +349,78 @@ export function mountBundleFilters({getDeals, onChange}) {
   function paintPicks() {
     rebuildBudget();
     radialCatalog.forEach(fillSelect);
-    clear.hidden = !radialCatalog.some(item => isSet(item, applied));
+    const hasFilters = radialCatalog.some(item => isSet(item, applied));
+    clear.hidden = !hasFilters;
+    radialCatalog.forEach(item => {
+      const options = optionGroups.get(item.id);
+      if (options.dataset.values !== JSON.stringify(item.values)) {
+        options.replaceChildren();
+        options.dataset.values = JSON.stringify(item.values);
+        item.values.forEach(value => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.filterValue = value;
+          if (icons[value]) {
+            const icon = document.createElement('span');
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = icons[value];
+            button.append(icon);
+          }
+          button.append(document.createTextNode(value));
+          options.append(button);
+        });
+      }
+      options.querySelectorAll('button').forEach(button => {
+        button.setAttribute('aria-pressed', String(choiceList(item, applied).includes(button.dataset.filterValue)));
+      });
+    });
+    active.replaceChildren();
+    const label = document.createElement('strong');
+    label.textContent = 'Active filters';
+    active.append(label);
+    if (!hasFilters) {
+      const empty = document.createElement('span');
+      empty.className = 'pc-active-filters__empty';
+      empty.textContent = 'No active filters';
+      active.append(empty);
+    }
+    radialCatalog.forEach(item => {
+      choiceList(item, applied).forEach(value => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'pc-active-filters__chip';
+        chip.setAttribute('aria-label', `Remove ${value} filter`);
+        chip.textContent = `${item.id === 'industry' ? '' : `${item.title}: `}${value} ×`;
+        chip.addEventListener('click', () => {
+          applied[item.id] = item.multi ? applied[item.id].filter(choice => choice !== value) : '';
+          paintPicks();
+          onChange();
+          optionGroups.get(item.id).previousElementSibling.focus({preventScroll: true});
+        });
+        active.append(chip);
+      });
+    });
+    if (hasFilters) {
+      const clearAll = document.createElement('button');
+      clearAll.type = 'button';
+      clearAll.className = 'pc-active-filters__clear';
+      clearAll.textContent = 'Clear all';
+      clearAll.addEventListener('click', () => {
+        resetFilters();
+        panel.querySelector('summary').focus({preventScroll: true});
+      });
+      active.append(clearAll);
+    }
+    const status = getStatus();
+    show.setAttribute('aria-disabled', String(status !== 'ready'));
+    if (status === 'loading') {
+      show.textContent = 'Loading bundles…';
+    } else if (status === 'error') {
+      show.textContent = 'Bundles unavailable';
+    } else {
+      const total = count(applied);
+      show.textContent = `Show ${total} ${total === 1 ? 'bundle' : 'bundles'} ›`;
+    }
   }
 
   paintPicks();

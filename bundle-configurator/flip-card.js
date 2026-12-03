@@ -1,7 +1,5 @@
 // Shared catalogue card used by the mobile shop and the PC bundles page.
-// Closed face, flip layers, colours, team size and bundle number stay in this file
-// so both pages render the same card. The mobile sheet and closed-card rail are
-// extra markup: PC hides them and keeps this flip.
+import { brandLogo as brandLogoFor } from '../workwear-bundles/brand-logo.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -64,6 +62,14 @@ export function renderFlipCard(deal, index, hooks) {
   const shortTitle = shownTitle.length > 42 ? `${shownTitle.slice(0, 40)}…` : shownTitle;
   const skuCodes = bundleSkuCodes(deal);
   const items = Object.entries(deal.fixed || {});
+  const faceQuantities = new Map();
+  if (hooks.showFaceItems) items.forEach(([code, count]) => {
+    const quantity = Number(count);
+    if (!Number.isFinite(quantity) || quantity <= 0) return;
+    const label = String(labelFor(code) || code);
+    faceQuantities.set(label, (faceQuantities.get(label) || 0) + quantity);
+  });
+  const faceSummary = [...faceQuantities].map(([label, count]) => `${count} ${label}`).join(', ');
   const thumb = (code, width, height) => {
     const url = imageFor(code);
     if (!url) return '';
@@ -78,6 +84,19 @@ export function renderFlipCard(deal, index, hooks) {
     ? `<div class="card__face__thumbs" data-sku-thumbs="1">${closedFigures}</div>`
     : '';
   const componentFor = code => (deal.components || []).find(item => item.code === code) || {};
+  const brandOf = (component, code) => {
+    let brand = component.brand || component.product?.brand || '';
+    const image = component.image || component.product?.image || imageFor(code) || '';
+    if (!brand && /uneekclothing\.com/i.test(image)) brand = 'Uneek';
+    return brand;
+  };
+  const brandMark = (component, code) => {
+    const brand = brandOf(component, code);
+    const logo = brandLogoFor(brand) || (typeof hooks.brandLogo === 'function' ? hooks.brandLogo(brand) : '');
+    return logo
+      ? `<img class="card__bundle-shot__brand" src="${escape(logo)}" alt="${escape(brand)}">`
+      : '';
+  };
   const shotItems = items.length ? items : skuCodes.map(code => [code, '']);
   const openFigs = shotItems.map(([code, count]) => {
     const img = thumb(code, 320, 400);
@@ -88,13 +107,7 @@ export function renderFlipCard(deal, index, hooks) {
     const kind = component.type && component.type !== name ? component.type : '';
     const detail = [kind, count === '' ? '' : `× ${count}`].filter(Boolean).join(' · ');
     const detailHtml = detail ? `<span class="card__bundle-shot__meta">${escape(detail)}</span>` : '';
-    let brand = component.brand || '';
-    if (!brand && /uneekclothing\.com/i.test(component.image || '')) brand = 'Uneek';
-    const logo = typeof hooks.brandLogo === 'function' ? hooks.brandLogo(brand) : '';
-    const logoHtml = logo
-      ? `<img class="card__bundle-shot__brand" src="${escape(logo)}" alt="${escape(brand)}">`
-      : '';
-    return `<figure class="card__bundle-shot">${img}<figcaption>${logoHtml}<span class="card__bundle-shot__code">${escape(styleCode)}</span><strong>${escape(name)}</strong>${detailHtml}</figcaption></figure>`;
+    return `<figure class="card__bundle-shot">${img}<figcaption>${brandMark(component, code)}<span class="card__bundle-shot__code">${escape(styleCode)}</span><strong>${escape(name)}</strong>${detailHtml}</figcaption></figure>`;
   }).filter(Boolean).join('');
   const openThumbs = openFigs ? `<div class="card__stats-panel__thumbs">${openFigs}</div>` : '';
   const includedInline = items.length
@@ -118,7 +131,8 @@ export function renderFlipCard(deal, index, hooks) {
     const component = componentFor(code);
     const name = component.name || labelFor(code);
     const qtyLabel = count === '' || count == null ? name : `${name} \u00D7 ${count}`;
-    return `<li>${img}<span>${escape(qtyLabel)}</span></li>`;
+    const logo = brandMark(component, code);
+    return `<li>${img}<span class="card__item-copy">${logo}<span>${escape(qtyLabel)}</span></span></li>`;
   }).join('');
   const heroImg = (skuCodes.length ? skuCodes : lineItems.map(([code]) => code))
     .map(code => thumb(code, 96, 96))
@@ -130,7 +144,7 @@ export function renderFlipCard(deal, index, hooks) {
       </header>
       <div class="card__mobile-body">
         <div class="card__mobile-hero">
-          <div class="card__mobile-photo">${heroImg}</div>
+          <div class="card__mobile-shots">${openThumbs || `<div class="card__mobile-photo">${heroImg}</div>`}</div>
           <div class="card__mobile-dots" aria-hidden="true"><span></span></div>
           <div class="card__mobile-stats">
             <div>
@@ -183,6 +197,7 @@ export function renderFlipCard(deal, index, hooks) {
     </div>
     <section class="card__part card__part-1">
       <div class="card__part__inner">
+        ${hooks.showBasketLink ? `<a class="card__basket" href="/basket" aria-label="View basket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 11h10.8l2-8H6"></path><circle cx="9" cy="19" r="1.5"></circle><circle cx="18" cy="19" r="1.5"></circle></svg></a>` : ''}
         <div class="card__header__close-btn" role="button" tabindex="0" aria-label="Close bundle details">&times;</div>
         <header class="card__header">
           <span class="card__header__id">${escape(shownTitle)}</span>
@@ -213,6 +228,7 @@ export function renderFlipCard(deal, index, hooks) {
             ${closedThumbs}
             <div class="card__face__rail" aria-hidden="true"><span></span></div>
             <div class="card__face__title-row">
+              ${hooks.showFaceItems ? `<span class="card__face__summary">${escape(faceSummary || 'See bundle details')}</span>` : ''}
               <h3 class="card__face__title">${escape(shortTitle)}</h3>
               <span class="card__face__chev" aria-hidden="true">›</span>
             </div>
