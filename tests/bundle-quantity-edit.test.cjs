@@ -652,10 +652,9 @@ test('bundle groups reflect included products and advance only on request', asyn
   };
   window.document.getElementById('continue').click();
   await until(() => window.document.getElementById('step-status').textContent.includes('couldn’t save'),
-    'A failed production upload must not be treated as a saved logo');
+    'A failed upload must not be treated as a saved logo unless browser storage holds the image');
   assert.equal(window.localStorage.getItem('quoteBasket'), JSON.stringify([savedLine]));
 
-  dom.reconfigure({url: 'http://127.0.0.1:5525/workwear-bundles/'});
   let artwork = '';
   let artworkSaved = false;
   window.indexedDB = {
@@ -695,15 +694,17 @@ test('bundle groups reflect included products and advance only on request', asyn
   };
   window.document.getElementById('continue').click();
   await until(() => window.document.getElementById('step-status').textContent.includes('couldn’t save'),
-    'Local checkout must fail if the image was not persisted');
+    'Checkout must fail if the image was not persisted');
   assert.equal(window.localStorage.getItem('quoteBasket'), JSON.stringify([savedLine]));
   artworkSaved = true;
   window.document.getElementById('continue').click();
   await until(() => JSON.parse(window.localStorage.getItem('quoteBasket')).length === 2,
-    'Local checkout must work when the image is verified in browser storage');
+    'Live checkout must work when the upload service fails but the image is verified in browser storage');
   assert.equal(JSON.parse(window.localStorage.getItem('quoteBasket'))[1].logos[0].ref, 'bklogo:test-logo');
   window.localStorage.setItem('quoteBasket', JSON.stringify([savedLine]));
   delete window.BrandedQuoteStorage;
+
+  dom.reconfigure({url: 'http://127.0.0.1:5525/workwear-bundles/'});
 
   window.document.getElementById('back').click();
   const savedBasket = '[{"lineType":"bundle","id":"saved-bundle"}]';

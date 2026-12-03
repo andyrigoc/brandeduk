@@ -1453,7 +1453,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           const dataUrl = String(reader.result || '');
           storage.persistLogo(dataUrl, file.name).then(async result => {
             let localOnly = false;
-            if (result && !result.ok && result.pending && result.logoId && localPreview()
+            if (result && !result.ok && result.pending && result.logoId
               && typeof storage.flushArtwork === 'function' && typeof storage.refFor === 'function') {
               await storage.flushArtwork();
               localOnly = await artworkStoredLocally(result.logoId, dataUrl);
