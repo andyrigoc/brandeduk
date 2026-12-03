@@ -1047,18 +1047,25 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
 
     function renderLogo() {
       if (editingReview() && draft.savedLogos && draft.savedLogos.length && !draft.logoUploadMode) {
+        const count = draft.savedLogos.length;
         return `<section class="bbp-saved-logos">
           <h3 tabindex="-1">Your bundle logo</h3>
           <p>Choose one logo for your bundle.</p>
+          <div class="bbp-saved-logo-head"><h4>Available logos</h4><span>${count} saved logo${count === 1 ? '' : 's'}</span></div>
           <div class="bbp-saved-logo-list">${draft.savedLogos.map((logo, index) => {
             const selected = draft.logo === logo;
             const src = savedLogoPreview(logo);
             return `<button type="button" class="bbp-saved-logo${selected ? ' is-selected' : ''}" data-action="select-saved-logo" data-index="${index}" aria-pressed="${selected}">
               <span class="bbp-saved-logo-image">${src ? `<img src="${escape(src)}" alt="">` : '<span>Preview unavailable</span>'}</span>
-              <span>${escape(logo.name)}</span><strong>${selected ? 'Selected' : 'Choose logo'}</strong>
+              <span class="bbp-saved-logo-name">${escape(logo.name)}</span>
+              <span class="bbp-saved-logo-status"><span class="bbp-saved-logo-dot" aria-hidden="true">${selected ? '✓' : ''}</span>${selected ? 'Selected' : 'Select logo'}</span>
             </button>`;
-          }).join('')}</div>
-          <button type="button" class="bbp-change-logo" data-action="change-logo">Change logo</button>
+          }).join('')}<button type="button" class="bbp-saved-logo bbp-saved-logo-upload" data-action="change-logo">
+              <span class="bbp-saved-logo-image" aria-hidden="true">+</span>
+              <span class="bbp-saved-logo-name">Upload new logo</span>
+              <span class="bbp-saved-logo-status">PNG, JPG, SVG</span>
+            </button></div>
+          <p class="bbp-saved-logo-hint">One logo will be used across this bundle.</p>
         </section>`;
       }
       const desktop = window.innerWidth >= 1024;
