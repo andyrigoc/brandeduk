@@ -137,6 +137,28 @@ test('mobile bundle logo preview remains noninteractive', async t => {
   assert.equal(dom.window.document.getElementById('placementPreviewModal').getAttribute('aria-hidden'), 'true');
 });
 
+test('desktop and mobile basket omit the redundant basket VAT row', () => {
+  for (const file of ['basket.html', 'mobile/basket-mobile.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.equal(/Show prices including VAT/.test(html), false, `${file}: the basket VAT row must not exist`);
+    assert.equal(/id=["']vatToggle["']/.test(html), false, `${file}: the basket VAT input must not exist`);
+  }
+});
+
+test('bundle card uses dotted title/count separation and removes the basket VAT row', async t => {
+  const {dom, lines} = await basketPage(1440);
+  t.after(() => dom.window.close());
+  const row = dom.window.document.querySelector('.bundle-line');
+  const title = row.querySelector('.bundle-line__copy h3');
+  const count = row.querySelector('.bundle-line__count');
+  assert.ok(title, 'The bundle title must remain visible');
+  assert.ok(count, 'The bundle item count must have a dedicated line');
+  assert.match(count.textContent, /items?/);
+  assert.ok(count.querySelector('.bundle-line__dots'), 'The item count must include the dot markers');
+  assert.equal(dom.window.document.getElementById('vatToggle'), null, 'The redundant basket VAT row toggle must be removed');
+  assert.equal(dom.window.localStorage.getItem('quoteBasket'), JSON.stringify(lines));
+});
+
 test('basket shows the bundle artwork without displaying or deleting its filename', async t => {
   for (const width of [390, 1440]) {
     const {dom, lines} = await basketPage(width);

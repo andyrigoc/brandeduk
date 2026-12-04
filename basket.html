@@ -973,8 +973,32 @@
         button.bundle-line__thumbs { padding: 0; border: 0; background: none; cursor: pointer; }
         .bundle-line__thumbs img { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: #f4f7fb; }
         .bundle-line__copy { min-width: 0; }
-        .bundle-line__copy h3 { margin: 0; color: #0C1E3B; font-size: 16px; }
+        .bundle-line__copy h3 { margin: 0 0 8px; padding-bottom: 7px; border-bottom: 1px dashed #aeb7c5; color: #0C1E3B; font-size: 16px; }
         .bundle-line__copy p { margin: 2px 0 0; color: #526178; font-size: 13px; }
+        .bundle-line__copy .bundle-line__count {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            color: #526178;
+            font-size: 13px;
+        }
+        .bundle-line__count strong { color: #526178; font-weight: 700; }
+        .bundle-line__dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            flex: 0 0 auto;
+        }
+        .bundle-line__dots i {
+            display: block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #7d8da3;
+        }
+        .bundle-line__dots i:nth-child(2) { background: #ff7a00; }
+        .bundle-line__dots i:nth-child(3) { background: #178a4a; }
         .bundle-line__price { text-align: right; color: #0C1E3B; font-size: 18px; font-weight: 800; }
         .bundle-line__price small { display: block; color: #667085; font-size: 11px; font-weight: 650; }
         .bundle-line__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 16px; }
@@ -3231,13 +3255,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             <div class="basket-list-toolbar">
                 <h2 class="basket-section-title">Basket items</h2>
                 <div class="basket-toolbar-controls">
-                    <div class="vat-toggle-row" style="margin:0; padding:0;">
-                        <span>Show prices including VAT</span>
-                        <label class="vat-toggle-switch">
-                            <input type="checkbox" id="vatToggle">
-                            <span class="slider"></span>
-                        </label>
-                    </div>
                     <button type="button" class="clear-desktop-btn" id="clearBasketBtnDesktop">Clear basket</button>
                 </div>
             </div>
@@ -5449,7 +5466,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             : `<div class="bundle-line__thumbs">${thumbs}</div>`}
                         <div class="bundle-line__copy">
                             <h3>${title}</h3>
-                            <p>${count || 1} item${(count || 1) === 1 ? '' : 's'}</p>
+                            <p class="bundle-line__count"><span class="bundle-line__dots" aria-hidden="true"><i></i><i></i><i></i></span><strong>${count || 1} item${(count || 1) === 1 ? '' : 's'}</strong></p>
                             ${logoHtml ? `<div class="bundle-line__artwork">${logoHtml}</div>` : ''}
                         </div>
                         <div class="bundle-line__price">${priceText}<small>excl. VAT</small></div>

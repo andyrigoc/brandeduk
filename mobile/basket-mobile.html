@@ -1035,14 +1035,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <span class="item-count" id="basketItemCount">0 items</span>
             </div>
             
-            <!-- VAT Toggle -->
-            <div class="vat-toggle-row">
-                <span>Show prices including VAT</span>
-                <label class="vat-toggle-switch">
-                    <input type="checkbox" id="vatToggle">
-                    <span class="slider"></span>
-                </label>
-            </div>
             
             <!-- Select All Row -->
             <div class="select-all-row">
@@ -1202,7 +1194,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         // Initialize page
         document.addEventListener('DOMContentLoaded', () => {
             const boot = () => {
-                initVATToggle();
                 const basket = getBasket();
                 hydrateBasketColorHex(basket, () => {
                     renderBasket();
@@ -1215,19 +1206,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 boot();
             }
         });
-        
-        // VAT Toggle
-        function initVATToggle() {
-            const toggle = document.getElementById('vatToggle');
-            if (toggle) {
-                toggle.checked = includeVAT;
-                toggle.addEventListener('change', () => {
-                    includeVAT = toggle.checked;
-                    localStorage.setItem('includeVAT', includeVAT);
-                    renderBasket();
-                });
-            }
-        }
         
         // Format currency
         function formatCurrency(amount) {

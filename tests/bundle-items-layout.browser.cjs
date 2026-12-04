@@ -54,6 +54,9 @@ async function main() {
         const footer = rect('.bbp-footer');
         const price = rect('.bbp-price');
         const actions = rect('.bbp-footer-actions');
+        const headerActions = rect('.bbp-header-actions');
+        const basket = document.querySelector('.bbp-basket');
+        const basketVisible = basket && getComputedStyle(basket).display !== 'none';
         return {
           footerHeight: footer.height,
           closeWidth: rect('.bbp-close').width,
@@ -61,7 +64,12 @@ async function main() {
           closeDisplay: closeStyle.display,
           closeAlign: closeStyle.alignItems,
           closeJustify: closeStyle.justifyContent,
-          overlap: price.right > actions.left
+          overlap: price.right > actions.left,
+          headerActionsLeft: headerActions.left,
+          basketVisible,
+          basket: rect('.bbp-basket'),
+          close: rect('.bbp-close'),
+          headerActions: rect('.bbp-header-actions')
         };
       });
       assert.ok(chrome.footerHeight >= 54 && chrome.footerHeight <= 74,
@@ -72,6 +80,12 @@ async function main() {
       assert.equal(chrome.closeAlign, 'center');
       assert.equal(chrome.closeJustify, 'center');
       assert.equal(chrome.overlap, false, `${width}px: price and footer actions must not overlap`);
+      if (chrome.basketVisible) {
+        assert.ok(chrome.basket.right <= chrome.close.left,
+          `${width}px: the basket and close targets must not overlap`);
+        assert.ok(chrome.headerActions.right <= width,
+          `${width}px: header actions must stay inside the viewport`);
+      }
     }
     for (const [width, height] of [[1920, 900], [1280, 720], [1024, 600]]) {
       await page.setViewportSize({width, height});

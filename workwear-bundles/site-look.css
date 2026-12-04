@@ -2834,14 +2834,14 @@
   #orderPopup.bundle-host .bbp-header {
     height: clamp(56px, 8dvh, 74px);
     box-sizing: border-box;
-    grid-template-columns: 168px minmax(0, 1fr) 84px;
+    grid-template-columns: clamp(128px, 18vw, 168px) minmax(0, 1fr) clamp(92px, 7vw, 104px);
   }
 
   #orderPopup.bundle-host .bbp-basket {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 8px;
     color: var(--bundle-on-accent, #fff);
   }
