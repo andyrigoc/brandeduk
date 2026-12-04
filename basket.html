@@ -62,7 +62,7 @@
     <link rel="canonical" href="https://www.brandeduk.com/basket">
     <meta name="description" content="Review your quote basket and submit your custom workwear order. Add logos, adjust quantities, and get instant pricing for your branded clothing.">
     <title>Your Basket - BrandedUK</title>
-    <link rel="stylesheet" href="mobile/css/mobile.css?v=20261116-nohamburger">
+    <link rel="stylesheet" href="mobile/css/mobile.css?v=20261204-basket-vat-removal">
     <link rel="stylesheet" href="mobile/css/breadcrumbs.css?v=20260403d">
     <link rel="stylesheet" href="mobile/css/social-buttons.css?v=20261002-logocombo">
     <link rel="stylesheet" href="brandedukv15-child/assets/css/components/header.css?v=20261002-logocombo">
@@ -4722,12 +4722,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     // ========================
 
     function initVATToggle() {
-        const sideToggle = document.getElementById('vatToggle');
         const mobileToggle = document.getElementById('vatToggleCheckbox');
         const tabletToggle = document.getElementById('vatToggleTablet');
 
         const applyVatUiState = () => {
-            if (sideToggle) sideToggle.checked = includeVAT;
             if (mobileToggle) mobileToggle.checked = includeVAT;
             if (tabletToggle) tabletToggle.checked = includeVAT;
             // header-v2.css positions the knob and highlights the labels from .is-on, not :checked.

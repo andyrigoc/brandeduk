@@ -5,7 +5,7 @@ const {chromium} = require(path.join(process.env.TEMP || process.env.TMPDIR, 'bk
 
 const root = path.resolve(__dirname, '..');
 const origin = 'http://bundle.test';
-const bundle = {id: 21, slug: 'cap-kit', name: 'Cap Kit', orderable: true, status: 'active',
+const bundle = {id: 21, slug: 'cap-kit', name: '8 Personalised Printed Work T-Shirts with Free Logo', orderable: true, status: 'active',
   priceExVat: 87.99, totalItemQuantity: 16, components: [{id: 31, styleCode: 'BC025', quantity: 16,
     componentStatus: 'linked', product: {name: 'Authentic 5-panel cap', brand: 'Beechfield', productType: 'Caps'}}]};
 const options = Array.from({length: 100}, (_, i) => ({colourName: `Colour ${i + 1}`, sizeName: 'One size',
@@ -28,6 +28,39 @@ async function main() {
     });
     await page.goto(origin + '/workwear-bundles/index.html', {waitUntil: 'domcontentloaded'});
     await page.waitForSelector('[data-bundle-id="cap-kit"]');
+    await page.evaluate(() => window.BrandedOpenBundle('cap-kit'));
+    await page.waitForSelector('.card__header');
+    for (const width of [960, 1280, 1920]) {
+      await page.setViewportSize({width, height: 800});
+      const header = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+        const title = rect('.card__header__id');
+        const price = rect('.card__header__price');
+        const basket = rect('.card__basket');
+        const close = rect('.card__header__close-btn');
+        const headerNode = document.querySelector('.card__header');
+        const headerStyle = headerNode ? getComputedStyle(headerNode) : null;
+        return {title, price, basket, close,
+          overlay: Boolean(document.querySelector('.card.is-pc-overlay')),
+          grid: headerStyle?.gridTemplateColumns,
+          paddingRight: headerStyle?.paddingRight,
+          titleOverflow: getComputedStyle(document.querySelector('.card__header__id') || document.body).textOverflow};
+      });
+      if (header.title && header.price && header.basket?.width > 0 && header.close?.width > 0) {
+        assert.ok(header.title.right <= header.price.left - 8,
+          `${width}px: long bundle title must not enter the price box`);
+        assert.ok(header.price.right <= header.basket.left - 8,
+          `${width}px: ex VAT price must not enter the basket box`);
+        assert.ok(header.basket.right <= header.close.left,
+          `${width}px: basket and close boxes must not overlap`);
+      }
+      if (header.overlay) {
+        assert.ok(header.paddingRight !== '58px',
+          `${width}px: open card must reserve a separate right rail for basket and close`);
+        assert.ok(header.grid?.includes('minmax'),
+          `${width}px: open card title and price must use explicit grid columns`);
+      }
+    }
     for (const width of [960, 700, 1023, 1024, 1440]) {
       await page.setViewportSize({width, height: 800});
       const layout = await page.evaluate(() => {
@@ -43,7 +76,6 @@ async function main() {
         `${width}px must show the team banner beside the filter sidebar above the catalogue: ${JSON.stringify(layout)}`);
       assert.equal(await page.getByRole('group', {name: 'Filter by', exact: true}).count(), 0);
     }
-    await page.evaluate(() => window.BrandedOpenBundle('cap-kit'));
     await page.waitForSelector('.bbp-swatch');
     for (const [width, height] of [[960, 800], [1280, 720], [1920, 900]]) {
       await page.setViewportSize({width, height});

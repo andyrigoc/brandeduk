@@ -1201,9 +1201,19 @@
 
   /* Open popup only. Closed grid cards keep the small face. */
   .bundle-page .catalogue .card.is-pc-overlay .card__header {
-    min-height: clamp(44px, calc(var(--bf-card-h) * 0.3), 68px);
-    padding: 10px 58px 10px 22px;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+    align-items: center;
+    min-height: clamp(56px, calc(var(--bf-card-h) * 0.3), 68px);
+    padding: 8px 104px 8px 22px;
+    gap: 12px;
+  }
+
+  .bundle-page .catalogue .card.is-pc-overlay .card__header__id {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .bundle-page .catalogue .card.is-pc-overlay .card__header__id {
@@ -1212,6 +1222,10 @@
   }
 
   .bundle-page .catalogue .card.is-pc-overlay .card__header__price {
+    justify-self: end;
+    min-width: 120px;
+    text-align: right;
+    box-sizing: border-box;
     font-size: clamp(1.2rem, 1.9vw, 1.7rem);
     white-space: nowrap;
   }
@@ -1224,9 +1238,13 @@
   .bundle-page .catalogue .card.is-pc-overlay .card__header__close-btn {
     top: 12px;
     right: 14px;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
     font-size: 22px;
+    line-height: 1;
   }
 
   .bundle-page .catalogue .card.is-pc-overlay .card__part-1 > .card__part__inner {
