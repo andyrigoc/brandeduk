@@ -887,11 +887,12 @@
     box-shadow: 0 6px 0 #E0A200, 0 12px 22px rgba(255, 193, 7, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.6);
 }
 
+/* DTF is the regular print: blue, like the PRINT badge. */
 #p4MethodModal .p4-method-print {
-    background: linear-gradient(180deg, #FFFFFF 0%, #EEF1F6 100%);
-    color: #0C1E3B;
-    border-color: #E2E8F0;
-    box-shadow: 0 6px 0 #CBD3DF, 0 12px 22px rgba(51, 65, 85, 0.18), inset 0 1px 1px #fff;
+    background: linear-gradient(180deg, #2F86F0 0%, #1361D2 100%);
+    color: #fff;
+    border-color: #1361D2;
+    box-shadow: 0 6px 0 #0E4CA8, 0 12px 22px rgba(19, 97, 210, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
 #p4MethodModal .p4-method-choice:not(:disabled):hover {
