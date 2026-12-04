@@ -6075,7 +6075,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     // so stale stamped rates (e.g. legacy Centre Front print £6.50) cannot stick.
     function recalcTierPricing(basket, productCode) {
         if (!productCode) return;
-        const related = basket.filter(i => (i.code || i.productCode) === productCode);
+        // Bundles are a closed price system and never count towards volume pricing.
+        const related = basket.filter(i => !isBundleLine(i) && (i.code || i.productCode) === productCode);
         if (related.length === 0) return;
 
         const grandQty = related.reduce((sum, item) => sum + (item.qty || 0), 0);

@@ -236,19 +236,54 @@ body.popup-open {
 .pc-product-progress li:not(:last-child)::after {
     content: '';
     position: absolute;
-    top: 15px;
-    left: 37px;
+    top: 10.5px;
+    left: 28px;
     right: 9px;
     height: 1px;
     background: #dce1e8;
     z-index: 0;
 }
 
+/* A finished step draws a green dashed line towards the next one. */
+#orderPopup:not(.bundle-host) .pc-product-progress li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 28px;
+    right: 9px;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, #00c853 0 6px, transparent 6px 11px);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 600ms cubic-bezier(.2, .75, .25, 1);
+    pointer-events: none;
+    z-index: 0;
+}
+
+#orderPopup:not(.bundle-host) .pc-product-progress li.is-complete:not(:last-child)::before {
+    transform: scaleX(1);
+}
+
+/* The step name sits on white so the line starts after the text instead of crossing it. */
+#orderPopup:not(.bundle-host) .pc-product-progress li > span:last-child {
+    position: relative;
+    z-index: 1;
+    padding-right: 8px;
+    background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #orderPopup:not(.bundle-host) .pc-product-progress li:not(:last-child)::before {
+        transition: none;
+    }
+}
+
 .pc-progress-number {
     position: relative;
     z-index: 1;
-    width: 30px;
-    height: 30px;
+    /* 30% smaller than the original 30px circle */
+    width: 21px;
+    height: 21px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -257,7 +292,7 @@ body.popup-open {
     border-radius: 50%;
     background: #fff;
     color: #7c8798;
-    font-size: 12px;
+    font-size: 9px;
     font-weight: 800;
 }
 
@@ -303,7 +338,7 @@ body.popup-open {
     border-color: #00c853;
     background: #00c853;
     color: #fff;
-    box-shadow: 0 0 0 3px rgba(0, 200, 83, 0.22);
+    box-shadow: 0 0 0 2px rgba(0, 200, 83, 0.22);
 }
 
 .pc-product-progress li.is-complete .pc-progress-number::before {
@@ -315,7 +350,7 @@ body.popup-open {
 }
 
 .pc-product-progress li.is-complete .pc-progress-number::before {
-    font-size: 15px;
+    font-size: 11px;
     font-weight: 800;
     color: #fff;
 }
@@ -5251,13 +5286,13 @@ body.bu-logo-touch-dragging #p4PositionOptions .position-card.is-drop-ready {
     border-color: #00c853;
     background: #00c853;
     color: #fff;
-    box-shadow: 0 0 0 3px rgba(0, 200, 83, 0.22);
+    box-shadow: 0 0 0 2px rgba(0, 200, 83, 0.22);
     font-size: 0;
 }
 
 #orderPopup .pc-product-progress li.is-complete.is-active .pc-progress-number::before {
     content: '\2713';
-    font-size: 15px;
+    font-size: 11px;
     font-weight: 800;
     color: #fff;
 }
@@ -5425,13 +5460,17 @@ body.bu-logo-touch-dragging #p4PositionOptions .position-card.is-drop-ready {
 }
 
 #orderPopup .page-4 .p4-order-summary > div {
-    margin: 1px 0;
+    margin: clamp(4px, 0.6vh, 7px) 0;
     font-size: calc(var(--p4-summary) - 1px);
 }
 
 #orderPopup .page-4 .p4-sum-line {
-    margin-top: 4px;
-    padding-top: 4px;
+    margin-top: clamp(8px, 1vh, 12px);
+    padding-top: clamp(8px, 1vh, 12px);
+}
+
+#orderPopup .page-4 .p4-confirm {
+    margin-top: clamp(8px, 1vh, 12px);
 }
 
 #orderPopup .page-4 .p4-sum-total {
@@ -5634,6 +5673,202 @@ body.bu-logo-touch-dragging #p4PositionOptions .position-card.is-drop-ready {
 #orderPopup .page-4 .p4-continue-shopping {
     min-height: var(--p4-btn-h);
     font-size: var(--p4-btn-font);
+}
+
+/* BACK stays left and the title centred now that the basket buttons live in the footer. */
+#orderPopup .page-4 .pc-flow-page-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+#orderPopup .page-4 .pc-flow-page-nav .pc-step-back {
+    justify-self: start;
+}
+
+/* Summary runs full height on the left; the exit buttons sit in one row under the other two columns. */
+#orderPopup .page-4 .p4-layout {
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+
+#orderPopup .page-4 .p4-summary-col {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+}
+
+#orderPopup .page-4 .p4-main-col {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+#orderPopup .page-4 .p4-upload-col {
+    grid-column: 3;
+    grid-row: 1;
+}
+
+#orderPopup .page-4 .p4-footer-actions {
+    grid-column: 2 / span 2;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 200px));
+    justify-content: end;
+    gap: var(--p4-gap);
+    padding-bottom: 2px;
+}
+
+#orderPopup .page-4 .p4-footer-actions {
+    grid-template-columns: repeat(3, minmax(0, 270px));
+    gap: clamp(10px, 1.2vw, 18px);
+}
+
+#orderPopup .page-4 .p4-footer-actions > * {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    height: calc(var(--p4-btn-h) + 4px);
+    min-height: calc(var(--p4-btn-h) + 4px);
+    margin: 0;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: calc(var(--p4-btn-font) + 1px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    text-decoration: none;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: none;
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#orderPopup .page-4 .p4-footer-actions .p4-btn-icon {
+    flex: 0 0 auto;
+    width: 1.35em;
+    height: 1.35em;
+}
+
+#orderPopup .page-4 .p4-footer-actions .p4-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Continue shopping: soft blue with a shopping-bag icon */
+#orderPopup .page-4 .p4-footer-actions .p4-continue-shopping {
+    margin-top: 0;
+    border: 1.5px solid #a9c8f2;
+    background: #e8f1fd;
+    color: #1c2e65;
+    box-shadow: 0 2px 6px rgba(28, 46, 101, 0.08);
+}
+
+#orderPopup .page-4 .p4-footer-actions .p4-continue-shopping .p4-btn-icon {
+    color: #2563eb;
+}
+
+#orderPopup .page-4 .p4-footer-actions .p4-continue-shopping:hover,
+#orderPopup .page-4 .p4-footer-actions .p4-continue-shopping:active {
+    border-style: solid;
+    border-color: #7fadeb;
+    background: #d9e8fc;
+    color: #1c2e65;
+}
+
+/* Share basket: white with a dashed green border */
+#orderPopup .page-4 .p4-footer-actions .p4-share-basket {
+    border: 1.5px dashed #2e9c5a;
+    background: #fff;
+    color: #15803d;
+    font-weight: 700;
+}
+
+#orderPopup .page-4 .p4-footer-actions .p4-share-basket:hover {
+    border-style: solid;
+    background: #f0fdf4;
+}
+
+/* View basket: same look and hover as the basket's "Edit bundle" button
+   (basket.html .bundle-row-edit--desktop): glossy blue that turns orange,
+   with the arrow sliding right on hover. */
+#orderPopup .page-4 .p4-footer-actions #btnP4Next {
+    --p4-edit-blue: #86baed;
+    --p4-edit-orange: #ea6b19;
+    --p4-edit-finish: radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.42), transparent 48%), radial-gradient(ellipse at 90% 100%, rgba(255,255,255,.17), transparent 40%), linear-gradient(180deg, rgba(255,255,255,.08), rgba(12,30,59,.035));
+    gap: 7px;
+    border: 1px solid rgba(12, 30, 59, .08);
+    border-radius: 9px;
+    background-color: var(--p4-edit-blue);
+    background-image: var(--p4-edit-finish);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(12,30,59,.08), 0 4px 12px rgba(12,30,59,.10);
+    color: #0c1e3b;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-weight: 700;
+    letter-spacing: 0;
+    transition: background-color 300ms ease, transform 150ms ease, box-shadow 300ms ease;
+}
+
+/* Beats the older "#orderPopup .page-4 #btnP4Next" sizing written for the header. */
+#orderPopup .page-4 .p4-footer-actions #btnP4Next {
+    height: calc(var(--p4-btn-h) + 4px);
+    min-height: calc(var(--p4-btn-h) + 4px);
+    padding: 0 16px;
+    font-size: calc(var(--p4-btn-font) + 1px);
+}
+
+#orderPopup .page-4 .p4-footer-actions .p4-btn-arrow {
+    display: block;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    transition: transform 300ms cubic-bezier(.2,.75,.25,1);
+}
+
+#orderPopup .page-4 .p4-footer-actions #btnP4Next:focus-visible {
+    background-color: var(--p4-edit-orange);
+    outline: 3px solid #0c1e3b;
+    outline-offset: 3px;
+}
+
+#orderPopup .page-4 .p4-footer-actions #btnP4Next:focus-visible .p4-btn-arrow {
+    transform: translateX(4px);
+}
+
+#orderPopup .page-4 .p4-footer-actions #btnP4Next:active {
+    background-color: var(--p4-edit-orange);
+    transform: scale(.98);
+}
+
+@media (hover: hover) {
+    #orderPopup .page-4 .p4-footer-actions #btnP4Next:hover {
+        background-color: var(--p4-edit-orange);
+        color: #0c1e3b;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(12,30,59,.08), 0 6px 16px rgba(12,30,59,.12);
+    }
+
+    #orderPopup .page-4 .p4-footer-actions #btnP4Next:hover .p4-btn-arrow {
+        transform: translateX(4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #orderPopup .page-4 .p4-footer-actions #btnP4Next,
+    #orderPopup .page-4 .p4-footer-actions .p4-btn-arrow {
+        transition: none;
+    }
+
+    #orderPopup .page-4 .p4-footer-actions .p4-btn-arrow {
+        transform: none !important;
+    }
+}
+
+#orderPopup .page-4 .p4-footer-actions > *:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
 }
 
 #p4ShareModal {

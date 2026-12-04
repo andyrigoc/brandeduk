@@ -841,7 +841,8 @@ function savePage3SelectionToBasket() {
     }
 
     try {
-        var relatedRows = basket.filter(function(entry) { return (entry.code || entry.productCode) === productCode; });
+        // Bundles are a closed price system: their garments never count towards volume pricing.
+        var relatedRows = basket.filter(function(entry) { return entry.lineType !== 'bundle' && (entry.code || entry.productCode) === productCode; });
         var totalProductQty = relatedRows.reduce(function(sum, entry) { return sum + Number(entry.qty || entry.quantity || entry.totalQty || 0); }, 0);
         relatedRows.forEach(function(entry) {
             var priced = BrandedVariantPricing.priceLine(product, entry, totalProductQty);
@@ -3094,9 +3095,11 @@ function p4OpenShareModal(url) {
 // Same share API as basket.html (initShareBasketFlow / POST /api/basket-shares).
 $(document).on('click', '#p4ShareBasket', async function () {
     var button = this;
-    var original = button.textContent;
+    // Change only the label so the share icon stays in place.
+    var label = button.querySelector('.p4-btn-label') || button;
+    var original = label.textContent;
     button.disabled = true;
-    button.textContent = 'Creating link...';
+    label.textContent = 'Creating link...';
     try {
         p4SaveLogosToBasket();
         p4EnsureQuoteBasketForShare();
@@ -3107,7 +3110,7 @@ $(document).on('click', '#p4ShareBasket', async function () {
         window.showAlert((error && error.message) || 'Unable to share this basket.', 'OK');
     } finally {
         button.disabled = false;
-        button.textContent = original || 'Share basket';
+        label.textContent = original || 'Share basket';
     }
 });
 
@@ -3346,6 +3349,19 @@ $(document).on("change", ".qty-input", function() {
     updateP3TierHighlight();
 });
 
+// A box showing 0 empties when focused, so typing "1" gives 1 and not "01"/"10"
+// wherever the cursor landed. The faint placeholder keeps the 0 visible meanwhile.
+$(document).on("focus", ".qty-input", function() {
+    if (!this.placeholder) this.placeholder = '0';
+    if (String(this.value).trim() === '0') this.value = '';
+});
+
+// Leaving the box empty puts the 0 back and refreshes totals.
+$(document).on("blur", ".qty-input", function() {
+    if (String(this.value).trim() !== '') return;
+    $(this).val(0).trigger('change');
+});
+
 $(document).on("input change click", "#sizeQtyGridP3 .qty-input, #sizeQtyGridP3 .qty-btn", function() {
     window.setTimeout(updateP3QuantitySummary, 0);
 });
@@ -3377,6 +3393,22 @@ function updatePage2Summary() {
     console.log("Updated quantities:", window.quantities, "Total:", totalItems);
 }
 
+// Pieces of the same product already in the basket (all colours), bundles excluded. When editing
+// the sizes of a basket line, that colour is excluded so it isn't counted twice.
+function getP3ExistingBasketQty() {
+    if (!window.productData || !window.productData.code) return 0;
+    var editingSizes = window.pcBasketSizeEdit === true || sessionStorage.getItem('pcBasketSizeEdit') === '1' || new URLSearchParams(location.search).get('editSizes') === '1';
+    var basket;
+    try { basket = loadQuoteBasket() || []; } catch (e) { return 0; }
+    return basket.filter(function(i) {
+        // Bundles have their own fixed prices and never add to volume pricing.
+        if (i && i.lineType === 'bundle') return false;
+        return (i.code || i.productCode) === window.productData.code &&
+            !(editingSizes && String(i.color || i.colour).toLowerCase() === String(window.selectedColour).toLowerCase());
+    })
+        .reduce(function(sum, i) { return sum + Number(i.qty || i.quantity || i.totalQty || 0); }, 0);
+}
+
 // Highlight the reached tier card live
 function updateP3TierHighlight() {
     var total = 0;
@@ -3387,11 +3419,14 @@ function updateP3TierHighlight() {
     if (total === 0) {
         $('.qty-input').each(function() { total += parseInt($(this).val()) || 0; });
     }
+    // Same product already in the basket (other colours) counts towards the tier,
+    // matching the price shown in the summary and charged in the basket.
+    var combined = total + getP3ExistingBasketQty();
     var tierData = window._p3TierData || [];
     // Find highest tier reached
     var reached = tierData.length ? 0 : -1;
     tierData.forEach(function(t, i) {
-        if (total >= t.min) reached = i;
+        if (combined >= t.min) reached = i;
     });
     $('#p3DiscountTiers .discount-tier-card').each(function(i) {
         $(this).toggleClass('tier-active', i === reached);
@@ -3425,12 +3460,7 @@ function updateP3QuantitySummary() {
             var first = window.productData.variants.find(function(v) { return v.color === window.selectedColour; });
             if (first) sizes[first.size] = 1;
         }
-        var editingSizes = window.pcBasketSizeEdit === true || sessionStorage.getItem('pcBasketSizeEdit') === '1' || new URLSearchParams(location.search).get('editSizes') === '1';
-        var existingQty = loadQuoteBasket().filter(function(i) {
-            return (i.code || i.productCode) === window.productData.code &&
-                !(editingSizes && String(i.color || i.colour).toLowerCase() === String(window.selectedColour).toLowerCase());
-        })
-            .reduce(function(sum, i) { return sum + Number(i.qty || i.quantity || i.totalQty || 0); }, 0);
+        var existingQty = getP3ExistingBasketQty();
         try {
             var line = { color: window.selectedColour, quantities: sizes };
             var priced = BrandedVariantPricing.priceLine(window.productData, line, Math.max(1, total + existingQty));
