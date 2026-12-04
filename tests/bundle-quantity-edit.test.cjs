@@ -323,6 +323,7 @@ test('bundle groups reflect included products and advance only on request', asyn
       return Response.json({totalPages: 1, bundles: [bundle, choicesBundle, actualBundle, fleeceBundle]});
     }
     if (/\/api\/bundles\/(test-kit|actual-kit)\/validate-selection$/.test(requested.pathname)) {
+      if (globalThis.__validateDown) return Response.json({message: 'Unavailable'}, {status: 503});
       return Response.json({success: true, valid: true});
     }
     if (/^(?:\/__api)?\/api\/bundles\/(test-kit|choices-kit|actual-kit|fleece-kit)\/components\/(31|32|33|34|35|36)\/options$/.test(requested.pathname)) {
@@ -646,20 +647,36 @@ test('bundle groups reflect included products and advance only on request', asyn
     refFor: id => `bklogo:${id}`,
     saveBasket: () => ({ok: false})
   };
+  const stepStatus = () => window.document.getElementById('step-status').textContent;
   window.document.getElementById('continue').click();
-  await until(() => window.document.getElementById('step-status').textContent.includes('couldn’t save'),
-    'A failed basket save must show an error instead of navigating away');
+  await until(() => stepStatus().includes('Your browser couldn’t store this bundle'),
+    'A failed basket save must say the browser storage is the problem instead of navigating away');
   assert.equal(window.localStorage.getItem('quoteBasket'), JSON.stringify([savedLine]));
 
-  window.BrandedQuoteStorage.persistLogo = async () => ({ok: false, pending: true, logoId: 'test-logo'});
+  window.BrandedQuoteStorage.saveBasket = () => ({ok: false, customerMessage: 'The browser could not save this quote locally.'});
+  window.document.getElementById('continue').click();
+  await until(() => stepStatus().includes('The browser could not save this quote locally.'),
+    'The storage layer’s own explanation must be shown when it gives one');
+
+  globalThis.__validateDown = true;
+  window.document.getElementById('continue').click();
+  await until(() => stepStatus().includes('The bundle service is busy'),
+    'An unreachable bundle service must not be reported as a generic save failure', 15000);
+  globalThis.__validateDown = false;
+  assert.equal(window.localStorage.getItem('quoteBasket'), JSON.stringify([savedLine]));
+
+  window.BrandedQuoteStorage.persistLogo = async () => ({
+    ok: false, pending: true, logoId: 'test-logo', category: 'file_too_large',
+    customerMessage: 'That file is too large to upload. Please try a PNG or JPG version of your logo.'
+  });
   window.BrandedQuoteStorage.flushArtwork = async () => true;
   window.BrandedQuoteStorage.saveBasket = entries => {
     window.localStorage.setItem('quoteBasket', JSON.stringify(entries));
     return {ok: true};
   };
   window.document.getElementById('continue').click();
-  await until(() => window.document.getElementById('step-status').textContent.includes('couldn’t save'),
-    'A failed upload must not be treated as a saved logo unless browser storage holds the image');
+  await until(() => stepStatus().includes('That file is too large to upload'),
+    'A failed upload must name its cause and not be treated as a saved logo unless browser storage holds the image');
   assert.equal(window.localStorage.getItem('quoteBasket'), JSON.stringify([savedLine]));
 
   let artwork = '';
@@ -700,8 +717,8 @@ test('bundle groups reflect included products and advance only on request', asyn
     }
   };
   window.document.getElementById('continue').click();
-  await until(() => window.document.getElementById('step-status').textContent.includes('couldn’t save'),
-    'Checkout must fail if the image was not persisted');
+  await until(() => stepStatus().includes('Your logo couldn’t be uploaded'),
+    'Checkout must fail, naming the logo, if the image was not persisted');
   assert.equal(window.localStorage.getItem('quoteBasket'), JSON.stringify([savedLine]));
   artworkSaved = true;
   window.document.getElementById('continue').click();

@@ -33,6 +33,8 @@
   var serverUrlById = {};
   var uploadInflight = {};
   var uploadPromiseById = {};
+  // Why the last upload of each logo failed, so callers can tell the customer.
+  var uploadFailureById = {};
   var artworkWrites = [];
   var memoryBasket = null;
   var migrateStarted = false;
@@ -428,7 +430,13 @@
     if (window.BrandedLogoLibrary && typeof window.BrandedLogoLibrary.uploadToServer === 'function') {
       request = window.BrandedLogoLibrary.uploadToServer(entry.dataUrl, null, entry.filename)
         .then(function (result) {
-          return rememberUploadedUrl(id, result && result.url, entry.filename);
+          // The library resizes oversized art first, and reports failures instead of throwing.
+          if (!result || !isHttpUrl(result.url)) {
+            var failed = new Error((result && result.error) || 'Upload failed');
+            failed.status = (result && result.status) || 0;
+            throw failed;
+          }
+          return rememberUploadedUrl(id, result.url, entry.filename);
         });
     } else {
       request = fetch(UPLOAD_ENDPOINT, {
@@ -451,11 +459,14 @@
     var promise = request.then(function (url) {
       uploadInflight[id] = false;
       delete uploadPromiseById[id];
+      delete uploadFailureById[id];
       return url || null;
     }, function (error) {
       uploadInflight[id] = false;
       delete uploadPromiseById[id];
-      logDiagnostic(Object.assign(classifyError(error, 'upload_logo'), { recovered: false }));
+      var failure = classifyError(error, 'upload_logo');
+      uploadFailureById[id] = failure;
+      logDiagnostic(Object.assign({}, failure, { recovered: false }));
       return null;
     });
     uploadPromiseById[id] = promise;
@@ -600,13 +611,14 @@
     rememberLogo(id, dataUrl, filename);
     persistExtracted([{ id: id, dataUrl: dataUrl, filename: filename }]);
     return uploadLogo(id).then(function (url) {
+      var failure = url ? null : (uploadFailureById[id] || classifyError({ message: 'network' }, 'upload_logo'));
       return {
         ok: !!url,
         url: url || blobUrlById[id] || dataUrl,
         logoId: id,
         pending: !url,
-        category: url ? 'saved' : 'network_timeout',
-        customerMessage: url ? '' : 'The logo could not be uploaded. Check your connection and try again. Your design is still on this page.'
+        category: url ? 'saved' : failure.category,
+        customerMessage: url ? '' : failure.customerMessage
       };
     });
   }

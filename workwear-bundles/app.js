@@ -1493,7 +1493,10 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
               localOnly = await artworkStoredLocally(result.logoId, dataUrl);
             }
             if (!result || (!result.ok && !localOnly) || (!result.logoId && !result.url)) {
-              reject(new Error((result && result.customerMessage) || 'The logo could not be uploaded'));
+              const fileProblem = result && /^(file_too_large|invalid_file)$/.test(result.category || '');
+              reject(saveFailure('logo', new Error((result && result.category) || 'upload failed'), fileProblem
+                ? result.customerMessage
+                : 'Your logo couldn’t be uploaded and this browser couldn’t keep a copy of it. Please try again, or use a smaller PNG or JPG version.'));
               return;
             }
             const logoId = result.logoId || '';
@@ -1525,7 +1528,11 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
     function writeQuoteBasket(next) {
       if (window.BrandedQuoteStorage && typeof window.BrandedQuoteStorage.saveBasket === 'function') {
         const result = window.BrandedQuoteStorage.saveBasket(next);
-        if (!result || !result.ok) throw new Error('Could not save the basket');
+        if (!result || !result.ok) {
+          throw saveFailure('basket', new Error((result && result.category) || 'basket save failed'),
+            (result && result.customerMessage) ||
+            'Your browser couldn’t store this bundle. Remove old items from your basket or try another browser, then try again.');
+        }
       } else {
         localStorage.setItem('quoteBasket', JSON.stringify(next));
       }
@@ -1535,6 +1542,14 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
     function refreshRealCount() {
       const node = document.getElementById('basket-count');
       if (node) node.textContent = String(readQuoteBasket().length);
+    }
+
+    // Tags a save error with the step that failed and the message the customer should see.
+    function saveFailure(stage, error, customerMessage) {
+      const failure = error instanceof Error ? error : new Error(String(error));
+      failure.saveStage = stage;
+      failure.customerMessage = customerMessage;
+      return failure;
     }
 
     async function commitBundle() {
@@ -1559,6 +1574,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
             }
             return {componentId: component.id, selections: picks};
           })
+        }).catch(error => {
+          throw saveFailure('service', error,
+            'The bundle service is busy right now. Please wait a moment and try again. Your bundle is still here.');
         });
         const hardErrors = check.errors.filter(text =>
           !/not approved|not orderable|no longer available to order|pending.?customization|draft/i.test(String(text))
@@ -1614,8 +1632,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         else quote.push(entry);
         writeQuoteBasket(quote);
         window.location.href = '/basket#orderSummary';
-      } catch {
-        draft.saveError = 'We couldn’t save this bundle. Please try again.';
+      } catch (error) {
+        console.warn('[bundles] save failed', {stage: error && error.saveStage || 'unknown', reason: String(error && error.message || error)});
+        draft.saveError = (error && error.customerMessage) || 'We couldn’t save this bundle. Please try again.';
       } finally {
         saving = false;
         refreshFooter();

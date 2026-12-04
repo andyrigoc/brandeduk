@@ -57,7 +57,7 @@ function loadModule(options) {
   context.window = context;
   context.globalThis = context;
   vm.runInNewContext(source, context, { filename: 'quote-storage.js' });
-  return { api: context.BrandedQuoteStorage, localStorage, uploads };
+  return { api: context.BrandedQuoteStorage, localStorage, uploads, context };
 }
 
 function tinyPng(label) {
@@ -155,6 +155,27 @@ async function run() {
   assert.strictEqual(reusedSaved[0].logos[0].logo, reusedRef, 'first item must keep its logo');
   assert.strictEqual(reusedSaved[0].designPreview.logoImage, reusedRef, 'first item must keep its preview');
   assert.strictEqual(reusedSaved[1].logos[0].logo, reusedRef);
+
+  // A rejected upload must report why (too large, server down), not always "connection".
+  const rejected = loadModule();
+  rejected.context.fetch = () => Promise.resolve({ ok: false, status: 413, json: async () => ({}) });
+  const tooLarge = await rejected.api.persistLogo(tinyPng('too-large'), 'big.png');
+  assert.strictEqual(tooLarge.ok, false);
+  assert.strictEqual(tooLarge.category, 'file_too_large', 'a 413 upload must be reported as too large');
+  assert.match(tooLarge.customerMessage, /too large/i);
+  rejected.context.fetch = () => Promise.resolve({ ok: false, status: 500, json: async () => ({}) });
+  const serverDown = await rejected.api.persistLogo(tinyPng('server-down'), 'down.png');
+  assert.strictEqual(serverDown.category, 'server_error', 'a 500 upload must be reported as a server problem');
+
+  // With the logo library on the page, uploads go through its resizer.
+  const viaLibrary = loadModule();
+  let libraryCalls = 0;
+  viaLibrary.context.BrandedLogoLibrary = {
+    uploadToServer: async () => { libraryCalls += 1; return { url: '', status: 413, error: 'Image too large (max 5MB)' }; }
+  };
+  const libraryResult = await viaLibrary.api.persistLogo(tinyPng('library'), 'lib.png');
+  assert.strictEqual(libraryCalls, 1, 'uploads must use the logo library resizer when it is loaded');
+  assert.strictEqual(libraryResult.category, 'file_too_large', 'a failed library upload must keep its status');
 
   const staleStore = makeStorage();
   loadModule({ localStorage: staleStore }).api.saveBasket([
