@@ -4753,12 +4753,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
         applyVatUiState();
 
-        if (sideToggle) {
-            sideToggle.addEventListener('change', () => {
-                setIncludeVat(sideToggle.checked);
-            });
-        }
-
         if (mobileToggle) {
             mobileToggle.addEventListener('change', () => {
                 setIncludeVat(mobileToggle.checked);
