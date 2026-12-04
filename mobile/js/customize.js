@@ -5704,7 +5704,12 @@
             </div>
             <ul class="size-picker__list"></ul>
             <div class="size-picker__footer">
-                <span class="size-picker__total" aria-live="polite">Total: <strong>0</strong> pcs</span>
+                <div class="size-picker__summary">
+                    <div class="size-picker__progress" role="progressbar" aria-label="Items selected" aria-valuemin="0" hidden>
+                        <span class="size-picker__progress-fill"></span>
+                    </div>
+                    <span class="size-picker__total" aria-live="polite">Total: <strong>0</strong> pcs</span>
+                </div>
                 <button type="button" class="size-picker__done">Continue <span aria-hidden="true">&rarr;</span></button>
             </div>`;
         document.body.appendChild(dialog);
@@ -5957,6 +5962,18 @@
         });
         dialog.querySelector('.size-picker__total strong').textContent = required ? (total + '/' + required) : String(total);
         dialog.querySelector('.size-picker__total strong').classList.toggle('is-met', Boolean(required) && total === required);
+        const progress = dialog.querySelector('.size-picker__progress');
+        if (progress) {
+            progress.hidden = !required;
+            if (required) {
+                const filled = Math.min(total, required);
+                progress.setAttribute('aria-valuemax', String(required));
+                progress.setAttribute('aria-valuenow', String(filled));
+                progress.setAttribute('aria-valuetext', filled + ' of ' + required + ' items');
+                progress.classList.toggle('is-complete', total >= required);
+                progress.querySelector('.size-picker__progress-fill').style.width = (filled / required * 100) + '%';
+            }
+        }
         const done = dialog.querySelector('.size-picker__done');
         if (!done) return;
         const job = readBundleBuild();
@@ -6226,7 +6243,8 @@
         dialog.dataset.sizePickerFacts = signature;
 
         colourBox.classList.remove('is-swatch');
-        colourBox.style.backgroundColor = hex || '';
+        // The garment photo sits inset on white; the hex only fills the box when there is no photo.
+        colourBox.style.backgroundColor = record.image ? '' : (hex || '');
         colourBox.replaceChildren();
         colourBox.title = record.name || '';
         if (record.image) {

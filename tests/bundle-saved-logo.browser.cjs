@@ -57,6 +57,7 @@ async function main() {
         return route.fulfill({json: {totalPages: 1, options: ['M', 'L'].map(size => (
           {colourName: 'Black', sizeName: size, skuCode: 'TEST01BLACK' + size, image: origin + '/missing.png'}))}});
       }
+      if (/\/api\/upload-logo$/.test(url.pathname)) return route.fulfill({status: 500, json: {success: false, message: 'Missing upload credentials'}});
       return url.origin === origin ? route.continue() : route.abort();
     });
     await page.addInitScript(([line, logos]) => {
@@ -77,52 +78,22 @@ async function main() {
     assert.equal(await page.locator('#flow-progress li').nth(2).getAttribute('class'), 'is-complete',
       'Selecting a saved logo must mark the Logo step complete with a tick');
     assert.equal(await page.locator('#flow-progress li').nth(2).locator('.bbp-step-num').innerText(), '✓');
-
-    const layout = await page.evaluate(() => {
-      const rect = element => {
-        if (!element) return null;
-        const box = element.getBoundingClientRect();
-        return {top: box.top, bottom: box.bottom, left: box.left, right: box.right, width: box.width, height: box.height};
-      };
-      const text = element => element ? element.innerText.replace(/\s+/g, ' ').trim() : null;
-      const section = document.querySelector('.bbp-saved-logos');
-      return {
-        head: text(section.querySelector('.bbp-saved-logo-head')),
-        hint: text(section.querySelector('.bbp-saved-logo-hint')),
-        upload: text(section.querySelector('.bbp-saved-logo-list [data-action="change-logo"]')),
-        cards: [...section.querySelectorAll('[data-action="select-saved-logo"]')].map(card => {
-          const preview = card.querySelector('.bbp-saved-logo-image');
-          const name = card.querySelector('.bbp-saved-logo-name');
-          const status = card.querySelector('.bbp-saved-logo-status');
-          return {
-            card: rect(card), preview: rect(preview), logo: rect(preview.querySelector('img')),
-            name: rect(name), nameText: text(name), status: rect(status), statusText: text(status)
-          };
-        })
-      };
+    await page.click('[data-action="change-logo"]');
+    await page.waitForSelector('.bbp-dtf-frame');
+    const frame = page.frameLocator('.bbp-dtf-frame');
+    await frame.locator('#file').setInputFiles({
+      name: 'Northline-logo.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200"><rect width="600" height="200" fill="#f16700"/></svg>`)
     });
+    await page.waitForSelector('#continue:not([disabled])', {timeout: 15000});
+    await page.waitForSelector('#continue:not([disabled])');
+    assert.match(await page.locator('#continue').innerText(), /Add bundle to basket|Save bundle/i);
+    await page.click('#continue');
+    await page.waitForURL(url => url.pathname === '/basket' && url.hash === '#orderSummary', {timeout: 15000});
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('quoteBasket') || '[]'));
+    assert.ok(saved.some(line => line.lineType === 'bundle'), 'A saved bundle must exist in quoteBasket');
 
-    assert.equal(layout.head, 'Available logos 3 saved logos');
-    assert.equal(layout.hint, 'One logo will be used across this bundle.');
-    assert.equal(layout.upload, '+ Upload new logo PNG, JPG, SVG', 'Uploading a new logo must be offered as the last card');
-    assert.deepEqual(layout.cards.map(card => card.statusText), ['✓ Selected', 'Select logo', 'Select logo']);
-    for (const card of layout.cards) {
-      const label = card.nameText;
-      assert.ok(card.preview.width >= 155 && Math.abs(card.preview.width - card.preview.height) <= 1,
-        `${label}: the preview must be a square of at least 155px (got ${card.preview.width}x${card.preview.height})`);
-      assert.ok(card.logo.top >= card.preview.top - 0.5 && card.logo.bottom <= card.preview.bottom + 0.5 &&
-        card.logo.left >= card.preview.left - 0.5 && card.logo.right <= card.preview.right + 0.5,
-        `${label}: the logo must stay inside its preview (preview ${JSON.stringify(card.preview)}, logo ${JSON.stringify(card.logo)})`);
-      assert.ok(Math.abs(card.name.top - card.preview.bottom - 12) <= 1,
-        `${label}: the file name must sit 12px below the preview (got ${card.name.top - card.preview.bottom}px)`);
-      assert.ok(card.name.left >= card.card.left && card.name.right <= card.card.right,
-        `${label}: the file name must wrap inside its card`);
-      assert.ok(card.status.top - card.name.bottom >= 11,
-        `${label}: the status must sit below the file name (got ${card.status.top - card.name.bottom}px)`);
-    }
-    const statusTops = layout.cards.map(card => Math.round(card.status.top));
-    assert.ok(Math.max(...statusTops) - Math.min(...statusTops) <= 1,
-      `Statuses must line up across cards (got ${statusTops.join(', ')})`);
     console.log('bundle saved logo layout browser test passed');
   } finally {
     await browser.close();

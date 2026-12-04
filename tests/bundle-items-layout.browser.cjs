@@ -38,13 +38,17 @@ async function main() {
         const price = rect('.card__header__price');
         const basket = rect('.card__basket');
         const close = rect('.card__header__close-btn');
+        const closeStyle = getComputedStyle(document.querySelector('.card__header__close-btn'));
         const headerNode = document.querySelector('.card__header');
         const headerStyle = headerNode ? getComputedStyle(headerNode) : null;
         return {title, price, basket, close,
           overlay: Boolean(document.querySelector('.card.is-pc-overlay')),
           grid: headerStyle?.gridTemplateColumns,
           paddingRight: headerStyle?.paddingRight,
-          titleOverflow: getComputedStyle(document.querySelector('.card__header__id') || document.body).textOverflow};
+          titleOverflow: getComputedStyle(document.querySelector('.card__header__id') || document.body).textOverflow,
+          closeDisplay: closeStyle.display,
+          closePlaceItems: closeStyle.placeItems,
+          closeLineHeight: closeStyle.lineHeight};
       });
       if (header.title && header.price && header.basket?.width > 0 && header.close?.width > 0) {
         assert.ok(header.title.right <= header.price.left - 8,
@@ -59,6 +63,9 @@ async function main() {
           `${width}px: open card must reserve a separate right rail for basket and close`);
         assert.ok(header.grid?.includes('minmax'),
           `${width}px: open card title and price must use explicit grid columns`);
+        assert.equal(header.closeDisplay, 'grid');
+        assert.equal(header.closePlaceItems, 'center');
+        assert.equal(header.closeLineHeight, '44px');
       }
     }
     for (const width of [960, 700, 1023, 1024, 1440]) {

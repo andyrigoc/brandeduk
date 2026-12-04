@@ -278,11 +278,14 @@ main.main-content {
     margin: 12px auto 0;
     position: relative;
     overflow: hidden;
-    background: #111;
+    background: #fff;
     line-height: 0;
 }
 
-.fixed-partner-banner > img {
+/* The artwork sits inside <picture>, so a direct-child img rule never fills the box. */
+.fixed-partner-banner picture,
+.fixed-partner-banner > img,
+.fixed-partner-banner img {
     width: 100%;
     height: auto;
     display: block;
