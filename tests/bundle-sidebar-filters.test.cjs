@@ -55,6 +55,74 @@ test('desktop sidebar filters bundles and removable active filters stay in sync'
   assert.ok(changes >= 6);
 });
 
+test('clothing multiselection requires every selected garment and supports removing choices', async t => {
+  const dom = new JSDOM(`<!doctype html><main class="bundle-page">
+    <section class="hero"></section><section id="bundle-list"><div id="bundle-grid"></div></section>
+  </main>`, {url: 'https://www.brandeduk.com/workwear-bundles/'});
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', {value: dom.window.document, configurable: true});
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'document', previous);
+    else delete globalThis.document;
+    dom.window.close();
+  });
+  const {mountBundleFilters} = await import('../workwear-bundles/filters.js');
+  const deals = [
+    {price: 5000, productType: ['t-shirts']},
+    {price: 5000, productType: ['polos']},
+    {price: 5000, productType: ['t-shirts', 'polos']},
+    {price: 5000, productType: ['t-shirts', 'polos', 'hoodies']},
+    {price: 5000, productType: ['hoodies']},
+    {price: 5000}
+  ];
+  const filters = mountBundleFilters({getDeals: () => deals, onChange: () => {}});
+  const doc = dom.window.document;
+  const panel = doc.querySelector('[aria-label="Bundle filters"]');
+  const active = doc.querySelector('[aria-label="Active filters"]');
+  const clothing = panel.querySelector('[data-filter-id="clothing"]');
+  const choice = value => [...clothing.querySelectorAll('[data-filter-value]')]
+    .find(button => button.dataset.filterValue === value);
+  const matched = () => deals.map((deal, index) => filters.matches(deal) ? index : -1).filter(index => index >= 0);
+  const show = panel.querySelector('.pc-filter-panel__show');
+
+  clothing.open = true;
+  choice('T-Shirts').click();
+  assert.deepEqual(matched(), [0, 2, 3]);
+  assert.equal(clothing.open, true, 'Clothing stays open so another garment can be selected');
+  choice('Polos').click();
+  assert.deepEqual(matched(), [2, 3], 'Bundles must contain both garments, but may include additional types');
+  assert.equal(choice('T-Shirts').getAttribute('aria-pressed'), 'true');
+  assert.equal(choice('Polos').getAttribute('aria-pressed'), 'true');
+  assert.ok(active.querySelector('[aria-label="Remove T-Shirts filter"]'));
+  assert.ok(active.querySelector('[aria-label="Remove Polos filter"]'));
+  assert.match(show.textContent, /Show 2 bundles/);
+
+  choice('Hoodies').click();
+  assert.deepEqual(matched(), [3]);
+  choice('Hoodies').click();
+  assert.deepEqual(matched(), [2, 3]);
+  choice('Jackets').click();
+  assert.deepEqual(matched(), []);
+  assert.match(show.textContent, /Show 0 bundles/);
+  choice('Jackets').click();
+
+  active.querySelector('[aria-label="Remove T-Shirts filter"]').click();
+  assert.deepEqual(matched(), [1, 2, 3]);
+  assert.equal(choice('T-Shirts').getAttribute('aria-pressed'), 'false');
+  assert.equal(choice('Polos').getAttribute('aria-pressed'), 'true');
+  choice('Polos').click();
+  assert.deepEqual(matched(), [0, 1, 2, 3, 4, 5]);
+  assert.match(active.textContent, /No active filters/);
+
+  choice('T-Shirts').click();
+  choice('Polos').click();
+  panel.querySelector('[data-action="reset-filters"]').click();
+  assert.deepEqual(matched(), [0, 1, 2, 3, 4, 5]);
+  assert.equal(choice('T-Shirts').getAttribute('aria-pressed'), 'false');
+  assert.equal(choice('Polos').getAttribute('aria-pressed'), 'false');
+  assert.match(active.textContent, /No active filters/);
+});
+
 test('filter panel reports loading and failure until the catalogue is ready', async t => {
   const dom = new JSDOM(`<!doctype html><main class="bundle-page">
     <section class="hero"></section><section id="bundle-list"><div id="bundle-grid"></div></section>

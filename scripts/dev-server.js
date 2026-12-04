@@ -109,7 +109,7 @@ function proxyApi(req, res) {
     }, (upstreamRes) => {
         const outHeaders = { ...upstreamRes.headers };
         // Same-origin to the browser — no CORS dance needed.
-        delete outHeaders['access-control-allow-origin'];
+        outHeaders['access-control-allow-origin'] = '*';
         delete outHeaders['access-control-allow-credentials'];
         delete outHeaders['access-control-allow-methods'];
         delete outHeaders['access-control-allow-headers'];

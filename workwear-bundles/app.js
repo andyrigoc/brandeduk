@@ -1,7 +1,7 @@
 import {availability, loadBundles, loadComponentOptions, loadDetail, validateSelection} from '../bundle-configurator/bundle-api.js?v=20261125-same-catalogue';
 import {renderFlipCard} from '../bundle-configurator/flip-card.js?v=20261203-pc-basket';
 import {brandLogo} from './brand-logo.js?v=20261201-pc-uneek';
-import {mountBundleFilters} from './filters.js?v=20261204-initial-layout-v2';
+import {mountBundleFilters} from './filters.js?v=20261204-clothing-multi';
 import {fillOptions, sizesFor, skuKey} from '../bundle-configurator/catalogue.js?v=20261116-printonly';
 import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
 

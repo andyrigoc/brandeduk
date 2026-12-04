@@ -7,7 +7,7 @@ const radialCatalog = [
   {id: 'industry', title: 'Industry', iconFile: 'industry', prompt: 'What industry are you in?', multi: true, values: ['Construction', 'Cleaning', 'Hospitality', 'Corporate / Office', 'Education / Leavers', 'Sport & Fitness', 'Logistics']},
   {id: 'team', title: 'Team Size', iconFile: 'team-size', prompt: 'How many people are you buying for?', values: ['1–2', '3–5', '6–10', '11–20', '21–30', '31–50', '51–100', '100+']},
   {id: 'budget', title: 'Budget', iconFile: 'budget', prompt: 'What is your budget?', values: []},
-  {id: 'clothing', title: 'Clothing', iconFile: 'clothing', prompt: 'What type of clothing do you need?', values: ['T-Shirts', 'Polos', 'Hoodies', 'Sweats', 'Jackets', 'Workwear']},
+  {id: 'clothing', title: 'Clothing', iconFile: 'clothing', prompt: 'What type of clothing do you need?', multi: true, values: ['T-Shirts', 'Polos', 'Hoodies', 'Sweats', 'Jackets', 'Workwear']},
   {id: 'purpose', title: 'Purpose', iconFile: 'purpose', prompt: 'What is the main purpose?', values: ['Staff Uniforms', 'New Starter Kits', 'Team / Event', 'Promotional / Branding', 'Workwear / PPE', 'Corporate / Office']},
   {id: 'quantity', title: 'Quantity', iconFile: 'quantity', prompt: 'How many items in total?', values: ['Up to 10', '11–25', '26–50', '51–100', '101–250', '250+']},
   {id: 'season', title: 'Season', iconFile: 'season', prompt: 'When will the uniforms be used?', values: ['Spring', 'Summer', 'Autumn', 'Winter']},
@@ -210,10 +210,10 @@ export function mountBundleFilters({getDeals, onChange, getStatus = () => 'ready
       } else {
         applied[item.id] = applied[item.id] === value ? '' : value;
       }
-      section.open = false;
+      if (item.id !== 'clothing') section.open = false;
       paintPicks();
       onChange();
-      summary.focus({preventScroll: true});
+      if (!section.open) summary.focus({preventScroll: true});
     });
     section.append(summary, options);
     panel.append(section);
@@ -292,10 +292,10 @@ export function mountBundleFilters({getDeals, onChange, getStatus = () => 'ready
 
   function oneMatches(deal, item, filters) {
     const value = filters[item.id] ?? (item.multi ? [] : '');
-    if (item.multi) return !value.length || value.some(choice => industryMatches(deal, choice));
+    if (item.id === 'industry') return !value.length || value.some(choice => industryMatches(deal, choice));
     if (item.id === 'team') return teamMatches(deal, value);
     if (item.id === 'budget') return budgetMatches(deal, value);
-    if (item.id === 'clothing') return clothingMatches(deal, value);
+    if (item.id === 'clothing') return value.every(choice => clothingMatches(deal, choice));
     if (item.id === 'purpose') return purposeMatches(deal, value);
     if (item.id === 'quantity') return quantityMatches(deal, value);
     if (item.id === 'season') return seasonMatches(deal, value);

@@ -11,6 +11,11 @@
     "**/*.sass",
     "**/*.ts"
   ],
+  "liveServer.settings.proxy": {
+    "enable": true,
+    "baseUri": "/__api",
+    "proxyUri": "https://api.brandeduk.com"
+  },
   "chat.tools.terminal.autoApprove": {
     "/^rg -n -i \"model\\|choose colour\\|choose color\\|View all \\.\\*colou\\|colour\" index\\.html brandedukv15-child mobile \\| Select-Object -First 160$/": {
       "approve": true,

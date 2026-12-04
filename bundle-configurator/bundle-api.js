@@ -19,11 +19,15 @@ const CACHE_PREFIX = 'bu-bundles:v1:';
 const memory = new Map();
 
 function apiBase() {
+  const host = location.hostname;
+  // Live Server 5512 has no proxy route. Reuse the BrandedUK dev proxy on 5510.
+  if ((host === 'localhost' || host === '127.0.0.1') && location.port === '5512') {
+    return 'http://127.0.0.1:5510/__api';
+  }
   if (typeof window.resolveBrandedApiBase === 'function') {
     return String(window.resolveBrandedApiBase()).replace(/\/+$/, '');
   }
   if (window.API_BASE_URL) return String(window.API_BASE_URL).replace(/\/+$/, '');
-  const host = location.hostname;
   // Local preview: `npm run dev` proxies /__api to the production API (CORS).
   if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return `${location.origin}/__api`;
   return 'https://api.brandeduk.com';
