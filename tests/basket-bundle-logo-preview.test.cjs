@@ -175,18 +175,19 @@ test('mobile bundle thumbnails remain limited to three', async t => {
   assert.equal(dom.window.document.querySelectorAll('.bundle-line__thumbs img').length, 3);
 });
 
-test('only desktop bundle edit shows a decorative arrow without changing its action', async t => {
+test('phone and desktop bundle edit show the same decorative arrow and retain their action', async t => {
   const desktop = await basketPage(1440);
   const mobile = await basketPage(375, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile');
   t.after(() => { desktop.dom.window.close(); mobile.dom.window.close(); });
-  const button = desktop.dom.window.document.querySelector('.bundle-row-edit');
-  assert.equal(button.textContent.trim(), 'Edit bundle');
-  assert.equal(button.querySelector('svg')?.getAttribute('aria-hidden'), 'true');
-  assert.equal(mobile.dom.window.document.querySelector('.bundle-row-edit svg'), null);
-  let edited;
-  desktop.dom.window.modifyBundle = index => { edited = index; };
-  button.click();
-  assert.equal(edited, 0);
+  for (const {dom} of [desktop, mobile]) {
+    const button = dom.window.document.querySelector('.bundle-row-edit');
+    assert.equal(button.textContent.trim(), 'Edit bundle');
+    assert.equal(button.querySelector('svg')?.getAttribute('aria-hidden'), 'true');
+    let edited;
+    dom.window.modifyBundle = index => { edited = index; };
+    button.click();
+    assert.equal(edited, 0);
+  }
 });
 
 test('bundle edit routes phones and desktop to their own configurator without a redirect loop', () => {

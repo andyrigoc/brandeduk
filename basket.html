@@ -71,7 +71,7 @@
 
     <link rel="stylesheet" href="brandedukv15-child/assets/css/responsive.css?v=20261124-wordmark">
     <link rel="stylesheet" href="brandedukv15-child/assets/css/components/loader.css">
-    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-bundle-accents.css?v=20261204-mobile-card">
+    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-bundle-accents.css?v=20261204-mobile-actions">
     <script type="module" src="brandedukv15-child/assets/js/pages/basket-bundle-accents.js?v=20261204-mobile-card"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1027,6 +1027,9 @@
             letter-spacing: -0.02em;
         }
         .bundle-row-edit {
+            --bundle-edit-blue: #86baed;
+            --bundle-edit-orange: #ea6b19;
+            --bundle-edit-finish: radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.42), transparent 48%), radial-gradient(ellipse at 90% 100%, rgba(255,255,255,.17), transparent 40%), linear-gradient(180deg, rgba(255,255,255,.08), rgba(12,30,59,.035));
             margin-top: 0;
             border: 1px solid #273469;
             background: #fff;
@@ -1038,6 +1041,8 @@
             font-weight: 700;
             cursor: pointer;
         }
+        .bundle-row-edit__face { display: contents; }
+        .bundle-row-edit__face svg { display: none; }
         .bundle-row-edit:hover { background: #f6f7fa; }
         @media (min-width: 1024px) {
             .bundle-row-edit.bundle-row-edit--desktop {
@@ -1049,8 +1054,8 @@
                 padding: 0 16px;
                 border: 1px solid rgba(12, 30, 59, .08);
                 border-radius: 9px;
-                background-color: rgba(234, 107, 25, .87);
-                background-image: radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.42), transparent 48%), radial-gradient(ellipse at 90% 100%, rgba(255,255,255,.17), transparent 40%), linear-gradient(180deg, rgba(255,255,255,.08), rgba(12,30,59,.035));
+                background-color: var(--bundle-edit-blue);
+                background-image: var(--bundle-edit-finish);
                 -webkit-backdrop-filter: blur(12px);
                 backdrop-filter: blur(12px);
                 box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(12,30,59,.08), 0 4px 12px rgba(12,30,59,.10);
@@ -1058,13 +1063,13 @@
                 font: 700 13px/1.2 'DM Sans', Arial, sans-serif;
                 transition: background-color 300ms ease, transform 150ms ease, box-shadow 300ms ease;
             }
-            .bundle-row-edit--desktop svg { width: 16px; height: 16px; flex-shrink: 0; transition: transform 300ms cubic-bezier(.2,.75,.25,1); }
-            .bundle-row-edit--desktop:focus-visible { background-color: rgba(134,186,237,.87); outline: 3px solid #0c1e3b; outline-offset: 3px; }
+            .bundle-row-edit--desktop svg { display: block; width: 16px; height: 16px; flex-shrink: 0; transition: transform 300ms cubic-bezier(.2,.75,.25,1); }
+            .bundle-row-edit--desktop:focus-visible { background-color: var(--bundle-edit-orange); outline: 3px solid #0c1e3b; outline-offset: 3px; }
             .bundle-row-edit--desktop:focus-visible svg { transform: translateX(4px); }
-            .bundle-row-edit--desktop:active { background-color: rgba(134,186,237,.87); transform: scale(.98); }
+            .bundle-row-edit--desktop:active { background-color: var(--bundle-edit-orange); transform: scale(.98); }
         }
         @media (min-width: 1024px) and (hover: hover) {
-            .bundle-row-edit.bundle-row-edit--desktop:hover { background-color: rgba(134,186,237,.87); box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(12,30,59,.08), 0 6px 16px rgba(12,30,59,.12); }
+            .bundle-row-edit.bundle-row-edit--desktop:hover { background-color: var(--bundle-edit-orange); box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(12,30,59,.08), 0 6px 16px rgba(12,30,59,.12); }
             .bundle-row-edit--desktop:hover svg { transform: translateX(4px); }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -5438,7 +5443,7 @@
                         </div>
                         <div class="bundle-line__price">${priceText}<small>excl. VAT</small></div>
                         <div class="bundle-line__actions">
-                            <button type="button" class="bundle-row-edit${canPreviewBundleLogo() ? ' bundle-row-edit--desktop' : ''}" onclick="modifyBundle(${index})">Edit bundle${canPreviewBundleLogo() ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>' : ''}</button>
+                            <button type="button" class="bundle-row-edit${canPreviewBundleLogo() ? ' bundle-row-edit--desktop' : ''}" onclick="modifyBundle(${index})"><span class="bundle-row-edit__face">Edit bundle<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></span></button>
                             <button type="button" class="item-row-remove" onclick="removeItem(${index})">Remove</button>
                         </div>
                     </article>

@@ -38,11 +38,50 @@
 
         .bundle-line .bundle-line__actions {
             grid-area: actions;
-            justify-content: flex-start;
+            justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
         }
         .bundle-line .bundle-line__actions button { min-height: 44px; margin: 0; }
+
+        .bundle-line .bundle-line__actions .bundle-row-edit {
+            display: inline-flex;
+            align-items: center;
+            padding: 0;
+            border: 0;
+            background: transparent;
+        }
+        .bundle-line .bundle-row-edit__face {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-sizing: border-box;
+            height: 24px;
+            padding: 0 10px;
+            border: 1px solid rgba(12, 30, 59, .08);
+            border-radius: 6px;
+            color: #0c1e3b;
+            background-color: var(--bundle-edit-blue);
+            background-image: var(--bundle-edit-finish);
+            font: 700 13px/1.2 'DM Sans', Arial, sans-serif;
+        }
+        .bundle-line .bundle-row-edit__face svg { display: block; width: 14px; height: 14px; }
+        .bundle-line .bundle-row-edit:active .bundle-row-edit__face,
+        .bundle-line .bundle-row-edit:focus-visible .bundle-row-edit__face { background-color: var(--bundle-edit-orange); }
+        @media (hover: hover) {
+            .bundle-line .bundle-row-edit:hover .bundle-row-edit__face { background-color: var(--bundle-edit-orange); }
+        }
+
+        .bundle-line .bundle-line__actions .item-row-remove {
+            width: 64px;
+            padding: 0;
+            font-size: 12px;
+            font-weight: 400;
+            text-align: center;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+        }
     }
 }
