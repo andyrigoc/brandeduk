@@ -534,6 +534,8 @@ test('bundle groups reflect included products and advance only on request', asyn
     'Completing a group must not advance automatically');
   assert.equal(quantity().value, '1');
   assert.equal(button('increase').disabled, true, 'Plus must be disabled when the group is full');
+  const itemsBadge = () => window.document.querySelector('#flow-progress [aria-current="step"] .bbp-step-num');
+  assert.equal(itemsBadge().textContent, '2', 'Completing just the first group must not complete Items');
   const unusedSize = content.querySelector('[data-quantity="L"]');
   assert.equal(unusedSize.disabled, true, 'An unselected size must be disabled at the limit');
   assert.ok(unusedSize.closest('.bbp-size').classList.contains('is-unavailable'));
@@ -562,6 +564,11 @@ test('bundle groups reflect included products and advance only on request', asyn
   quantity().value = '9';
   quantity().dispatchEvent(new window.Event('input', {bubbles: true}));
   assert.equal(quantity().value, '2', 'The last group must also enforce its limit');
+  assert.equal(itemsBadge().textContent, '✓', 'Items must show the tick before leaving the editor');
+  button('decrease').click();
+  assert.equal(itemsBadge().textContent, '2', 'Removing a required item must clear the tick immediately');
+  button('increase').click();
+  assert.equal(itemsBadge().textContent, '✓');
   assert.equal(button('increase').disabled, true);
   assert.ok(reset(), 'Reset must be available on Items');
 

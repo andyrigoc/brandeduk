@@ -715,6 +715,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       const colours = (variants.colours || []).map(name => ({name, image: variants.images.get(name) || ''}));
       const shot = selected ? (variants.images.get(selected) || product.image || '') : (product.image || '');
       const sizes = sortSizes(sizesFor(variants, selected));
+      const desktop = window.innerWidth >= 1024;
+      const singleSize = desktop && sizes.length === 1;
       const swatches = colours.map(entry => `
         <button class="bbp-swatch${selected === entry.name ? ' is-selected' : ''}" type="button" data-action="colour"
           data-colour="${escape(entry.name)}" data-code="${escape(code)}" aria-pressed="${selected === entry.name}" title="${escape(entry.name)}">
@@ -722,7 +724,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         </button>`).join('');
       const sizeHtml = sizes.map(size => {
         const label = escape(size);
-        return `<label class="bbp-size"><span>${label}</span><span class="bbp-qty">
+        return `<label class="bbp-size">${singleSize ? '<span class="bbp-size-caption">Size</span><span class="bbp-qty-caption">Quantity</span>' : ''}<span class="bbp-size-label">${label}</span><span class="bbp-qty">
           <button type="button" data-action="decrease" data-size="${label}" data-code="${escape(code)}" aria-label="Decrease ${label}">−</button>
           <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${label}" data-code="${escape(code)}"
             aria-label="${label} quantity" value="${quantityFor(code, size)}">
@@ -734,15 +736,16 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         : '';
       const brand = product.brand || '';
       const logo = brandLogo(brand);
+      const brandMark = brand ? `<div class="bbp-product-brand">${logo
+        ? `<img src="${escape(logo)}" alt="${escape(brand)}">` : `<span>${escape(brand)}</span>`}</div>` : '';
+      const colourLabel = `<p class="bbp-size-colour">Colour: <strong>${escape(selected || 'Choose a colour')}</strong></p>`;
       return `<article class="bbp-product">
         <div class="bbp-product-main">
           <figure class="bbp-shot">${shot
             ? `<img src="${escape(shot)}" alt="${escape(product.name + ' in ' + (selected || 'the selected colour'))}">`
             : '<span class="bbp-shot-empty" aria-hidden="true"></span>'}</figure>
           <div class="bbp-product-copy">
-            <div class="bbp-product-brand">${logo
-              ? `<img src="${escape(logo)}" alt="${escape(brand)}">`
-              : (brand ? `<span>${escape(brand)}</span>` : '')}</div>
+            ${desktop ? '' : brandMark}
             <h4>${escape(product.name)}</h4>
             <p class="bbp-colour-name">${escape(selected || 'Choose a colour')}</p>
             <div class="bbp-swatch-row">
@@ -754,9 +757,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         <aside class="bbp-size-panel">
           <div class="bbp-size-heading">
             ${shot ? `<img src="${escape(shot)}" alt="" aria-hidden="true">` : '<span class="bbp-size-thumb-empty" aria-hidden="true"></span>'}
-            <strong>${escape(product.name)}</strong>
+            ${desktop ? `<div class="bbp-size-title"><strong>${escape(product.name)}</strong>${colourLabel}</div>${brandMark}` : `<strong>${escape(product.name)}</strong>`}
           </div>
-          <p class="bbp-size-colour">Colour: <strong>${escape(selected || 'Choose a colour')}</strong></p>
+          ${desktop ? '' : colourLabel}
           <div class="bbp-sizes">${sizeHtml}</div>
           ${linesBlock}
         </aside>
@@ -948,15 +951,16 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       }
       const selected = get('selected-lines');
       if (selected) {
-        const otherSelections = group.items.flatMap(item =>
+        const desktop = window.innerWidth >= 1024;
+        const selections = group.items.flatMap(item =>
           (draft.selections[item.code] || [])
-            .filter(line => item.code !== draft.activeCode || line.colour !== draft.colours[draft.activeCode])
+            .filter(line => desktop || item.code !== draft.activeCode || line.colour !== draft.colours[draft.activeCode])
             .map(line => ({code: item.code, ...line})));
-        selected.innerHTML = otherSelections.length ? `
-          <span>Already selected (click to edit):</span>
-          ${otherSelections.map(line => `<button class="allocation" type="button" data-action="edit-selection"
+        selected.innerHTML = selections.length ? `
+          <span>${desktop ? 'Selected items' : 'Already selected (click to edit):'}</span>
+          ${selections.map(line => `<button class="allocation" type="button" data-action="edit-selection"
             data-code="${escape(line.code)}" data-colour="${escape(line.colour)}">
-            ${group.items.length > 1 ? `${escape(catalogue[line.code]?.name || line.code)} · ` : ''}${escape(line.colour)} · ${escape(line.size)} ×${line.quantity}
+            <span>${group.items.length > 1 ? `${escape(catalogue[line.code]?.name || line.code)} · ` : ''}${escape(line.colour)} · ${escape(line.size)}</span> <b>×${line.quantity}</b>
           </button>`).join('')}` : '';
       }
       refreshFooter();
@@ -972,11 +976,18 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       code = code || draft.activeCode;
       const variants = draft.variants.get(code);
       if (!variants || !variants.colours.includes(colour)) return;
+      const scrollTop = stepContent.querySelector('.bbp-swatch-row')?.scrollTop || 0;
       draft.colours[code] = colour;
       draft.activeCode = code;
       draft.activeGroup = groupFor(code).key;
       renderStep();
-      stepContent.querySelector('[data-colour][aria-pressed="true"]')?.focus({preventScroll: true});
+      const palette = stepContent.querySelector('.bbp-swatch-row');
+      if (palette && scrollTop) palette.scrollTop = scrollTop;
+      const swatch = stepContent.querySelector('.bbp-swatch[aria-pressed="true"]');
+      swatch?.focus({preventScroll: true});
+      if (swatch && palette && palette.scrollHeight > palette.clientHeight) {
+        swatch.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'});
+      }
     }
     function decorationChosen() {
       return true;
@@ -1326,6 +1337,12 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         const group = activeGroup();
         const groupDone = groupAllocated(group) === group.target;
         const allDone = quantitiesComplete();
+        const currentStep = get('flow-progress').querySelector('[aria-current="step"]');
+        if (currentStep && window.innerWidth >= 1024) {
+          currentStep.classList.toggle('is-complete', allDone);
+          currentStep.classList.toggle('is-active', !allDone);
+          currentStep.querySelector('.bbp-step-num').textContent = allDone ? '✓' : '2';
+        }
         if (draft.itemView === 'summary' || allDone) {
           label = editingReview() && draft.itemView !== 'summary' ? 'Continue to items' : 'Continue to logo';
           ready = allDone;
