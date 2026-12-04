@@ -1,4 +1,4 @@
-@media (min-width: 1024px) {
+@media (max-width: 699px), (min-width: 1024px) {
     .has-bundle-accents .bundle-line[data-bundle-theme="construction"] { --bundle-accent: #f0c419; }
     .has-bundle-accents .bundle-line[data-bundle-theme="hospitality"] { --bundle-accent: #7a2f3d; }
     .has-bundle-accents .bundle-line[data-bundle-theme="cleaning"] { --bundle-accent: #2a9b8f; }
@@ -6,5 +6,43 @@
 
     .has-bundle-accents .bundle-line {
         border-left: 5px solid var(--bundle-accent, #e6ebf2);
+    }
+
+    @media (max-width: 699px) {
+        .basket-item-row--bundle .bundle-line {
+            grid-template:
+                "title   title   price"   auto
+                "thumbs  count   artwork" auto
+                "actions actions actions" auto / auto minmax(0, 1fr) max-content;
+            gap: 8px;
+            padding: 12px;
+        }
+
+        .bundle-line .bundle-line__copy { display: contents; }
+        .bundle-line .bundle-line__copy h3 { grid-area: title; align-self: start; overflow-wrap: anywhere; }
+        .bundle-line .bundle-line__price { grid-area: price; align-self: start; white-space: nowrap; }
+        .bundle-line .bundle-line__copy p { grid-area: count; margin: 0; }
+
+        .bundle-line .bundle-line__thumbs {
+            grid-area: thumbs;
+            align-items: center;
+            gap: 3px;
+            min-height: 44px;
+        }
+        .bundle-line .bundle-line__thumbs:empty { display: none; }
+        .bundle-line .bundle-line__thumbs img { width: 36px; height: 36px; }
+
+        .bundle-line .bundle-line__artwork { grid-area: artwork; justify-self: end; }
+        .bundle-line .bundle-shop-card__logo { width: 64px; height: 40px; margin: 0; }
+        .bundle-line .bundle-shop-card__logo-label { width: 64px; margin-top: 2px; }
+
+        .bundle-line .bundle-line__actions {
+            grid-area: actions;
+            justify-content: flex-start;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .bundle-line .bundle-line__actions button { min-height: 44px; margin: 0; }
     }
 }

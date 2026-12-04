@@ -137,6 +137,20 @@ test('mobile bundle logo preview remains noninteractive', async t => {
   assert.equal(dom.window.document.getElementById('placementPreviewModal').getAttribute('aria-hidden'), 'true');
 });
 
+test('basket shows the bundle artwork without displaying or deleting its filename', async t => {
+  for (const width of [390, 1440]) {
+    const {dom, lines} = await basketPage(width);
+    t.after(() => dom.window.close());
+    const rows = dom.window.document.querySelectorAll('.bundle-line');
+    for (const [i, row] of Array.from(rows).entries()) {
+      const artwork = lines[i].logos?.[0] || lines[i].selection.logo;
+      assert.ok(!row.textContent.includes(artwork.filename), `${width}px basket displays ${artwork.filename}`);
+      assert.equal(row.querySelector('.bundle-shop-card__logo-art').getAttribute('src'), artwork.logo);
+    }
+    assert.equal(dom.window.localStorage.getItem('quoteBasket'), JSON.stringify(lines));
+  }
+});
+
 test('a wide mobile device keeps its original bundle logo preview', async t => {
   const {dom} = await basketPage(1200, 'Mozilla/5.0 (Linux; Android 14; Mobile)');
   t.after(() => dom.window.close());
@@ -236,6 +250,6 @@ test('PC basket retains saved card colours and resolves legacy bundles without c
   assert.equal(rows[1].dataset.bundleTheme, 'logistics', 'Existing basket bundles must recover their catalogue colour');
   assert.ok(container.classList.contains('has-bundle-accents'));
   applyBundleAccents(container, [], false);
-  assert.equal(container.classList.contains('has-bundle-accents'), false, 'Mobile must not acquire the PC accent');
+  assert.equal(container.classList.contains('has-bundle-accents'), false, 'Disabling accents must leave tablet styling alone');
   assert.equal(dom.window.localStorage.getItem('quoteBasket'), JSON.stringify(lines));
 });

@@ -71,8 +71,8 @@
 
     <link rel="stylesheet" href="brandedukv15-child/assets/css/responsive.css?v=20261124-wordmark">
     <link rel="stylesheet" href="brandedukv15-child/assets/css/components/loader.css">
-    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-bundle-accents.css?v=20261202">
-    <script type="module" src="brandedukv15-child/assets/js/pages/basket-bundle-accents.js?v=20261202"></script>
+    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-bundle-accents.css?v=20261204-mobile-card">
+    <script type="module" src="brandedukv15-child/assets/js/pages/basket-bundle-accents.js?v=20261204-mobile-card"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -968,7 +968,6 @@
         .bundle-line__copy { min-width: 0; }
         .bundle-line__copy h3 { margin: 0; color: #0C1E3B; font-size: 16px; }
         .bundle-line__copy p { margin: 2px 0 0; color: #526178; font-size: 13px; }
-        .bundle-line__logo { color: #178a4a; font-weight: 750; }
         .bundle-line__price { text-align: right; color: #0C1E3B; font-size: 18px; font-weight: 800; }
         .bundle-line__price small { display: block; color: #667085; font-size: 11px; font-weight: 650; }
         .bundle-line__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 16px; }
@@ -5426,7 +5425,6 @@
                 const logoHtml = !logoImage ? '' : canPreviewBundleLogo()
                     ? `<button type="button" class="bundle-shop-card__logo is-zoomable" aria-label="View logo larger" title="View logo larger" onclick="if (canPreviewBundleLogo()) openImagePreview(this.querySelector('img').src, 'Your logo', 'Logo preview', true)">${logoImage}</button>`
                     : `<div class="bundle-shop-card__logo">${logoImage}</div>${usesMobileBundleBuilder() ? '<span class="bundle-shop-card__logo-label">FREE LOGO</span>' : ''}`;
-                const logoName = logo ? (logo.filename || logo.name || 'Uploaded logo') : '';
                 html += `
                 <div class="basket-item-row basket-item-row--bundle" data-index="${index}" data-line-type="bundle">
                     <article class="bundle-line${logoSrc ? ' bundle-line--has-logo' : ''}" data-bundle-id="${escapeAttr(item.bundleSlug || item.bundleId || '')}" data-bundle-accent="${escapeAttr(item.bundleAccent || '')}">
@@ -5436,8 +5434,7 @@
                         <div class="bundle-line__copy">
                             <h3>${title}</h3>
                             <p>${count || 1} item${(count || 1) === 1 ? '' : 's'}</p>
-                            ${logoName ? `<p class="bundle-line__logo">Logo: ${escapeAttr(logoName)}</p>` : ''}
-                            ${logoHtml}
+                            ${logoHtml ? `<div class="bundle-line__artwork">${logoHtml}</div>` : ''}
                         </div>
                         <div class="bundle-line__price">${priceText}<small>excl. VAT</small></div>
                         <div class="bundle-line__actions">

@@ -1,9 +1,9 @@
 import {loadBundles} from '../../../../bundle-configurator/bundle-api.js?v=20261125-same-catalogue';
 import {accentTheme} from '../../../../bundle-configurator/flip-card.js?v=20261202-brand-logos';
 
-export function applyBundleAccents(container, deals = [], desktop = true) {
-    container.classList.toggle('has-bundle-accents', desktop);
-    if (!desktop) return false;
+export function applyBundleAccents(container, deals = [], enabled = true) {
+    container.classList.toggle('has-bundle-accents', enabled);
+    if (!enabled) return false;
     const themes = new Map();
     [...deals].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0)).forEach((deal, index) => {
         const theme = accentTheme(deal, index);
@@ -31,13 +31,13 @@ const container = globalThis.document?.getElementById('basketItemsList');
 if (container) {
     let catalogue;
     let request;
+    const showAccents = () => window.matchMedia('(max-width: 699px)').matches || window.canPreviewBundleLogo();
     const refresh = async () => {
-        const desktop = window.canPreviewBundleLogo();
-        if (!applyBundleAccents(container, catalogue, desktop) || request) return;
+        if (!applyBundleAccents(container, catalogue, showAccents()) || request) return;
         request = loadBundles();
         try {
             catalogue = await request;
-            applyBundleAccents(container, catalogue, window.canPreviewBundleLogo());
+            applyBundleAccents(container, catalogue, showAccents());
         } catch (error) {
             console.error('Could not load bundle card colours for the basket.', error);
         }
