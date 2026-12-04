@@ -12,6 +12,8 @@ const CHECKOUT_SESSION_ENDPOINT = `${API_BASE_URL}/api/quotes/stripe/checkout-se
 const CREATE_ORDER_ENDPOINT = `${API_BASE_URL}/api/checkout/create-order`;
 const VAT_RATE = 0.20;
 const DIGITIZING_FEE_PER_DESIGN = 25;
+// Screen printing: one screen per print group (same logo + position), 1 colour assumed.
+const SCREEN_SETUP_FEE_PER_COLOUR = 40;
 const BASKET_URL = '/basket';
 
 function isLocalApiBase() {
@@ -471,6 +473,7 @@ function calculateBasketTotals(basket) {
     let totalQuantity = 0;
     const customizations = [];
     const uniqueEmbLogos = new Set();
+    const uniqueScreenSetups = new Set();
     const quantitiesByCode = getQuantitiesByProductCode(basket);
 
     basket.forEach(item => {
@@ -497,6 +500,10 @@ function calculateBasketTotals(basket) {
                 && (customization.logo || customization.logoData || customization.hasLogo)
             ) {
                 uniqueEmbLogos.add(designKey);
+            }
+            if (String(customization.method || '').toLowerCase() === 'screen') {
+                const artworkKey = customization.logoId ? `id:${customization.logoId}` : designKey;
+                uniqueScreenSetups.add(artworkKey + '|' + String(customization.position || '').toLowerCase());
             }
 
             customizations.push({
@@ -543,7 +550,10 @@ function calculateBasketTotals(basket) {
     });
 
     const embroideryDesignCount = uniqueEmbLogos.size;
-    const digitizingFee = embroideryDesignCount * DIGITIZING_FEE_PER_DESIGN;
+    const screenSetupCount = uniqueScreenSetups.size;
+    // All one-off setup fees (embroidery digitising + screen print setup).
+    const digitizingFee = embroideryDesignCount * DIGITIZING_FEE_PER_DESIGN
+        + screenSetupCount * SCREEN_SETUP_FEE_PER_COLOUR;
     const order = window.brandedOrderTotals(garmentCost + customizationCost + digitizingFee, totalQuantity);
 
     return {
@@ -551,6 +561,7 @@ function calculateBasketTotals(basket) {
         customizationCost,
         digitizingFee,
         embroideryDesignCount,
+        screenSetupCount,
         totalQuantity,
         goodsExVat: order.goodsExVat,
         goodsVatAmount: order.goodsVatAmount,
@@ -626,6 +637,7 @@ function normalizeMethod(method) {
     const value = String(method || '').toLowerCase();
     if (value === 'embroidery') return 'Embroidery';
     if (value === 'print') return 'Print';
+    if (value === 'screen') return 'Screen Print';
     if (value === 'text') return 'Text';
     return method || '';
 }

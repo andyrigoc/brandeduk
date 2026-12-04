@@ -2526,6 +2526,10 @@ function preferLocalPositionImage(productSlug, positionKey, remoteUrl) {
 
 function rewriteCustomizationConfigImages(config, productSlug) {
   if (!config || !Array.isArray(config.positions)) return config;
+  // Nape of Neck is not offered on any product.
+  config.positions = config.positions.filter((position) => !/nape/i.test(
+    `${position?.slug || ""} ${position?.name || ""} ${position?.label || ""}`
+  ));
   const slug = normalizeAssetProductSlug(productSlug) || currentLocalAssetProductSlug();
   config.positions.forEach((position) => {
     const key = position?.slug || position?.label || "";

@@ -942,6 +942,8 @@ window.refreshPage4Summary = fillPage4Summary;
 
 var P4_METHOD_RANK = { yes: 0, poa: 1, no: 2 };
 // embroideryVoa: special request path (customer note first; staff confirms — e.g. back embroidery).
+// screen (screen printing): yes = supported, poa = conditional (fabric/ink check first),
+// no = unsupported (embroidery is the preferred method).
 var P4_CATEGORY_METHODS = {
     tshirts: { dtf: 'yes', screen: 'yes', embroidery: 'poa' },
     'vests-t-shirt': { dtf: 'yes', screen: 'yes', embroidery: 'poa' },
@@ -950,16 +952,16 @@ var P4_CATEGORY_METHODS = {
     hoodies: { dtf: 'yes', screen: 'yes', embroidery: 'yes' },
     shirts: { dtf: 'yes', screen: 'poa', embroidery: 'yes' },
     fleece: { dtf: 'poa', screen: 'no', embroidery: 'yes', embroideryVoa: 'yes' },
-    softshells: { dtf: 'yes', screen: 'no', embroidery: 'yes', embroideryVoa: 'yes' },
-    jackets: { dtf: 'poa', screen: 'no', embroidery: 'yes', embroideryVoa: 'yes' },
+    softshells: { dtf: 'yes', screen: 'poa', embroidery: 'yes', embroideryVoa: 'yes' },
+    jackets: { dtf: 'poa', screen: 'poa', embroidery: 'yes', embroideryVoa: 'yes' },
     'gilets-body-warmers': { dtf: 'poa', screen: 'no', embroidery: 'yes' },
-    'safety-vests': { dtf: 'yes', screen: 'yes', embroidery: 'poa' },
-    trousers: { dtf: 'poa', screen: 'no', embroidery: 'yes' },
-    shorts: { dtf: 'poa', screen: 'no', embroidery: 'yes' },
-    sweatpants: { dtf: 'poa', screen: 'no', embroidery: 'poa' },
+    'safety-vests': { dtf: 'yes', screen: 'poa', embroidery: 'poa' },
+    trousers: { dtf: 'poa', screen: 'poa', embroidery: 'yes' },
+    shorts: { dtf: 'poa', screen: 'yes', embroidery: 'yes' },
+    sweatpants: { dtf: 'poa', screen: 'yes', embroidery: 'poa' },
     aprons: { dtf: 'yes', screen: 'yes', embroidery: 'yes' },
     bags: { dtf: 'yes', screen: 'yes', embroidery: 'yes' },
-    caps: { dtf: 'poa', screen: 'no', embroidery: 'yes' },
+    caps: { dtf: 'poa', screen: 'poa', embroidery: 'yes' },
     hats: { dtf: 'poa', screen: 'no', embroidery: 'yes' },
     beanies: { dtf: 'no', screen: 'no', embroidery: 'yes' }
 };
@@ -1035,14 +1037,21 @@ var P4_PRODUCT_TYPE_ALIASES = {
     sweatpants: 'sweatpants',
     joggers: 'sweatpants'
 };
+// Later entries win, so the screen-printing exclusions sit at the end.
 var P4_NAME_METHOD_OVERRIDES = [
     { pattern: /premium|heavy|ultra|ring ?spun/i, rules: { embroidery: 'yes' } },
-    { pattern: /performance|technical|polyester|breathable|active|training/i, rules: { screen: 'poa' } },
-    { pattern: /oxford|formal|dress shirt|blouse/i, rules: { dtf: 'poa', screen: 'no' } },
+    { pattern: /rugby|long ?sleeve|tank ?top|\bjoggers?\b|tote|canvas|cotton (?:apron|bag|workwear)/i, rules: { screen: 'yes' } },
+    { pattern: /performance|technical|polyester|breathable|active|training|sport|football/i, rules: { screen: 'poa' } },
+    { pattern: /\bhi[\s\-_]?vi[sz]|\bhigh[\s\-_]?vi[sz]|\bhivis\b|\bhiviz\b/i, rules: { screen: 'poa' } },
+    { pattern: /oxford|formal|dress shirt|blouse/i, rules: { dtf: 'poa', screen: 'poa' } },
+    { pattern: /softshell|windbreaker|wind ?shirt|bomber/i, rules: { dtf: 'yes', screen: 'poa' } },
+    { pattern: /waterproof|rain ?(?:jacket|coat|suit)|parka/i, rules: { dtf: 'poa', screen: 'poa' } },
+    { pattern: /overall|coverall|boiler ?suit|dungaree|work(?:wear)? trousers?/i, rules: { screen: 'poa' } },
+    { pattern: /backpack|rucksack|gym ?bag|holdall|sports? bag|kit ?bag/i, rules: { screen: 'poa' } },
     { pattern: /\bknit|jumper|cardigan/i, rules: { dtf: 'poa', screen: 'no', embroidery: 'yes' } },
     { pattern: /\bwool\b/i, rules: { dtf: 'no', screen: 'no', embroidery: 'poa' } },
-    { pattern: /softshell|windbreaker|wind ?shirt|bomber/i, rules: { dtf: 'yes' } },
-    { pattern: /waterproof|padded|puffer|parka|quilted|insulated|down\b/i, rules: { dtf: 'poa', screen: 'no' } },
+    { pattern: /padded|puffer|quilted|insulated|down\b|body ?warmer/i, rules: { dtf: 'poa', screen: 'no' } },
+    { pattern: /micro ?fleece|sherpa|beanie|towel|bath ?robe|dressing gown/i, rules: { screen: 'no' } },
     { pattern: /baby|bodysuit/i, rules: { embroidery: 'no' } }
 ];
 var P4_POSITION_METHODS = {
@@ -1474,6 +1483,22 @@ function page4ApiBases() {
     return bases;
 }
 
+// Nape of Neck is not offered on any product.
+function p4IsNapeOfNeckPosition(position) {
+    if (!position) return false;
+    return /nape/i.test(String(position.slug || '') + ' ' + String(position.name || '') + ' ' + String(position.label || ''));
+}
+
+function p4WithoutNapeOfNeck(body) {
+    var config = body && (body.data || body);
+    if (config && Array.isArray(config.positions)) {
+        config.positions = config.positions.filter(function (position) {
+            return !p4IsNapeOfNeckPosition(position);
+        });
+    }
+    return body;
+}
+
 function page4FetchCustomizationConfig(target) {
     var path = '/api/customization-config/' + encodeURIComponent(target.slug);
     if (target.subtype) path += '?subtype=' + encodeURIComponent(target.subtype);
@@ -1485,6 +1510,7 @@ function page4FetchCustomizationConfig(target) {
                 if (!response.ok) throw new Error('status ' + response.status);
                 return response.json();
             })
+            .then(p4WithoutNapeOfNeck)
             .catch(function () { return attempt(index + 1); });
     }
     return attempt(0);
@@ -2158,6 +2184,7 @@ function p4ClearCardLogo(position) {
 
 function p4CardMethod(card, preferred) {
     if (preferred === 'embroidery-voa') preferred = '';
+    if (preferred === 'screen' && p4ScreenStatus(card) !== 'no') return 'screen';
     if (preferred && card.querySelector('.price-badge[data-method="' + preferred + '"]:not(.poa-badge):not(.price-emb-voa)')) return preferred;
     var first = card.querySelector('.price-badge:not(.poa-badge):not(.price-emb-voa)');
     return first ? first.dataset.method : 'embroidery';
@@ -2318,6 +2345,38 @@ function p4ExistingEmbroideryLogosInBasket() {
     return found;
 }
 
+function p4ExistingScreenLogosInBasket() {
+    var product = window.productData || {};
+    var code = product.code || product.sku || '';
+    var colour = window.selectedColour || '';
+    var found = {};
+    var basket = [];
+    try { basket = loadQuoteBasket(); } catch (error) {}
+    basket.forEach(function (item) {
+        var itemCode = item.code || item.productCode || '';
+        var itemColour = item.color || item.colour || '';
+        if (itemCode === code && itemColour === colour) return;
+        (item.logos || []).forEach(function (logo) {
+            if (String(logo.method || '').toLowerCase() !== 'screen') return;
+            if (logo.logo) found[p4ScreenGroupKey(logo.logo, logo.position, logo.logoId)] = true;
+        });
+    });
+    return found;
+}
+
+// One screen setup per print group (logo + position; 1 colour assumed, the
+// team confirms the real number of colours from the artwork).
+function p4ScreenSetupCost() {
+    var unique = {};
+    Object.keys(window.p4Assignments || {}).forEach(function (pos) {
+        var assignment = window.p4Assignments[pos];
+        if (!assignment || assignment.method !== 'screen' || !assignment.dataUrl) return;
+        unique[p4ScreenGroupKey(assignment.dataUrl, pos)] = true;
+    });
+    var already = p4ExistingScreenLogosInBasket();
+    return Object.keys(unique).filter(function (src) { return !already[src]; }).length * P4_SCREEN_SETUP_PER_COLOUR;
+}
+
 function p4EmbroiderySetupCost() {
     var fee = Number(window.p4Pricing.embroidery.digitisingFeePerDesign);
     if (!Number.isFinite(fee)) fee = 25;
@@ -2358,7 +2417,7 @@ function p4UpdateSummary() {
         logoUnit += rate;
     });
     var logo = logoUnit * qty;
-    var setup = p4EmbroiderySetupCost();
+    var setup = p4EmbroiderySetupCost() + p4ScreenSetupCost();
     var ex = products + logo + setup;
     var vat = ex * 0.2;
     var money = function (n) { return '£' + n.toFixed(2); };
@@ -2387,51 +2446,249 @@ function p4CardMethods(card) {
     return methods;
 }
 
-function p4ShowMethodPopup(card, src, filename, sourceMethod) {
-    var methods = p4CardMethods(card);
-    if (!methods.length) return;
-    if (methods.length === 1) {
-        p4RememberLogo(src, methods[0].method, filename, sourceMethod || methods[0].method);
-        p4AssignLogo(card.dataset.position, src, methods[0].method, filename, sourceMethod || methods[0].method);
-        return;
+// ---------- Decoration choice: Screen print / Embroidery / DTF ----------
+// Screen printing needs at least 25 garments in the same print group: the same
+// logo in the same position. Garment type, brand, size and colour may differ,
+// but every garment must be screen-print compatible. Priced on the standard
+// print bands, plus a one-off screen setup per group (1 colour assumed).
+var P4_SCREEN_MIN_QTY = 25;
+var P4_SCREEN_SETUP_PER_COLOUR = 40;
+var P4_PRINT_FAMILY = { print: true, dtf: true, screen: true };
+
+function p4CurrentTypeSlug() {
+    try {
+        return customizationConfigTarget(window.productData || window.currentOrderProduct || {}).slug || '';
+    } catch (error) {
+        return '';
     }
+}
+
+function p4ItemScreenStatus(item) {
+    if (!item) return 'no';
+    try {
+        return page4CategoryRules({
+            name: item.name || item.productName || '',
+            productType: item.customizationType || item.productType || '',
+            category: item.category || ''
+        }).screen || 'yes';
+    } catch (error) {
+        return 'no';
+    }
+}
+
+// Stable artwork identity. Basket logos carry a logoId (fingerprint of the
+// original data URL); their src is a blob URL that changes between page loads.
+function p4LogoIdentity(src, logoId) {
+    if (logoId) return String(logoId);
+    var text = String(src || '');
+    if (!text) return '';
+    var storage = window.BrandedQuoteStorage;
+    if (/^data:/i.test(text) && storage && typeof storage.fingerprint === 'function') {
+        try { return storage.fingerprint(text); } catch (error) {}
+    }
+    var basket = [];
+    try { basket = loadQuoteBasket() || []; } catch (error) {}
+    for (var i = 0; i < basket.length; i++) {
+        var logos = (basket[i] && basket[i].logos) || [];
+        for (var j = 0; j < logos.length; j++) {
+            if (logos[j] && logos[j].logo === text && logos[j].logoId) return String(logos[j].logoId);
+        }
+    }
+    return text;
+}
+
+function p4ScreenGroupKey(src, position, logoId) {
+    var key = page4NormalizePositionKey(position) || String(position || '');
+    return p4LogoIdentity(src, logoId) + '|' + key;
+}
+
+// Basket lines other than the ones being customised now (same code + colour).
+function p4OtherBasketLines() {
+    var product = window.productData || {};
+    var code = product.code || product.sku || '';
+    var colour = String(window.selectedColour || '').toLowerCase();
+    var basket = [];
+    try { basket = loadQuoteBasket() || []; } catch (error) {}
+    return basket.filter(function (item) {
+        if (!item || item.lineType === 'bundle') return false;
+        var itemCode = item.code || item.productCode || '';
+        var itemColour = String(item.color || item.colour || '').toLowerCase();
+        return !(itemCode === code && itemColour === colour);
+    });
+}
+
+// group: garments sharing this logo + position; others: compatible garments
+// already in the basket with a printed logo on a different setup.
+function p4ScreenGroupInfo(src, position) {
+    var target = p4ScreenGroupKey(src, position);
+    var group = p4ProductQty();
+    var others = 0;
+    p4OtherBasketLines().forEach(function (item) {
+        if (p4ItemScreenStatus(item) === 'no') return;
+        var qty = Number(item.qty || item.quantity || 0) || 0;
+        var inGroup = false;
+        var printed = false;
+        (item.logos || []).forEach(function (logo) {
+            if (!P4_PRINT_FAMILY[String(logo.method || '').toLowerCase()]) return;
+            printed = true;
+            if (src && p4ScreenGroupKey(logo.logo, logo.position, logo.logoId) === target) inGroup = true;
+        });
+        if (inGroup) group += qty;
+        else if (printed) others += qty;
+    });
+    return { group: group, others: others };
+}
+
+function p4ScreenMessage(info) {
+    if (info.group >= P4_SCREEN_MIN_QTY) {
+        return { unlocked: true, text: 'Screen Printing unlocked — ' + info.group + ' compatible items with the same print setup.' };
+    }
+    if (info.group + info.others >= P4_SCREEN_MIN_QTY) {
+        return { unlocked: false, text: 'Your selected items require different print setups. Each setup requires a minimum of ' + P4_SCREEN_MIN_QTY + ' compatible items.' };
+    }
+    var missing = P4_SCREEN_MIN_QTY - info.group;
+    return { unlocked: false, text: 'Add ' + missing + ' more compatible item' + (missing === 1 ? '' : 's') + ' with the same print setup to unlock Screen Printing.' };
+}
+
+// 'yes' supported, 'poa' conditional (fabric check), 'no' unsupported.
+function p4ScreenStatus(card) {
+    if (!card || !card.querySelector('.price-badge[data-method="print"]:not(.poa-badge)')) return 'no';
+    return page4CategoryRules(window.productData || window.currentOrderProduct || {}).screen || 'yes';
+}
+
+function p4DecorationChoices(card, src) {
+    var choices = [];
+    if (!card) return choices;
+    var pos = card.dataset.position;
+    var emb = card.querySelector('.price-badge[data-method="embroidery"]:not(.poa-badge)');
+    var print = card.querySelector('.price-badge[data-method="print"]:not(.poa-badge)');
+    var screen = p4ScreenStatus(card);
+    if (print && screen !== 'no') {
+        var message = p4ScreenMessage(p4ScreenGroupInfo(src, pos));
+        choices.message = message.text;
+        choices.unlocked = message.unlocked;
+        choices.push({
+            method: 'screen',
+            label: 'SCREEN PRINT',
+            price: p4MethodUnitPrice('screen', card.getAttribute('data-print'), pos),
+            disabled: !message.unlocked,
+            note: !message.unlocked
+                ? 'Min ' + P4_SCREEN_MIN_QTY + ' pcs'
+                : (screen === 'poa' ? 'Fabric check needed' : '+ £' + P4_SCREEN_SETUP_PER_COLOUR + ' setup per colour')
+        });
+    }
+    if (emb) {
+        choices.push({
+            method: 'embroidery',
+            label: 'EMBROIDERY',
+            price: p4MethodUnitPrice('embroidery', card.getAttribute('data-embroidery'), pos)
+        });
+    }
+    if (print) {
+        choices.push({
+            method: 'print',
+            label: 'DTF',
+            price: p4MethodUnitPrice('print', card.getAttribute('data-print'), pos)
+        });
+    }
+    return choices;
+}
+
+var P4_DECORATION_ICONS = {
+    screen: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 10v2h10v-2M12 12v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15.5c-1.2 1.5-1.8 2.5-1.8 3.2a1.8 1.8 0 0 0 3.6 0c0-.7-.6-1.7-1.8-3.2z" fill="currentColor"/></svg>',
+    embroidery: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 3.5 7 16M17 3.2a1.6 1.6 0 1 1 2.6 1.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 16c-2.5.3-3.6 1.6-3.4 3 .3 1.7 2.6 2 4.1.6 1.6-1.5 1.3-4.6 4.3-6.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    print: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+};
+
+// Opens the "Choose decoration" dialog. onChoose(method) runs for an enabled
+// choice; onCancel runs when the dialog is dismissed.
+function p4OpenDecorationModal(card, choices, onChoose, onCancel) {
     var existing = document.getElementById('p4MethodModal');
     if (existing) existing.remove();
     var pos = card.querySelector('.position-checkbox span');
     var posName = pos ? pos.textContent : String(card.dataset.position || '').replace(/-/g, ' ');
     var overlay = document.createElement('div');
     overlay.id = 'p4MethodModal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'p4MethodModalTitle');
     overlay.innerHTML = '<div class="p4-method-card">' +
-        '<strong>Choose decoration</strong>' +
-        '<p>How should we apply your logo on <b>' + posName + '</b>?</p>' +
+        '<strong id="p4MethodModalTitle">Choose decoration</strong>' +
+        '<p>How should we apply your logo on <b></b>?</p>' +
         '<div class="p4-method-choices"></div>' +
+        '<p class="p4-method-message" hidden></p>' +
+        '<details class="p4-method-info" hidden><summary>Screen Printing – Minimum 25 Items</summary>' +
+        '<p>Mix and match eligible garments, such as T-shirts, polo shirts, hoodies and sweatshirts, to reach the minimum quantity of 25 items.</p>' +
+        '<p>All garments must feature the same artwork, print colours, print size and print position, and must be compatible with the same screen printing setup.</p>' +
+        '<p>Different garment sizes, styles and colours can be combined, provided no changes to the print setup are required.</p>' +
+        '</details>' +
         '<button type="button" class="p4-method-cancel">Cancel</button>' +
         '</div>';
-    var choices = overlay.querySelector('.p4-method-choices');
-    methods.forEach(function (item) {
+    overlay.querySelector('p b').textContent = posName;
+    if (choices.message) {
+        var message = overlay.querySelector('.p4-method-message');
+        message.textContent = choices.message;
+        message.hidden = false;
+        if (choices.unlocked) message.classList.add('is-unlocked');
+        overlay.querySelector('.p4-method-info').hidden = false;
+    }
+    var list = overlay.querySelector('.p4-method-choices');
+    list.classList.add('p4-method-count-' + choices.length);
+    choices.forEach(function (item) {
         var button = document.createElement('button');
         button.type = 'button';
-        button.className = 'p4-method-choice p4-method-' + item.method;
-        button.innerHTML = '<span>' + item.label + '</span><em>£' + item.price.toFixed(2) + ' each</em>';
-        button.addEventListener('click', function () {
-            overlay.remove();
-            p4RememberLogo(src, item.method, filename, sourceMethod || item.method);
-            p4AssignLogo(card.dataset.position, src, item.method, filename, sourceMethod || item.method);
-        });
-        choices.appendChild(button);
+        button.className = 'p4-method-choice p4-method-' + item.method + (item.disabled ? ' is-disabled' : '');
+        button.disabled = Boolean(item.disabled);
+        button.innerHTML = '<i class="p4-method-icon">' + (P4_DECORATION_ICONS[item.method] || '') + '</i>' +
+            '<span>' + item.label + '</span>' +
+            '<em>£' + Number(item.price || 0).toFixed(2) + ' each</em>' +
+            (item.note ? '<small>' + item.note + '</small>' : '');
+        if (!item.disabled) {
+            button.addEventListener('click', function () {
+                close();
+                onChoose(item.method);
+            });
+        }
+        list.appendChild(button);
     });
-    function cancelMethodChoice() {
+    function close() {
         overlay.remove();
+        document.removeEventListener('keydown', onKey);
+    }
+    function cancel() {
+        close();
+        if (typeof onCancel === 'function') onCancel();
+    }
+    function onKey(event) {
+        if (event.key === 'Escape') cancel();
+    }
+    overlay.querySelector('.p4-method-cancel').addEventListener('click', cancel);
+    overlay.addEventListener('click', function (event) {
+        if (event.target === overlay) cancel();
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+    var first = overlay.querySelector('.p4-method-choice:not(:disabled)') || overlay.querySelector('.p4-method-cancel');
+    if (first) first.focus();
+}
+
+function p4ShowMethodPopup(card, src, filename, sourceMethod) {
+    var choices = p4DecorationChoices(card, src);
+    if (!choices.length) return;
+    function assign(method) {
+        p4RememberLogo(src, method, filename, sourceMethod || method);
+        p4AssignLogo(card.dataset.position, src, method, filename, sourceMethod || method);
+    }
+    if (choices.length === 1 && !choices[0].disabled) {
+        assign(choices[0].method);
+        return;
+    }
+    p4OpenDecorationModal(card, choices, assign, function () {
         var key = page4NormalizePositionKey(card.dataset.position) || card.dataset.position;
         if (!window.p4Assignments[key] && !window.p4Assignments[card.dataset.position]) {
             p4HideCardLogoPreview(card);
         }
-    }
-    overlay.querySelector('.p4-method-cancel').addEventListener('click', cancelMethodChoice);
-    overlay.addEventListener('click', function (event) {
-        if (event.target === overlay) cancelMethodChoice();
     });
-    document.body.appendChild(overlay);
 }
 
 function p4ApplyDroppedLogo(card, src, method, filename, sourceMethod) {
@@ -2511,8 +2768,21 @@ function p4SaveLogosToBasket(options) {
         };
     });
     var setup = p4EmbroiderySetupCost();
+    var screenSetup = p4ScreenSetupCost();
     var charged = {};
+    var screenCharged = p4ExistingScreenLogosInBasket();
+    var typeSlug = p4CurrentTypeSlug();
     logos.forEach(function (logo) {
+        if (logo.method === 'screen') {
+            var groupKey = p4ScreenGroupKey(logo.logo, logo.position);
+            if (!logo.logo || screenCharged[groupKey]) {
+                logo.setupCharge = 0;
+                return;
+            }
+            screenCharged[groupKey] = true;
+            logo.setupCharge = P4_SCREEN_SETUP_PER_COLOUR;
+            return;
+        }
         if (logo.method !== 'embroidery' || logo.sourceMethod !== 'embroidery' || !logo.logo || charged[logo.logo]) {
             logo.setupCharge = 0;
             return;
@@ -2527,6 +2797,8 @@ function p4SaveLogosToBasket(options) {
             item.logos = logos;
             item.logoMethod = 'upload';
             item.embroiderySetup = setup;
+            item.screenSetup = screenSetup;
+            if (typeSlug) item.customizationType = typeSlug;
             delete item.positions;
             delete item.positionDesigns;
             delete item.customizations;
@@ -2577,6 +2849,28 @@ function p4SaveLogosToBasket(options) {
         return false;
     }
 
+    // A screen print group shares one screen: the same logo + position printed
+    // on other compatible basket lines moves to screen print as well.
+    var screenGroups = {};
+    logos.forEach(function (logo) {
+        if (logo.method === 'screen' && logo.logo) screenGroups[p4ScreenGroupKey(logo.logo, logo.position)] = true;
+    });
+    if (Object.keys(screenGroups).length) {
+        basket.forEach(function (item) {
+            if (!item || item.lineType === 'bundle') return;
+            if ((item.code || item.productCode || '') === code && (item.color || item.colour || '') === colour) return;
+            if (p4ItemScreenStatus(item) === 'no') return;
+            (item.logos || []).forEach(function (logo) {
+                var method = String(logo.method || '').toLowerCase();
+                if (method === 'screen' || !P4_PRINT_FAMILY[method]) return;
+                if (!screenGroups[p4ScreenGroupKey(logo.logo, logo.position, logo.logoId)]) return;
+                logo.method = 'screen';
+                logo.sourceMethod = 'screen';
+                logo.setupCharge = 0;
+            });
+        });
+    }
+
     var saved = persistQuoteBasket(basket);
     if (saved !== true && !(saved && saved.ok)) {
         var info = (window.BrandedQuoteStorage && window.BrandedQuoteStorage.classifyError)
@@ -2607,12 +2901,22 @@ $(document).on('change', '#p4LogoFileInput', function () {
     var reader = new FileReader();
     reader.onload = function (event) {
         var src = event.target.result;
+        window.p4PendingUpload = null;
+        if (pending.method === 'print-choice') {
+            var choiceCard = p4FindPositionCard(pending.position);
+            if (choiceCard) {
+                p4ShowCardLogoPreview(choiceCard, src);
+                p4ShowMethodPopup(choiceCard, src, file.name);
+                return;
+            }
+            pending.method = 'print';
+        }
         p4RememberLogo(src, pending.method || '', file.name);
         if (pending.position && pending.method) p4AssignLogo(pending.position, src, pending.method, file.name);
-        window.p4PendingUpload = null;
     };
     if (file.type.indexOf('image/') === 0) reader.readAsDataURL(file);
     else {
+        if (pending.method === 'print-choice') pending.method = 'print';
         p4RememberLogo('data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="12" fill="#eef2ff"/><text x="40" y="46" text-anchor="middle" font-size="12" font-family="Poppins,sans-serif" fill="#1d4ed8">FILE</text></svg>'), pending.method || '', file.name);
         if (pending.position && pending.method) p4AssignLogo(pending.position, window.p4LogoLibrary[window.p4LogoLibrary.length - 1].logo, pending.method, file.name);
         window.p4PendingUpload = null;
@@ -2887,13 +3191,24 @@ function p4ResetBadge(badge) {
 }
 
 function p4ApplyMethodUI(card, method) {
+    // Screen print is shown on the PRINT badge, relabelled.
+    var target = method === 'screen' ? 'print' : method;
     var badges = card.querySelectorAll('.price-badge');
     badges.forEach(function (badge) {
-        var isMatch = badge.dataset.method === method;
+        var isMatch = badge.dataset.method === target;
         badge.classList.toggle('active', isMatch);
         badge.classList.remove('add-logo-btn', 'logo-added');
         badge.dataset.role = 'method';
-        if (!isMatch) p4ResetBadge(badge);
+        if (!isMatch) {
+            p4ResetBadge(badge);
+            return;
+        }
+        if (target === 'print') {
+            var label = badge.querySelector('.price-label');
+            if (label) label.textContent = method === 'screen' ? 'SCREEN PRINT' : (badge.dataset.defaultLabel || 'PRINT');
+            if (method === 'screen') badge.dataset.activeMethod = 'screen';
+            else delete badge.dataset.activeMethod;
+        }
     });
 }
 
@@ -2911,15 +3226,29 @@ $(document).on('click', '#p4PositionOptions .price-badge', function(e) {
     if (badge.classList.contains('poa-badge') || (badge.querySelector('.price-value') && badge.querySelector('.price-value').textContent === 'POA')) {
         return;
     }
-    // Show selected method immediately (hover/selected CSS) before upload/assign.
-    p4ApplyMethodUI(card, method);
-    var selectedPrev = document.querySelector('#p4PreviousLogos .p4-previous-logo.is-selected img');
-    if (selectedPrev && selectedPrev.src) {
-        var sourceMethod = selectedPrev.closest('.p4-previous-logo').dataset.sourceMethod;
-        p4AssignLogo(card.dataset.position, selectedPrev.src, method, '', sourceMethod || method);
+    function proceed(chosen) {
+        // Show selected method immediately (hover/selected CSS) before upload/assign.
+        p4ApplyMethodUI(card, chosen);
+        var selectedPrev = document.querySelector('#p4PreviousLogos .p4-previous-logo.is-selected img');
+        if (selectedPrev && selectedPrev.src) {
+            var sourceMethod = selectedPrev.closest('.p4-previous-logo').dataset.sourceMethod;
+            p4AssignLogo(card.dataset.position, selectedPrev.src, chosen, '', sourceMethod || chosen);
+            return;
+        }
+        p4OpenFilePicker(card.dataset.position, chosen);
+    }
+    // PRINT can be DTF or screen print. Screen printing depends on the logo
+    // (same logo + position group), so ask once the logo is known.
+    if (method === 'print' && p4ScreenStatus(card) !== 'no') {
+        var prevImg = document.querySelector('#p4PreviousLogos .p4-previous-logo.is-selected img');
+        if (prevImg && prevImg.src) {
+            p4OpenDecorationModal(card, p4DecorationChoices(card, prevImg.src), proceed);
+        } else {
+            p4OpenFilePicker(card.dataset.position, 'print-choice');
+        }
         return;
     }
-    p4OpenFilePicker(card.dataset.position, method);
+    proceed(method);
 });
 
 // PAGE 4 header: Save state then open the basket.

@@ -2895,6 +2895,7 @@
     <link rel="stylesheet" href="/mobile/css/header-v2.css?v=20261130-header-under" media="(max-width: 699px)">
     <link rel="stylesheet" href="/mobile/css/mobile-chrome.css?v=20261116-nohamburger">
     <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-mobile-summary.css?v=20261021-vat">
+    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-soft-ui.css?v=20261204-soft-ui2">
 </head>
 <body class="basket-page mobile-chrome">
 <!-- Google Tag Manager (noscript) -->
@@ -5430,6 +5431,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
         let html = '';
         const chargedEmbroideryDesigns = new Set();
+        const chargedScreenSetups = new Set();
         let bundleOrdinal = 0;
         basket.forEach((item, index) => {
             if (isBundleLine(item)) {
@@ -5490,6 +5492,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     const methodNorm = (logo.method || 'embroidery').toLowerCase();
                     let setupCharge = 0;
                     const designKey = getEmbroideryDesignKey(logo, `item:${index}:logo:${logoIdx}`);
+                    let setupLabel = 'One-off embroidery setup fee';
+                    if (methodNorm === 'screen') {
+                        const screenKey = getScreenSetupKey(logo, `item:${index}:logo:${logoIdx}`);
+                        if (!chargedScreenSetups.has(screenKey)) {
+                            chargedScreenSetups.add(screenKey);
+                            setupCharge = SCREEN_SETUP_FEE_PER_COLOUR;
+                            setupLabel = 'One-off screen print setup (per colour)';
+                            itemSetupTotal += setupCharge;
+                        }
+                    }
                     if (requiresEmbroiderySetup(logo)) {
                         if (!chargedEmbroideryDesigns.has(designKey)) {
                             chargedEmbroideryDesigns.add(designKey);
@@ -5547,7 +5559,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                                     <span class="logo-action-separator" aria-hidden="true">&middot;</span>
                                     <button type="button" class="logo-row-remove" onclick="removeLogo(${index}, ${logoIdx})">Remove</button>
                                 </div>
-                                ${setupCharge ? `<div class="logo-setup-fee"><span class="logo-setup-fee-label"><i class="fas fa-gear" aria-hidden="true"></i> One-off embroidery setup fee <i class="far fa-circle-question" aria-hidden="true"></i></span><span class="logo-setup-fee-price">${formatCurrency(setupCharge)}<small>exc. VAT</small></span></div>` : ''}
+                                ${setupCharge ? `<div class="logo-setup-fee"><span class="logo-setup-fee-label"><i class="fas fa-gear" aria-hidden="true"></i> ${setupLabel} <i class="far fa-circle-question" aria-hidden="true"></i></span><span class="logo-setup-fee-price">${formatCurrency(setupCharge)}<small>exc. VAT</small></span></div>` : ''}
                                 ${logo.notes ? `<div class="logo-notes">${logo.notes}</div>` : ''}
                             </div>
                         </div>
@@ -5658,6 +5670,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const MIN_ORDER_BLOCK = true;
     const BASKET_VAT_RATE = 0.20;
     const DIGITIZING_FEE_PER_DESIGN = 25;
+    // Screen printing: one screen per print group (same logo + position), 1 colour assumed.
+    const SCREEN_SETUP_FEE_PER_COLOUR = 40;
+
+    function getScreenSetupKey(logo, fallbackKey) {
+        const position = String(logo && logo.position || '').toLowerCase();
+        const artwork = logo && logo.logoId ? `id:${logo.logoId}` : getEmbroideryDesignKey(logo, fallbackKey);
+        return artwork + '|' + position;
+    }
 
     // Official Standard application rates (ex VAT) — must match pricing-guide / API.
     // Basket must reprice logos from this table; never trust a frozen logo.unitPrice
@@ -5833,6 +5853,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         const uniqueEmbroideryDesigns = new Set();
         const customisationGroups = new Map();
         const setupBreakdown = [];
+        const uniqueScreenSetups = new Set();
         const grandQtyByCode = new Map();
 
         (basket || []).forEach((item) => {
@@ -5873,6 +5894,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 group.total += applicationCost;
                 customisationGroups.set(groupLabel, group);
 
+                if (method === 'screen') {
+                    const screenKey = getScreenSetupKey(logo, `item:${itemIndex}:logo:${logoIndex}`);
+                    if (!uniqueScreenSetups.has(screenKey)) {
+                        uniqueScreenSetups.add(screenKey);
+                        setupBreakdown.push({
+                            label: `Screen print setup (${logo.positionLabel || toReadablePosition(logo.position)})`,
+                            amount: SCREEN_SETUP_FEE_PER_COLOUR
+                        });
+                    }
+                }
+
                 if (requiresEmbroiderySetup(logo)) {
                     const designKey = getEmbroideryDesignKey(logo, `item:${itemIndex}:logo:${logoIndex}`);
                     if (!uniqueEmbroideryDesigns.has(designKey)) {
@@ -5903,7 +5935,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         });
 
         const embroideryDesignCount = uniqueEmbroideryDesigns.size;
-        const digitizingFee = embroideryDesignCount * DIGITIZING_FEE_PER_DESIGN;
+        const screenSetupFee = uniqueScreenSetups.size * SCREEN_SETUP_FEE_PER_COLOUR;
+        // All one-off setup fees (embroidery digitising + screen print setup).
+        const digitizingFee = embroideryDesignCount * DIGITIZING_FEE_PER_DESIGN + screenSetupFee;
         // Goods only: the minimum order check must not count delivery.
         const subtotalExVat = productCosts + bundleCosts + logoCosts + digitizingFee;
         const order = window.brandedOrderTotals(subtotalExVat, basket.length);

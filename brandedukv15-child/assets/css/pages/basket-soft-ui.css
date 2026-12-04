@@ -1,0 +1,222 @@
+/*
+ * Basket page — Soft UI / neumorphic layer (desktop, 700px and up).
+ *
+ * Loaded last on basket.html and scoped to body.basket-page main content, so
+ * the shared site header, footer and the mobile basket keep their own styles.
+ * Visual only: shadows, corner radii and surface colours on the existing boxes.
+ * Fonts and the bundle accent colours are left untouched.
+ * No margins, paddings or sizes change, and no JavaScript depends on it.
+ */
+
+@media (min-width: 700px) {
+    body.basket-page {
+        --sb-dawn: #86BAED;
+        --sb-dawn-soft: #EAF3FC;
+        --sb-tangerine: #EA6B19;
+        --sb-tangerine-dark: #D45A0C;
+        --sb-navy: #0C1E3B;
+        --sb-white: #FFFFFF;
+        --sb-ice: #F5F6F8;
+        --sb-line: rgba(226, 232, 240, 0.85);
+        --sb-panel-shadow:
+            0 14px 32px rgba(15, 23, 42, 0.07),
+            6px 6px 16px rgba(15, 23, 42, 0.05),
+            -6px -6px 16px rgba(255, 255, 255, 0.95);
+        --sb-card-shadow:
+            0 4px 12px rgba(15, 23, 42, 0.06),
+            -3px -3px 8px rgba(255, 255, 255, 0.9),
+            inset 0 1px 1px rgba(255, 255, 255, 1);
+        --sb-raise:
+            0 4px 8px rgba(15, 23, 42, 0.09),
+            -2px -2px 6px rgba(255, 255, 255, 0.9),
+            inset 0 1px 1px rgba(255, 255, 255, 0.85);
+        --sb-raise-hover:
+            0 6px 12px rgba(15, 23, 42, 0.11),
+            -2px -2px 6px rgba(255, 255, 255, 0.9),
+            inset 0 1px 1px rgba(255, 255, 255, 0.85);
+        --sb-press:
+            inset 2px 2px 5px rgba(15, 23, 42, 0.12),
+            inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+        background: #F1F3F7;
+    }
+
+    /* ---------- Basket items: one raised panel ---------- */
+
+    body.basket-page .basket-list-toolbar {
+        background: var(--sb-white);
+        border-color: rgba(226, 232, 240, 0.6);
+        border-radius: 20px 20px 0 0;
+    }
+
+    body.basket-page .basket-items-panel {
+        background: var(--sb-white);
+        border-color: rgba(226, 232, 240, 0.6);
+        border-radius: 0 0 20px 20px;
+        box-shadow: var(--sb-panel-shadow);
+    }
+
+    /* Shadow only: the coloured left border of each bundle stays as it is. */
+    body.basket-page .bundle-line {
+        box-shadow: var(--sb-card-shadow);
+    }
+
+    body.basket-page .item-logos-section,
+    body.basket-page .logo-row {
+        border-color: rgba(226, 232, 240, 0.7);
+    }
+
+    /* ---------- Quantity stepper ---------- */
+
+    body.basket-page .qty-controls {
+        border-radius: 8px;
+        background: var(--sb-white);
+        box-shadow: var(--sb-raise);
+    }
+
+    body.basket-page .qty-controls .qty-btn {
+        background: var(--sb-white);
+        color: var(--sb-navy);
+        transition: background-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    body.basket-page .qty-controls .qty-btn:hover {
+        background: var(--sb-ice);
+    }
+
+    body.basket-page .qty-controls .qty-btn:active {
+        box-shadow: var(--sb-press);
+    }
+
+    body.basket-page .qty-controls .qty-value {
+        background: transparent;
+        color: var(--sb-navy);
+    }
+
+    /* ---------- Discount code and notes ---------- */
+
+    body.basket-page .discount-code-section,
+    body.basket-page .order-notes-section {
+        background: var(--sb-white);
+        border-color: rgba(226, 232, 240, 0.6);
+        border-radius: 16px;
+        box-shadow: var(--sb-card-shadow);
+    }
+
+    body.basket-page .discount-code-toggle {
+        background: transparent;
+    }
+
+    body.basket-page #discountBody input,
+    body.basket-page .order-notes-textarea {
+        background: var(--sb-ice);
+        border-radius: 10px;
+        box-shadow: inset 2px 2px 4px rgba(15, 23, 42, 0.08), inset -2px -2px 4px rgba(255, 255, 255, 0.9);
+    }
+
+    body.basket-page .order-notes-textarea {
+        border-radius: 12px;
+    }
+
+    /* ---------- Order summary ---------- */
+
+    body.basket-page .order-summary-bottom {
+        border-color: rgba(226, 232, 240, 0.6);
+        border-radius: 20px;
+        box-shadow: var(--sb-panel-shadow);
+    }
+
+    body.basket-page .summary-assurance {
+        border-color: rgba(226, 232, 240, 0.7);
+    }
+
+    /* ---------- Buttons ---------- */
+
+    body.basket-page .btn-checkout-primary,
+    body.basket-page .btn-request-quote,
+    body.basket-page .btn-share-basket,
+    body.basket-page .btn-continue-shopping,
+    body.basket-page .add-logo-btn {
+        border-radius: 12px;
+        transition: box-shadow 180ms ease, transform 180ms ease, background-color 180ms ease;
+    }
+
+    body.basket-page .btn-checkout-primary {
+        background: linear-gradient(180deg, #EF7A2E 0%, var(--sb-tangerine) 100%);
+        color: var(--sb-white);
+        box-shadow:
+            0 6px 14px rgba(234, 107, 25, 0.26),
+            0 2px 4px rgba(15, 23, 42, 0.08),
+            inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+
+    body.basket-page .btn-request-quote,
+    body.basket-page .btn-continue-shopping {
+        background: var(--sb-white);
+        border-color: var(--sb-line);
+        color: var(--sb-navy);
+        box-shadow: var(--sb-raise);
+    }
+
+    body.basket-page .btn-share-basket {
+        box-shadow:
+            0 6px 14px rgba(22, 128, 74, 0.22),
+            0 2px 4px rgba(15, 23, 42, 0.08),
+            inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    }
+
+    body.basket-page .add-logo-btn {
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    }
+
+    @media (hover: hover) {
+        body.basket-page .btn-checkout-primary:not(:disabled):hover {
+            transform: translateY(-1px);
+            background: linear-gradient(180deg, #EA6B19 0%, var(--sb-tangerine-dark) 100%);
+        }
+
+        body.basket-page .btn-request-quote:not(:disabled):hover,
+        body.basket-page .btn-continue-shopping:hover {
+            transform: translateY(-1px);
+            background: var(--sb-white);
+            box-shadow: var(--sb-raise-hover);
+        }
+
+        body.basket-page .btn-share-basket:not(:disabled):hover,
+        body.basket-page .add-logo-btn:hover {
+            transform: translateY(-1px);
+        }
+    }
+
+    body.basket-page .btn-checkout-primary:not(:disabled):active,
+    body.basket-page .btn-share-basket:not(:disabled):active,
+    body.basket-page .add-logo-btn:active {
+        transform: translateY(1px);
+        box-shadow: inset 2px 2px 5px rgba(15, 23, 42, 0.22);
+    }
+
+    body.basket-page .btn-request-quote:not(:disabled):active,
+    body.basket-page .btn-continue-shopping:active {
+        transform: translateY(1px);
+        box-shadow: var(--sb-press);
+    }
+
+    body.basket-page .basket-content button:focus-visible,
+    body.basket-page .basket-content a:focus-visible,
+    body.basket-page .basket-content input:focus-visible,
+    body.basket-page .basket-content textarea:focus-visible {
+        outline: 2px solid var(--sb-navy);
+        outline-offset: 2px;
+    }
+}
+
+@media (min-width: 700px) and (prefers-reduced-motion: reduce) {
+    body.basket-page .btn-checkout-primary,
+    body.basket-page .btn-request-quote,
+    body.basket-page .btn-share-basket,
+    body.basket-page .btn-continue-shopping,
+    body.basket-page .add-logo-btn,
+    body.basket-page .qty-controls .qty-btn {
+        transition: none !important;
+        transform: none !important;
+    }
+}

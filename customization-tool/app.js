@@ -2862,6 +2862,10 @@ function resolveApiPositionImage(positionSlug) {
 
 function rewriteCustomizationConfigImages(config, productSlug) {
   if (!config || !Array.isArray(config.positions)) return config;
+  // Nape of Neck is not offered on any product.
+  config.positions = config.positions.filter((position) => !/nape/i.test(
+    `${position?.slug || ""} ${position?.name || ""} ${position?.label || ""}`
+  ));
   const slug = normalizeAssetProductSlug(productSlug) || currentLocalAssetProductSlug();
   config.positions.forEach((position) => {
     rememberApiPositionImage(position);
@@ -6043,7 +6047,7 @@ window.addEventListener("resize", updatePositionThumbCoordinateSystems);
 const GENERIC_LOGO_POSITIONS = {
   tshirts: ["Left Chest", "Right Chest", "Centre Chest", "Large Front", "Upper Back", "Large Back", "Left Sleeve", "Right Sleeve"],
   polos: ["Left Chest", "Right Chest", "Centre Chest", "Upper Back", "Large Back", "Left Sleeve", "Right Sleeve"],
-  sweatshirts: ["Left Chest", "Right Chest", "Centre Chest", "Large Front", "Upper Back", "Large Back", "Left Sleeve", "Right Sleeve", "Nape of Neck"],
+  sweatshirts: ["Left Chest", "Right Chest", "Centre Chest", "Large Front", "Upper Back", "Large Back", "Left Sleeve", "Right Sleeve"],
   hoodies: ["Left Chest", "Right Chest", "Centre Chest", "Large Front", "Upper Back", "Large Back", "Left Sleeve", "Right Sleeve"],
   jackets: ["Left Chest", "Right Chest", "Left Front", "Right Front", "Upper Back", "Large Back", "Left Sleeve", "Right Sleeve"],
   fleece: ["Left Chest", "Right Chest", "Left Front", "Right Front", "Upper Back", "Large Back", "Left Sleeve", "Right Sleeve"],
