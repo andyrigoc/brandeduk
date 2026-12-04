@@ -1743,7 +1743,7 @@
   display: none;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 700px) {
   .bundle-page .catalogue .card.is-pc-overlay .card__basket {
     position: absolute;
     z-index: 3;
@@ -2559,7 +2559,7 @@
   overflow: visible;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 700px) {
   #orderPopup.bundle-host.is-items .bbp-product-main {
     grid-template-columns: minmax(150px, 35.7%) minmax(0, 1fr);
     align-items: start;
@@ -2795,7 +2795,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 700px) {
   :root {
     --bundle-pc-inset: 24px;
     --bundle-pc-max-height: 680px;
@@ -2832,7 +2832,7 @@
   }
 
   #orderPopup.bundle-host .bbp-header {
-    height: 74px;
+    height: clamp(56px, 8dvh, 74px);
     box-sizing: border-box;
     grid-template-columns: 168px minmax(0, 1fr) 84px;
   }
@@ -2851,9 +2851,48 @@
     height: 24px;
   }
 
+  #orderPopup.bundle-host .bbp-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 50%;
+    background: rgba(255,255,255,.11);
+    color: var(--bundle-on-accent, #fff);
+    font: 400 22px/1 "Inter", Arial, sans-serif;
+  }
+
+  #orderPopup.bundle-host .bbp-close:hover {
+    background: rgba(255,255,255,.2);
+  }
+
   #orderPopup.bundle-host .bbp-footer {
-    height: 80px;
+    height: clamp(54px, 8dvh, 74px);
+    min-height: 54px;
+    max-height: 74px;
+    padding: clamp(8px, 1.2dvh, 14px) clamp(12px, 2vw, 22px);
     box-sizing: border-box;
+  }
+
+  #orderPopup.bundle-host .bbp-price strong {
+    font-size: clamp(20px, 2.2vw, 26px);
+  }
+
+  #orderPopup.bundle-host .bbp-price small {
+    font-size: clamp(10px, 1vw, 12px);
+  }
+
+  #orderPopup.bundle-host .bbp-footer-actions {
+    gap: clamp(8px, 1.4vw, 14px);
+  }
+
+  #orderPopup.bundle-host .bbp-cta {
+    min-height: clamp(34px, 5dvh, 44px);
+    padding: 8px clamp(10px, 1.5vw, 18px);
+    font-size: clamp(12px, 1.1vw, 14px);
   }
 
   #orderPopup.bundle-host .bbp-body {
@@ -3615,7 +3654,7 @@
 #bundle-edit-error button, #bundle-edit-error a { margin: 0 6px; }
 
 .hero__team-banner { display: none; }
-@media (min-width: 1024px) {
+@media (min-width: 700px) {
   .hero { display: block; background: transparent; }
   .hero .hero-copy {
     position: absolute;

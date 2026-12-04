@@ -345,7 +345,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         }
         if (desktopCard && (!card.isConnected || card.getAttribute('aria-busy') !== 'true')) return;
         draft = drafts.get(id);
-        if (window.innerWidth >= 1024) {
+        if (window.innerWidth >= 700) {
           const sourceCard = card || [...get('bundle-grid').querySelectorAll('[data-bundle-id]')]
             .find(node => node.dataset.bundleId === String(id));
           if (sourceCard) {
@@ -577,8 +577,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       bundleDrawer.classList.toggle('is-overview', draft.step === 0);
       bundleDrawer.classList.toggle('is-items', draft.step === 1);
       get('flow-progress').innerHTML = stepNames.map((name, index) => {
-        const complete = index < draft.step;
-        const current = index === draft.step;
+        const complete = index < draft.step || (index === 2 && draft.step === 2 && logoComplete());
+        const current = index === draft.step && !complete;
         const state = current ? ' is-active' : (complete ? ' is-complete' : '');
         const body = `<span class="bbp-step-num">${complete ? '✓' : index + 1}</span><span>${escape(name)}</span>`;
         if (complete && index > 0) {
@@ -590,7 +590,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       const reset = draft.step === 2 ? '' : '<button class="bbp-reset" type="button" data-action="reset-bundle">Reset bundle</button>';
       const content = `${reset}${renderers[draft.step]()}`;
       const phase = `${bundle.id}:${draft.step}:${draft.itemView}:${draft.step === 1 && draft.itemView !== 'summary' ? draft.activeGroup : ''}`;
-      const slide = window.innerWidth >= 1024 &&
+      const slide = window.innerWidth >= 700 &&
         !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches &&
         (enteringFromCard || (popupOpen && renderedPhase && phase !== renderedPhase));
       finishPhaseTransition();
@@ -715,7 +715,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       const colours = (variants.colours || []).map(name => ({name, image: variants.images.get(name) || ''}));
       const shot = selected ? (variants.images.get(selected) || product.image || '') : (product.image || '');
       const sizes = sortSizes(sizesFor(variants, selected));
-      const desktop = window.innerWidth >= 1024;
+      const desktop = window.innerWidth >= 700;
       const singleSize = desktop && sizes.length === 1;
       const swatches = colours.map(entry => `
         <button class="bbp-swatch${selected === entry.name ? ' is-selected' : ''}" type="button" data-action="colour"
@@ -773,7 +773,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       const exact = group.target > 0 && count === group.target;
       const item = group.items.find(entry => entry.code === draft.activeCode) || group.items[0];
       const itemProfile = groupProfile({...group, items: [item]});
-      const desktop = window.innerWidth >= 1024;
+      const desktop = window.innerWidth >= 700;
       const choices = renderProductChoices(group);
       return `
         <section class="bbp-items">
@@ -805,7 +805,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
     }
 
     function sizeTable(item, row) {
-      const desktop = window.innerWidth >= 1024;
+      const desktop = window.innerWidth >= 700;
       const available = desktop ? sizesFor(draft.variants.get(item.code), row.colour) : [];
       const sizes = sortSizes([...new Set([...available, ...row.qty.keys()])]);
       if (!sizes.length) return '';
@@ -866,7 +866,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
                   <b>${groupAllocated(group)} / ${group.target}</b>
                 </button>`;
               }).join('')}
-              <p class="bbp-all-count">${window.innerWidth >= 1024 ? '<span class="bbp-tick" aria-hidden="true">✓</span>' : ''}${chosen} / ${total} items</p>
+              <p class="bbp-all-count">${window.innerWidth >= 700 ? '<span class="bbp-tick" aria-hidden="true">✓</span>' : ''}${chosen} / ${total} items</p>
             </div>
             <div class="bbp-breakdown">
               <h4>Size &amp; colour breakdown</h4>
@@ -951,7 +951,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       }
       const selected = get('selected-lines');
       if (selected) {
-        const desktop = window.innerWidth >= 1024;
+        const desktop = window.innerWidth >= 700;
         const selections = group.items.flatMap(item =>
           (draft.selections[item.code] || [])
             .filter(line => desktop || item.code !== draft.activeCode || line.colour !== draft.colours[draft.activeCode])
@@ -1079,7 +1079,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           <p class="bbp-saved-logo-hint">One logo will be used across this bundle.</p>
         </section>`;
       }
-      const desktop = window.innerWidth >= 1024;
+      const desktop = window.innerWidth >= 700;
       const keepLogo = editingReview() && draft.logoUploadMode
         ? '<button type="button" class="bbp-change-logo" data-action="cancel-logo-change">Keep selected logo</button>'
         : '';
@@ -1164,7 +1164,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         const card = doc && doc.querySelector('.card');
         const stage = doc && doc.getElementById('stage');
         const upload = doc && doc.getElementById('upload');
-        const desktop = window.innerWidth >= 1024;
+        const desktop = window.innerWidth >= 700;
         const showError = message => {
           currentDraft.fileError = message;
           stepContent.querySelector('.bbp-dtf-error').textContent = message;
@@ -1338,7 +1338,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         const groupDone = groupAllocated(group) === group.target;
         const allDone = quantitiesComplete();
         const currentStep = get('flow-progress').querySelector('[aria-current="step"]');
-        if (currentStep && window.innerWidth >= 1024) {
+        if (currentStep && window.innerWidth >= 700) {
           currentStep.classList.toggle('is-complete', allDone);
           currentStep.classList.toggle('is-active', !allDone);
           currentStep.querySelector('.bbp-step-num').textContent = allDone ? '✓' : '2';
@@ -1357,6 +1357,16 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       } else if (last) {
         label = saving ? 'Saving…' : (draft.lineId ? 'Save bundle' : 'Add bundle to basket');
         ready = quantitiesComplete() && logoComplete();
+        const logoStep = get('flow-progress').querySelector('[aria-current="step"], li:last-child');
+        if (logoStep && window.innerWidth >= 700) {
+          const logoReady = ready;
+          logoStep.classList.toggle('is-complete', logoReady);
+          logoStep.classList.toggle('is-active', !logoReady);
+          const logoNumber = logoStep.querySelector('.bbp-step-num');
+          if (logoNumber) logoNumber.textContent = logoReady ? '✓' : '3';
+          if (logoReady) logoStep.removeAttribute('aria-current');
+          else logoStep.setAttribute('aria-current', 'step');
+        }
       }
       if (!label) label = 'Continue';
       const canGo = ready && !saving;
@@ -1377,7 +1387,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       }
       get('bundle-title').textContent = money(includeVat ? bundle.incVat : bundle.exVat);
       const itemCount = allocatedTotal();
-      const showItemCount = window.innerWidth >= 1024 && draft.step === 1 && draft.itemView === 'summary';
+      const showItemCount = window.innerWidth >= 700 && draft.step === 1 && draft.itemView === 'summary';
       get('bundle-caption').textContent = `${includeVat ? 'incl.' : 'excl.'} VAT${showItemCount ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : ''}`;
       get('step-status').textContent = draft.fileError || (saving ? 'Checking your bundle…' : draft.saveError || '');
     }
@@ -1843,7 +1853,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       draft.lineId = line.id;
       draft.reviewEdit = window.matchMedia
         ? window.matchMedia('(min-width: 1024px)').matches
-        : window.innerWidth >= 1024;
+        : window.innerWidth >= 700;
       draft.notes = (line.selection && line.selection.notes) || '';
       if (line.selection && draft.bundle.methods.includes(line.selection.method)) draft.method = line.selection.method;
       draft.selections = Object.fromEntries(draft.bundle.items.map(item => [

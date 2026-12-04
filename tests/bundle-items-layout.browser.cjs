@@ -14,7 +14,7 @@ const options = Array.from({length: 100}, (_, i) => ({colourName: `Colour ${i + 
 async function main() {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({viewport: {width: 1920, height: 900}, reducedMotion: 'reduce'});
+    const page = await browser.newPage({viewport: {width: 960, height: 800}, reducedMotion: 'reduce'});
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.pathname === '/api/bundles') return route.fulfill({json: {totalPages: 1, bundles: [bundle]}});
@@ -26,10 +26,53 @@ async function main() {
       }
       return route.fulfill({path: file});
     });
-    await page.goto(origin + '/workwear-bundles/index.html?force=desktop', {waitUntil: 'domcontentloaded'});
+    await page.goto(origin + '/workwear-bundles/index.html', {waitUntil: 'domcontentloaded'});
     await page.waitForSelector('[data-bundle-id="cap-kit"]');
+    for (const width of [960, 700, 1023, 1024, 1440]) {
+      await page.setViewportSize({width, height: 800});
+      const layout = await page.evaluate(() => {
+        const banner = document.querySelector('.hero__team-banner img').getBoundingClientRect();
+        const filters = document.querySelector('.pc-filter-panel').getBoundingClientRect();
+        const cards = document.querySelector('#bundle-grid').getBoundingClientRect();
+        return {banner: banner.width, sidebar: filters.width, gap: filters.left - banner.right,
+          right: filters.right, aligned: Math.abs(filters.top - banner.top) <= 2,
+          below: cards.top >= Math.max(filters.bottom, banner.bottom)};
+      });
+      assert.ok(layout.banner > 0 && layout.sidebar > 0 && layout.gap >= 0 &&
+        layout.right <= width && layout.aligned && layout.below,
+        `${width}px must show the team banner beside the filter sidebar above the catalogue: ${JSON.stringify(layout)}`);
+      assert.equal(await page.getByRole('group', {name: 'Filter by', exact: true}).count(), 0);
+    }
     await page.evaluate(() => window.BrandedOpenBundle('cap-kit'));
     await page.waitForSelector('.bbp-swatch');
+    for (const [width, height] of [[960, 800], [1280, 720], [1920, 900]]) {
+      await page.setViewportSize({width, height});
+      const chrome = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const close = document.querySelector('.bbp-close');
+        const closeStyle = getComputedStyle(close);
+        const footer = rect('.bbp-footer');
+        const price = rect('.bbp-price');
+        const actions = rect('.bbp-footer-actions');
+        return {
+          footerHeight: footer.height,
+          closeWidth: rect('.bbp-close').width,
+          closeHeight: rect('.bbp-close').height,
+          closeDisplay: closeStyle.display,
+          closeAlign: closeStyle.alignItems,
+          closeJustify: closeStyle.justifyContent,
+          overlap: price.right > actions.left
+        };
+      });
+      assert.ok(chrome.footerHeight >= 54 && chrome.footerHeight <= 74,
+        `${width}px: footer must be a compact, gradual 54–74px bar (got ${chrome.footerHeight}px)`);
+      assert.deepEqual([chrome.closeWidth, chrome.closeHeight], [44, 44],
+        `${width}px: close must use a 44px circular target`);
+      assert.equal(chrome.closeDisplay, 'flex');
+      assert.equal(chrome.closeAlign, 'center');
+      assert.equal(chrome.closeJustify, 'center');
+      assert.equal(chrome.overlap, false, `${width}px: price and footer actions must not overlap`);
+    }
     for (const [width, height] of [[1920, 900], [1280, 720], [1024, 600]]) {
       await page.setViewportSize({width, height});
       const metrics = await page.evaluate(() => {

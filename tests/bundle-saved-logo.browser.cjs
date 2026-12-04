@@ -74,6 +74,9 @@ async function main() {
         !document.querySelector('#step-content.is-phase-entering');
     });
     await page.waitForTimeout(400);
+    assert.equal(await page.locator('#flow-progress li').nth(2).getAttribute('class'), 'is-complete',
+      'Selecting a saved logo must mark the Logo step complete with a tick');
+    assert.equal(await page.locator('#flow-progress li').nth(2).locator('.bbp-step-num').innerText(), '✓');
 
     const layout = await page.evaluate(() => {
       const rect = element => {
