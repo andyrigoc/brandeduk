@@ -1,0 +1,415 @@
+/*
+ * Workwear bundles list: Soft UI raised cards (desktop, 700px and up).
+ *
+ * Loaded after mobile/css/bundles-flip.css. Adds depth to the existing card,
+ * the "items" pill and the arrow, and darkens the card texts for legibility.
+ * The coloured left border (--card-accent), fonts and layout stay as they are.
+ */
+
+@media (min-width: 700px) {
+    .bundle-page .catalogue {
+        --bsu-ink: #1F2937;
+        --bsu-ink-soft: #374151;
+        --bsu-card-shadow:
+            7px 9px 12px rgba(0, 0, 0, 0.23),
+            -4px -4px 10px rgba(255, 255, 255, 0.95);
+        --bsu-raise:
+            3px 4px 6px rgba(0, 0, 0, 0.14),
+            -2px -2px 5px rgba(255, 255, 255, 0.95),
+            inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+
+    /* ---------- Raised card ----------
+     * The face sits inside .card__part__side, which clips with overflow
+     * hidden, so the shadow goes on the outer .card instead. */
+
+    body:has(.bundle-page) {
+        background: #E8F0F8;
+    }
+
+    .bundle-page .catalogue .card:not(.is-pc-sheet) {
+        border-radius: 18px;
+        box-shadow: var(--bsu-card-shadow);
+        transition: box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    @media (hover: hover) {
+        .bundle-page .catalogue .card:not(.is-pc-sheet):hover {
+            transform: translateY(-3px);
+            box-shadow:
+                9px 13px 18px rgba(0, 0, 0, 0.26),
+                -4px -4px 10px rgba(255, 255, 255, 0.95);
+        }
+    }
+
+    /* ---------- Darker texts ---------- */
+
+    .bundle-page .catalogue .card .card__face__price,
+    .bundle-page .catalogue .card .card__face__price strong,
+    .bundle-page .catalogue .card .card__face__title,
+    .bundle-page .catalogue .card .card__face__summary {
+        color: var(--bsu-ink);
+    }
+
+    .bundle-page .catalogue .card .card__face__price small,
+    .bundle-page .catalogue .card .card__face__price .vat-suffix,
+    .bundle-page .catalogue .card .card__face__team,
+    .bundle-page .catalogue .card .card__face__number,
+    .bundle-page .catalogue .card .card__sku-thumb figcaption {
+        color: var(--bsu-ink-soft);
+    }
+
+    /* ---------- "N items" as a raised button ---------- */
+
+    .bundle-page .catalogue .card .card__face__items {
+        background: color-mix(in srgb, var(--card-accent) 34%, #fff);
+        color: var(--bsu-ink);
+        box-shadow:
+            0 3px 0 color-mix(in srgb, var(--card-accent) 60%, #8a94a6),
+            3px 6px 8px rgba(0, 0, 0, 0.2),
+            -2px -2px 5px rgba(255, 255, 255, 0.95),
+            inset 0 1px 1px rgba(255, 255, 255, 0.85);
+    }
+
+    /* ---------- Rail: stronger line, raised dots ---------- */
+
+    .bundle-page .catalogue .card .card__face__rail span {
+        border-left: 2px dotted var(--card-accent);
+    }
+
+    .bundle-page .catalogue .card .card__face__rail span::before,
+    .bundle-page .catalogue .card .card__face__rail span::after {
+        left: -5.5px;
+        width: 9px;
+        height: 9px;
+        box-shadow:
+            0 2px 0 color-mix(in srgb, var(--card-accent) 60%, #5b6473),
+            1px 3px 4px rgba(0, 0, 0, 0.25),
+            inset 0 1px 1px rgba(255, 255, 255, 0.7);
+    }
+
+    .bundle-page .catalogue .card .card__face__rail span::before {
+        top: 0;
+        bottom: auto;
+    }
+
+    .bundle-page .catalogue .card .card__face__rail span::after {
+        top: auto;
+        bottom: 0;
+    }
+
+    /* ---------- Arrow in a raised mini box ---------- */
+
+    .bundle-page .catalogue .card .card__face__chev {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: #fff;
+        color: var(--card-accent, var(--bsu-ink));
+        box-shadow: var(--bsu-raise);
+    }
+}
+
+/* Open bundle (PC overlay): bigger brand logo, top-aligned with the product photo. */
+@media (min-width: 700px) {
+    .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot {
+        align-items: flex-start;
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot figcaption {
+        justify-content: flex-start;
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot__brand {
+        height: 34px;
+        max-width: 170px;
+        margin: 0 0 8px;
+    }
+}
+
+/* "Build Your Bundle" in the open PC bundle: raised, keeps its theme colour. */
+@media (min-width: 700px) {
+    .bundle-page .catalogue .card.is-pc-overlay .card__request-btn {
+        background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(0, 0, 0, 0.06) 100%);
+        box-shadow:
+            0 5px 0 rgba(0, 0, 0, 0.28),
+            0 10px 18px rgba(0, 0, 0, 0.22),
+            inset 0 1px 1px rgba(255, 255, 255, 0.4);
+        transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .card__request-btn:hover {
+        transform: translateY(-1px);
+        box-shadow:
+            0 6px 0 rgba(0, 0, 0, 0.28),
+            0 13px 22px rgba(0, 0, 0, 0.24),
+            inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .card__request-btn:active {
+        transform: translateY(4px);
+        box-shadow:
+            0 1px 0 rgba(0, 0, 0, 0.28),
+            inset 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+}
+
+/* Bundle builder colours: raised white circles, blue ring on the selected one. */
+@media (min-width: 700px) {
+    #orderPopup.bundle-host.is-items .bbp-swatch-row {
+        overflow-x: hidden;
+    }
+
+    #orderPopup.bundle-host.is-items .bbp-swatches {
+        gap: 14px;
+        padding: 6px 12px 14px 6px;
+    }
+
+    #orderPopup.bundle-host .bbp-swatch {
+        padding: 6px;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow:
+            5px 7px 10px rgba(0, 0, 0, 0.16),
+            -3px -3px 8px rgba(255, 255, 255, 0.95),
+            inset 0 1px 1px rgba(255, 255, 255, 0.9);
+        transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    #orderPopup.bundle-host .bbp-swatch:hover {
+        transform: translateY(-2px);
+    }
+
+    #orderPopup.bundle-host .bbp-swatch.is-selected {
+        box-shadow:
+            inset 0 0 0 3px #1E6FD9,
+            5px 7px 10px rgba(0, 0, 0, 0.16),
+            -3px -3px 8px rgba(255, 255, 255, 0.95);
+    }
+
+    /* Colour name shows at once on hover (the native title tooltip has a long,
+     * fixed browser delay). It sits over the lower edge of the circle so the
+     * scrolling palette never clips it. */
+    #orderPopup.bundle-host .bbp-swatch {
+        position: relative;
+    }
+
+    #orderPopup.bundle-host .bbp-swatch::after {
+        content: attr(data-colour);
+        position: absolute;
+        left: 50%;
+        bottom: -8px;
+        z-index: 3;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #1F2937;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(-50%, 2px);
+        transition: opacity 80ms ease, transform 80ms ease;
+    }
+
+    #orderPopup.bundle-host .bbp-swatch:hover::after,
+    #orderPopup.bundle-host .bbp-swatch:focus-visible::after {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+
+    #orderPopup.bundle-host .bbp-swatch:focus-visible {
+        outline: 2px solid #1F2937;
+        outline-offset: 3px;
+    }
+}
+
+/* Bundle builder sizes: raised quantity boxes with raised +/- buttons
+ * (the user's ".raised" recipe). */
+@media (min-width: 700px) {
+    #orderPopup.bundle-host .bbp-size-heading {
+        box-shadow:
+            6px 10px 13px -2px rgba(22, 34, 50, 0.3),
+            0 2px 3px -1px rgba(22, 34, 50, 0.12);
+    }
+
+    /* Background behind colours and sizes (white by default, tunable). */
+    #orderPopup.bundle-host .bbp-product {
+        background: var(--bsu-product-bg, #fff);
+    }
+
+    /* No box behind the buttons: only the +/- buttons are raised. */
+    #orderPopup.bundle-host .bbp-qty {
+        align-items: center;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        overflow: visible; /* the base rule clips the button shadows */
+    }
+
+    /* Room around the size grid so no shadow is cut by the scrolling panel. */
+    #orderPopup.bundle-host.is-items .bbp-sizes {
+        padding: 4px 10px 16px 10px;
+    }
+
+    #orderPopup.bundle-host.is-items .bbp-size .bbp-qty button {
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+    }
+
+    #orderPopup.bundle-host .bbp-qty button {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        margin: 0 6px;
+        border: 0;
+        border-radius: 9px;
+        background: #fff;
+        color: #1F2937;
+        /* Main shadow down-right, plus a softer one on the left. */
+        box-shadow:
+            6px 10px 13px -2px rgba(22, 34, 50, var(--bsu-raised-a, 0.45)),
+            -4px 6px 10px -3px rgba(22, 34, 50, calc(var(--bsu-raised-a, 0.45) * 0.55)),
+            0 2px 3px -1px rgba(22, 34, 50, 0.12);
+        transition: transform 0.16s, box-shadow 0.16s;
+    }
+
+    #orderPopup.bundle-host .bbp-qty button:not(:disabled):hover {
+        transform: translateY(-3px);
+    }
+
+    #orderPopup.bundle-host .bbp-qty button:not(:disabled):active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 4px #0c1e3b30;
+    }
+
+    #orderPopup.bundle-host .bbp-qty button:disabled {
+        color: #C5CEDD;
+        box-shadow: 0 2px 4px #0c1e3b1a;
+    }
+
+    #orderPopup.bundle-host .bbp-qty button:focus-visible {
+        outline: 2px solid #1F2937;
+        outline-offset: 2px;
+    }
+}
+
+/* Zoom button on bundle photos: added by bundle-image-zoom.js, PC open bundle only. */
+.bsu-zoom-btn {
+    display: none;
+}
+
+@media (min-width: 700px) {
+    /* Photo frame: white raised tile around a light grey photo. */
+    .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot {
+        position: relative;
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .card__bundle-shot > img {
+        width: 150px;
+        height: 180px;
+        max-width: 150px;
+        max-height: 180px;
+        padding: 6px;
+        border: 6px solid #fff;
+        border-radius: 18px;
+        background: #EEF0F3;
+        box-shadow:
+            7px 9px 12px rgba(0, 0, 0, 0.18),
+            -4px -4px 10px rgba(255, 255, 255, 0.95);
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .bsu-zoom-btn {
+        position: absolute;
+        top: 12px;
+        left: 110px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: #1F2937;
+        cursor: zoom-in;
+        box-shadow:
+            2px 3px 6px rgba(0, 0, 0, 0.2),
+            inset 0 1px 1px rgba(255, 255, 255, 0.9);
+        transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .bsu-zoom-btn:hover {
+        transform: scale(1.08);
+    }
+
+    .bundle-page .catalogue .card.is-pc-overlay .bsu-zoom-btn:focus-visible {
+        outline: 2px solid #1F2937;
+        outline-offset: 2px;
+    }
+}
+
+/* Enlarged photo */
+.bsu-zoom {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: fit-content;
+    height: fit-content;
+    max-width: min(92vw, 760px);
+    max-height: 92vh;
+    padding: 18px;
+    border: 0;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 28px 70px rgba(12, 30, 59, 0.35);
+}
+
+.bsu-zoom::backdrop {
+    background: rgba(12, 20, 36, 0.6);
+}
+
+.bsu-zoom__img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(92vh - 36px);
+    margin: 0 auto;
+    border-radius: 14px;
+    background: #EEF0F3;
+    object-fit: contain;
+}
+
+.bsu-zoom__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: #1F2937;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+@media (min-width: 700px) and (prefers-reduced-motion: reduce) {
+    .bundle-page .catalogue .card,
+    .bundle-page .catalogue .bsu-zoom-btn,
+    .bundle-page .catalogue .card__request-btn,
+    #orderPopup.bundle-host .bbp-swatch,
+    #orderPopup.bundle-host .bbp-qty button {
+        transition: none;
+        transform: none !important;
+    }
+}

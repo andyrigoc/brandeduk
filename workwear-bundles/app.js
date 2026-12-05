@@ -719,7 +719,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       const singleSize = desktop && sizes.length === 1;
       const swatches = colours.map(entry => `
         <button class="bbp-swatch${selected === entry.name ? ' is-selected' : ''}" type="button" data-action="colour"
-          data-colour="${escape(entry.name)}" data-code="${escape(code)}" aria-pressed="${selected === entry.name}" title="${escape(entry.name)}">
+          data-colour="${escape(entry.name)}" data-code="${escape(code)}" aria-pressed="${selected === entry.name}" aria-label="${escape(entry.name)}">
           ${entry.image ? `<img src="${escape(entry.image)}" alt="">` : '<span class="bbp-swatch-empty" aria-hidden="true"></span>'}
         </button>`).join('');
       const sizeHtml = sizes.map(size => {
