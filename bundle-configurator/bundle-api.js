@@ -38,7 +38,9 @@ function cacheRead(key) {
   if (/[?&]nocache\b/.test(location.search)) return undefined;
   try {
     const hit = JSON.parse(sessionStorage.getItem(CACHE_PREFIX + key) || 'null');
-    if (hit && Date.now() - hit.at < CACHE_TTL) return hit.value;
+    // An empty saved reply (kept by older versions) is ignored and fetched again.
+    const empty = !hit || !hit.value || typeof hit.value !== 'object' || !Object.keys(hit.value).length;
+    if (!empty && Date.now() - hit.at < CACHE_TTL) return hit.value;
   } catch { /* storage unavailable */ }
   return undefined;
 }
@@ -98,8 +100,13 @@ async function cachedGet(path) {
     memory.set(path, Promise.resolve(stored));
     return stored;
   }
-  const promise = request(path).then(({data}) => {
+  const promise = request(path).then(({status, data}) => {
     if (data.success === false) throw new ApiError(data.message || 'Request failed');
+    // Never keep an empty or unreadable reply (e.g. a proxy error page): it
+    // would show 0 bundles until the saved copy expires.
+    if (status !== 200 || !data || typeof data !== 'object' || !Object.keys(data).length) {
+      throw new ApiError('The bundle service returned no data.', {status});
+    }
     cacheWrite(path, data);
     return data;
   });
@@ -183,7 +190,9 @@ function normalizeSummary(row) {
     methods,
     delivery: Boolean(row.freeDelivery),
     logoCount: Number(row.includedLogoCount) || 0,
-    bundleNumber: Number(row.sourceBundleNumber) || 0,
+    // Set by loadBundles: 1 to N over the bundles on sale (see numberBundles).
+    bundleNumber: 0,
+    sourceBundleNumber: Number(row.sourceBundleNumber) || 0,
     freeGift: row.freeGift || '',
     featured: Boolean(row.isFeatured),
     detail: false,
@@ -237,6 +246,13 @@ function applyDetail(deal, row) {
   return deal;
 }
 
+// Bundles kept off the site (PC and mobile) while their data is wrong.
+// jrs-36: imported from a competitor list; "BBZ8000" in the wellies model name
+// was read as 8000 t-shirts.
+const HIDDEN_BUNDLES = new Set([
+  'jrs-36-leo-workwear-hi-vis-workwear-bundle-with-buckbootz-bbz8000-wellies'
+]);
+
 // Checkout discount codes (e.g. Clothes2Order) are promotions, not bundles.
 // Newer API builds flag them with `promotionOnly`; older ones carry the reason text.
 const isPromotionOnly = row => row.promotionOnly === true || /discount code/i.test(row.publishBlockReason || '');
@@ -253,14 +269,23 @@ export async function loadBundles() {
   const rows = [];
   for (let page = 1, pages = 1; page <= pages; page += 1) {
     const data = await cachedGet(`/api/bundles?page=${page}&limit=100&include=components`);
-    rows.push(...(data.bundles || []));
+    if (!Array.isArray(data.bundles)) throw new ApiError('The bundle list could not be read.');
+    rows.push(...data.bundles);
     pages = data.totalPages || 1;
   }
-  return rows.filter(row => !isPromotionOnly(row)).flatMap(row => {
+  return numberBundles(rows.filter(row => !isPromotionOnly(row) && !HIDDEN_BUNDLES.has(row.slug)).flatMap(row => {
     const deal = normalizeSummary(row);
     if (Array.isArray(row.components)) applyDetail(deal, row);
     return availability(deal).state === 'ready' ? [deal] : [];
-  });
+  }));
+}
+
+// Bundle numbers shown on cards, basket and quotes: 1 to N over the bundles on
+// sale, oldest first (database ID order). The imported lists each restart at 1
+// (sourceBundleNumber) and the database IDs have gaps, so neither is used.
+function numberBundles(deals) {
+  [...deals].sort((a, b) => (a.apiId || 0) - (b.apiId || 0)).forEach((deal, index) => { deal.bundleNumber = index + 1; });
+  return deals;
 }
 
 export async function loadDetail(deal) {

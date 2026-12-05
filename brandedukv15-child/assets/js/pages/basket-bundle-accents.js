@@ -1,4 +1,4 @@
-import {loadBundles} from '../../../../bundle-configurator/bundle-api.js?v=20261125-same-catalogue';
+import {loadBundles} from '../../../../bundle-configurator/bundle-api.js?v=20261205-bundle-hide1';
 import {accentTheme} from '../../../../bundle-configurator/flip-card.js?v=20261202-brand-logos';
 
 export function applyBundleAccents(container, deals = [], enabled = true) {

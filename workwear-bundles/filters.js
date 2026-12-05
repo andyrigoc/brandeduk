@@ -1,6 +1,8 @@
 // The same eight bundle filters as the phone catalogue: Industry, Team Size,
 // Budget, Clothing, Purpose, Quantity, Season and Branding.
 
+import {bundleDecorations} from './decorations.js?v=20261205-branding2';
+
 const stagePound = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP', minimumFractionDigits: 0, maximumFractionDigits: 0});
 
 const radialCatalog = [
@@ -11,7 +13,7 @@ const radialCatalog = [
   {id: 'purpose', title: 'Purpose', iconFile: 'purpose', prompt: 'What is the main purpose?', values: ['Staff Uniforms', 'New Starter Kits', 'Team / Event', 'Promotional / Branding', 'Workwear / PPE', 'Corporate / Office']},
   {id: 'quantity', title: 'Quantity', iconFile: 'quantity', prompt: 'How many items in total?', values: ['Up to 10', '11–25', '26–50', '51–100', '101–250', '250+']},
   {id: 'season', title: 'Season', iconFile: 'season', prompt: 'When will the uniforms be used?', values: ['Spring', 'Summer', 'Autumn', 'Winter']},
-  {id: 'branding', title: 'Branding', iconFile: 'branding', prompt: 'How do you want to brand them?', values: ['Printing (DTF / DTG)', 'No Branding (Plain)']}
+  {id: 'branding', title: 'Branding', iconFile: 'branding', prompt: 'How do you want to brand them?', values: ['DTF Print', 'Embroidery', 'Screen Print', 'No Branding (Plain)']}
 ];
 
 const INDUSTRY_SECTORS = {
@@ -105,10 +107,12 @@ function isPlainBundle(deal) {
 }
 function brandingMatches(deal, value) {
   if (!value) return true;
-  if (value === 'Embroidery' || value === 'Both (Embroidery & Print)') value = 'Printing (DTF / DTG)';
+  if (value === 'Printing (DTF / DTG)') value = 'DTF Print';
   if (value === 'No Branding (Plain)') return isPlainBundle(deal);
-  if (value === 'Printing (DTF / DTG)') return !isPlainBundle(deal);
-  return false;
+  if (isPlainBundle(deal)) return false;
+  // Same bundle rules as the logo step (decorations.js).
+  const method = {'DTF Print': 'dtf', Embroidery: 'embroidery', 'Screen Print': 'screen'}[value];
+  return Boolean(method) && bundleDecorations(deal).includes(method);
 }
 
 function escapeHtml(value) {
@@ -210,10 +214,10 @@ export function mountBundleFilters({getDeals, onChange, getStatus = () => 'ready
       } else {
         applied[item.id] = applied[item.id] === value ? '' : value;
       }
-      if (item.id !== 'clothing') section.open = false;
+      // The section stays open so the customer sees the choice selected; it
+      // closes from its title, from outside the panel or with Escape.
       paintPicks();
       onChange();
-      if (!section.open) summary.focus({preventScroll: true});
     });
     section.append(summary, options);
     panel.append(section);

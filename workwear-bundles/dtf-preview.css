@@ -365,3 +365,58 @@ html.bbp-dtf-pc,
   -webkit-mask-image: linear-gradient(#000 84%, transparent 100%);
   mask-image: linear-gradient(#000 84%, transparent 100%);
 }
+
+/* Dark, see-through glass with white text, like the text box on the left of
+ * the bundle logo step (bundles-soft-ui.css). Fonts and sizes stay. */
+.bbp-dtf-pc .dtf-controls {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(58, 62, 68, 0.42);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    6px 12px 28px -6px rgba(10, 16, 24, 0.45);
+  color: #fff;
+}
+
+.bbp-dtf-pc .dtf-controls .phase {
+  color: #fff;
+}
+
+.bbp-dtf-pc .dtf-controls .status {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.bbp-dtf-pc .dtf-controls .status.success {
+  color: #8ff0b5;
+}
+
+.bbp-dtf-pc .dtf-controls .phase:has(+ .status.success)::before {
+  background: rgba(143, 240, 181, 0.22);
+  color: #8ff0b5;
+}
+
+.bbp-dtf-pc .dtf-controls .filename,
+.bbp-dtf-pc .dtf-controls .bg-option,
+.bbp-dtf-pc .dtf-controls .bg-info,
+.bbp-dtf-pc .dtf-controls .note,
+.bbp-dtf-pc .dtf-controls .bbp-dtf-local {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.bbp-dtf-pc .dtf-controls .progress {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.bbp-dtf-pc .dtf-controls .actions button:not(.primary) {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.bbp-dtf-pc .dtf-controls .live-tools button {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}

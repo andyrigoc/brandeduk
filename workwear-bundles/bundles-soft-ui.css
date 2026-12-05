@@ -572,3 +572,46 @@
         isolation: isolate;
     }
 }
+
+/* Logo step (PC): the text box on the left is dark, see-through glass with
+ * white text (same look as the "Logo ready" box in the preview, see
+ * dtf-preview.css). Fonts and sizes stay as they are. */
+@media (min-width: 700px) {
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-description {
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(58, 62, 68, 0.42);
+        -webkit-backdrop-filter: blur(26px) saturate(160%);
+        backdrop-filter: blur(26px) saturate(160%);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.22),
+            6px 12px 28px -6px rgba(10, 16, 24, 0.45);
+        color: #fff;
+    }
+
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-description h3,
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-benefit strong {
+        color: #fff;
+    }
+
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-subtitle,
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-copy,
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-benefit,
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-benefit span span {
+        color: rgba(255, 255, 255, 0.82);
+    }
+
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-benefit-icon {
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.14);
+        box-shadow: none;
+    }
+
+    /* The two single-colour icons turn white on the dark glass. */
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-benefit-icon svg[fill="#405e7a"] {
+        fill: #fff;
+    }
+
+    #orderPopup.bundle-host .bbp-logo-upload .bbp-dtf-benefit-icon svg[stroke="#101f3d"] {
+        stroke: #fff;
+    }
+}
