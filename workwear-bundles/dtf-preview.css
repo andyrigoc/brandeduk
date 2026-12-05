@@ -2,6 +2,9 @@ html.bbp-dtf-pc,
 .bbp-dtf-pc body {
   height: 100%;
   min-height: 0;
+  /* The machine may grow past the edge when the camera comes closer;
+   * that must never show a scroll bar in the preview. */
+  overflow: hidden;
 }
 
 .bbp-dtf-pc body {
@@ -25,14 +28,69 @@ html.bbp-dtf-pc,
   text-align: center;
 }
 
-.bbp-dtf-pc .card > .close,
-.bbp-dtf-pc .tabs {
+.bbp-dtf-pc .card > .close {
   display: none;
 }
 
+/* Decoration buttons: all three always shown, only the bundle's allowed
+ * methods are active (set by the parent page, see setupDecorationTabs). */
+.bbp-dtf-pc .tabs {
+  margin: 0 0 16px;
+}
+
+.bbp-dtf-pc .tabs button {
+  padding: 8px 4px;
+  font-size: 12px;
+}
+
+.bbp-dtf-pc .tabs button.active {
+  background: linear-gradient(180deg, #2F86F0, #1361D2);
+  color: #fff;
+  box-shadow: inset 0 2px 5px rgba(8, 30, 70, .35);
+}
+
+.bbp-dtf-pc .tabs button:disabled,
+.bbp-dtf-pc .tabs button.is-off {
+  color: #a3adb6;
+  cursor: not-allowed;
+  opacity: .7;
+}
+
 .bbp-dtf-pc .dtf-visual {
+  position: relative;
   min-width: 0;
   min-height: 0;
+}
+
+/* With the machine on screen the method buttons sit at the bottom, on the
+ * floor, so they never cover the logo on the workshop wall. */
+.bbp-dtf-pc .dtf-visual:not(:has(.upload:not([hidden]))) .tabs {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 3;
+  width: min(100%, 420px);
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* The machine stands low, on the floor just above the method buttons, so the
+ * wall behind stays visible. The camera point in app.js follows the frame. */
+.bbp-dtf-pc .dtf-visual:not(:has(.upload:not([hidden]))) {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 58px;
+}
+
+.bbp-dtf-pc .dtf-visual:not(:has(.upload:not([hidden]))) .eyebrow {
+  margin-bottom: auto;
+}
+
+.bbp-dtf-pc .dtf-visual:not(:has(.upload:not([hidden]))) .frame {
+  flex: none;
+  width: min(100%, calc((100cqh - 58px) * var(--frame-ratio)));
 }
 
 .bbp-dtf-pc .dtf-visual:has(.upload:not([hidden])) {
@@ -77,11 +135,42 @@ html.bbp-dtf-pc,
   display: contents;
 }
 
-.bbp-dtf-pc .card.dtf-mode .frame {
-  width: min(100%, calc((100dvh - 60px) * 1.22265));
+/* The preview window fits inside the box in every method: the height under
+ * the method tabs sets the width, so no corner is cut off by the edges. */
+.bbp-dtf-pc .card .frame {
+  --frame-ratio: 1;
+  width: min(100%, calc((100dvh - 106px) * var(--frame-ratio)));
   max-width: 100%;
   margin: 0 auto;
-  aspect-ratio: 961 / 786;
+  aspect-ratio: 1;
+  /* No window: the machines are cut out on a transparent canvas, so they
+   * stand on the workshop photo behind. */
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  /* Camera: the machine stands back while it works and comes closer for the
+   * final result, together with the room photo (app.js mirrorStepPhoto uses
+   * the same 0.82 scale and the same 50% / 60% point). */
+  transform: scale(.82);
+  transform-origin: 50% 60%;
+  /* No transition here: app.js animates only the camera move, so changing
+   * method puts the next machine in place at once. */
+}
+
+.bbp-dtf-pc .card.is-camera-close .frame {
+  transform: scale(1);
+}
+
+
+.bbp-dtf-pc .card.dtf-mode .frame {
+  --frame-ratio: 1.33333;
+  aspect-ratio: 900 / 675;
+}
+
+.bbp-dtf-pc .card.embroidery-mode .frame {
+  --frame-ratio: .81538;
+  aspect-ratio: 954 / 1170;
 }
 
 .bbp-dtf-pc .dtf-controls {
@@ -180,4 +269,99 @@ html.bbp-dtf-pc,
   .bbp-dtf-pc .note {
     margin-top: 10px;
   }
+}
+
+/* Bundle logo step on PC: the workshop photo behind the step shows through the
+ * iframe, also during the animation (no colour pulse on the page background). */
+.bbp-dtf-pc body,
+.bbp-dtf-pc body.colour-pulse {
+  background: transparent;
+}
+
+/* Frosted glass. The parent draws the same photo on this page's root
+ * (see mirrorStepPhoto in app.js), so the blur has something to work on. */
+.bbp-dtf-pc .dtf-controls,
+.bbp-dtf-pc .dtf-visual:has(.upload:not([hidden])) {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 6px 10px 18px -4px rgba(22, 34, 50, 0.35);
+}
+
+/* Smaller "Logo ready" box, on the same base line as the text box on the left
+ * (both 8px above the bottom of the step). */
+.bbp-dtf-pc .dtf-controls {
+  align-self: end;
+  padding: 14px 16px;
+}
+
+.bbp-dtf-pc .card {
+  grid-template-columns: minmax(0, 1.6fr) minmax(190px, .85fr);
+}
+
+.bbp-dtf-pc .phase {
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+
+.bbp-dtf-pc .phase:has(+ .status.success)::before {
+  width: 26px;
+  height: 26px;
+}
+
+.bbp-dtf-pc .progress,
+.bbp-dtf-pc .bg-option,
+.bbp-dtf-pc .actions {
+  margin-top: 10px;
+}
+
+.bbp-dtf-pc .actions button {
+  min-height: 34px;
+  padding: 6px 4px;
+}
+
+.bbp-dtf-pc .note {
+  margin-top: 10px;
+}
+
+/* The progress bar takes the colour being printed or embroidered; a short
+ * fade keeps the change from flickering between lines. */
+.bbp-dtf-pc .fill {
+  transition: background-color .3s ease;
+}
+
+/* A thin edge keeps white or very light ink visible on the light track. */
+.bbp-dtf-pc body.colour-pulse .fill {
+  background-image: none;
+  background-color: var(--production-colour, #1a6582);
+  box-shadow: inset 0 0 0 1px rgba(16, 24, 40, .18);
+}
+
+/* Embroidery: the machine stands on a tall table, so it is drawn larger and
+ * reaches up the wall instead of shrinking to fit under it. */
+.bbp-dtf-pc .card.embroidery-mode .dtf-visual:not(:has(.upload:not([hidden]))) .frame {
+  width: min(100%, calc((100cqh - 58px) * var(--frame-ratio) * 1.25));
+}
+
+/* Screen print: the carousel is drawn larger, filling more of the room. */
+.bbp-dtf-pc .card:not(.dtf-mode):not(.embroidery-mode) .dtf-visual:not(:has(.upload:not([hidden]))) .frame {
+  width: min(100%, calc((100cqh - 58px) * 1.45));
+}
+
+/* Screen print: the carousel sits a little lower, close to the method
+ * buttons, and the floor shadows fade out at the bottom edge instead of
+ * being cut by it. */
+.bbp-dtf-pc .card:not(.dtf-mode):not(.embroidery-mode) .frame {
+  transform: translateY(14%) scale(.82);
+}
+
+.bbp-dtf-pc .card.is-camera-close:not(.dtf-mode):not(.embroidery-mode) .frame {
+  transform: translateY(14%) scale(1);
+}
+
+.bbp-dtf-pc .card:not(.dtf-mode):not(.embroidery-mode) .frame canvas {
+  -webkit-mask-image: linear-gradient(#000 84%, transparent 100%);
+  mask-image: linear-gradient(#000 84%, transparent 100%);
 }

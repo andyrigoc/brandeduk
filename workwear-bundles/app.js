@@ -724,12 +724,15 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         </button>`).join('');
       const sizeHtml = sizes.map(size => {
         const label = escape(size);
-        return `<label class="bbp-size">${singleSize ? '<span class="bbp-size-caption">Size</span><span class="bbp-qty-caption">Quantity</span>' : ''}<span class="bbp-size-label">${label}</span><span class="bbp-qty">
+        // PC: a <div>, not a <label>. A label passes clicks anywhere in the
+        // block on to its first button (minus); only the buttons should react.
+        const box = desktop ? 'div' : 'label';
+        return `<${box} class="bbp-size">${singleSize ? '<span class="bbp-size-caption">Size</span><span class="bbp-qty-caption">Quantity</span>' : ''}<span class="bbp-size-label">${label}</span><span class="bbp-qty">
           <button type="button" data-action="decrease" data-size="${label}" data-code="${escape(code)}" aria-label="Decrease ${label}">−</button>
           <input type="number" min="0" step="1" inputmode="numeric" data-quantity="${label}" data-code="${escape(code)}"
             aria-label="${label} quantity" value="${quantityFor(code, size)}">
           <button type="button" data-action="increase" data-size="${label}" data-code="${escape(code)}" aria-label="Increase ${label}">+</button>
-        </span></label>`;
+        </span></${box}>`;
       }).join('') || `<p class="bbp-empty">${selected ? 'No sizes for this colour.' : 'Choose a colour to see sizes.'}</p>`;
       const linesBlock = code === draft.activeCode
         ? '<div class="selected-lines" id="selected-lines" aria-label="Selected variants"></div>'
@@ -1113,7 +1116,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
             </ul>
             ${keepLogo}
           </aside>` : keepLogo}
-          <iframe class="bbp-dtf-frame" src="branded-v54-dtf.html" title="DTF logo preview"></iframe>
+          ${desktop
+            ? '<iframe class="bbp-dtf-frame" src="branded-v54-all.html?v=20261205-hoop5" title="Logo preview"></iframe>'
+            : '<iframe class="bbp-dtf-frame" src="branded-v54-dtf.html" title="DTF logo preview"></iframe>'}
           ${localPreview() ? '<p class="bbp-dtf-local">Local preview: your logo is saved in this browser only.</p>' : ''}
           <p class="bbp-dtf-error" role="alert">${escape(draft.fileError)}</p>
         </section>`;
@@ -1150,6 +1155,199 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       });
     }
 
+    // Decoration methods a bundle may use. All three buttons are always shown
+    // in the logo step; only the allowed ones are active. Bundles are DTF only
+    // for now. To open a method for one bundle, add its slug here, e.g.
+    //   'six-college-hoodies': ['dtf', 'embroidery'],
+    //   'hundred-tees-offer': ['dtf', 'screen'],
+    // A bundle may also carry the list itself as deal.decorations.
+    const DECORATION_METHODS = ['dtf', 'embroidery', 'screen'];
+    const BUNDLE_DECORATIONS = {};
+    function allowedDecorations(bundle) {
+      const fromDeal = bundle && bundle.deal && Array.isArray(bundle.deal.decorations) ? bundle.deal.decorations : null;
+      const list = (fromDeal || BUNDLE_DECORATIONS[bundle && bundle.deal && bundle.deal.slug] || ['dtf'])
+        .map(method => String(method).toLowerCase())
+        .filter(method => DECORATION_METHODS.includes(method));
+      return list.length ? list : ['dtf'];
+    }
+
+    // The preview page calls screen printing "print". Show the three methods
+    // as DTF, Embroidery, Screen print; the not-allowed ones stay visible but off.
+    function setupDecorationTabs(doc, child, card, visual, currentDraft) {
+      const tabs = doc.querySelector('.tabs');
+      if (!tabs || typeof child.setMode !== 'function') return;
+      const allowed = allowedDecorations(currentDraft.bundle);
+      const buttons = {
+        dtf: doc.getElementById('dtf'),
+        embroidery: doc.getElementById('embroidery'),
+        screen: doc.getElementById('print'),
+      };
+      const previewMode = {dtf: 'dtf', embroidery: 'embroidery', screen: 'print'};
+      const labels = {dtf: 'DTF', embroidery: 'Embroidery', screen: 'Screen print'};
+      DECORATION_METHODS.forEach(method => {
+        const button = buttons[method];
+        if (!button) return;
+        button.type = 'button';
+        button.textContent = labels[method];
+        tabs.append(button);
+        const on = allowed.includes(method);
+        button.disabled = !on;
+        button.classList.toggle('is-off', !on);
+        if (!on) button.title = 'Not available for this bundle';
+        button.addEventListener('click', () => {
+          if (on) currentDraft.decorationMethod = method;
+        });
+      });
+      const eyebrow = visual.querySelector('.eyebrow');
+      if (eyebrow) eyebrow.after(tabs);
+      else visual.prepend(tabs);
+      const start = allowed.includes(currentDraft.decorationMethod) ? currentDraft.decorationMethod : allowed[0];
+      currentDraft.decorationMethod = start;
+      child.setMode(previewMode[start]);
+    }
+
+    // While the preview prints each colour of the logo, the popup's top and
+    // bottom bars take that colour; they go back to the bundle colour after.
+    // The preview marks the colour with body.colour-pulse and --production-colour.
+    function mirrorProductionColour(frame, doc) {
+      const popup = frame.closest('#orderPopup');
+      if (!popup) return;
+      const bars = () => popup.querySelectorAll('.bbp-header, .bbp-footer');
+      const inkFor = colour => {
+        const hex = colour.replace('#', '');
+        if (!/^[0-9a-f]{6}$/i.test(hex)) return '#fff';
+        const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 150 ? '#0c1e3b' : '#fff';
+      };
+      const sync = () => {
+        if (!frame.isConnected) {
+          observer.disconnect();
+          bars().forEach(bar => {
+            bar.style.removeProperty('--bundle-accent');
+            bar.style.removeProperty('--bundle-on-accent');
+          });
+          return;
+        }
+        const body = doc.body;
+        const colour = body && body.classList.contains('colour-pulse')
+          ? body.style.getPropertyValue('--production-colour').trim() : '';
+        bars().forEach(bar => {
+          if (colour) {
+            bar.style.setProperty('--bundle-accent', colour);
+            bar.style.setProperty('--bundle-on-accent', inkFor(colour));
+          } else {
+            bar.style.removeProperty('--bundle-accent');
+            bar.style.removeProperty('--bundle-on-accent');
+          }
+        });
+      };
+      const observer = new window.MutationObserver(sync);
+      observer.observe(doc.body, {attributes: true, attributeFilter: ['class', 'style']});
+      // Leaving the logo step removes the iframe: put the bundle colour back.
+      observer.observe(popup, {childList: true, subtree: true});
+      sync();
+    }
+
+    // The logo step shows a photo behind the iframe. Glass boxes inside the
+    // iframe can only blur what the iframe itself paints, so the same photo is
+    // drawn on the iframe's root, sized and offset to line up with the parent.
+    //
+    // Camera: while the machine works the camera stands back (the machine is
+    // drawn at CAMERA_FAR scale). For the final result the camera moves closer:
+    // the room photo and the machine grow together around the same point, so
+    // the machine comes forward between the two boxes and nothing is cropped.
+    const CAMERA_FAR = 0.82;
+    function mirrorStepPhoto(frame, doc, phase) {
+      const body = frame.closest('.bbp-body');
+      if (!body || typeof ResizeObserver !== 'function') return;
+      const image = getComputedStyle(body).backgroundImage;
+      if (!image || image === 'none') return;
+      const natural = new Image();
+      const card = doc.querySelector('.card');
+      const CAMERA_MOVE = '1.8s cubic-bezier(.45, 0, .2, 1)';
+      let close = false;
+      let moveTimer = 0;
+      // The room photo sits on its own layer, in this page and in the preview,
+      // and the camera only scales that layer: a GPU transform, so the zoom
+      // runs smoothly instead of redrawing the photo on every frame.
+      const makeRoom = (ownerDoc, fixed) => {
+        const room = ownerDoc.createElement('div');
+        room.className = 'bbp-room';
+        room.setAttribute('aria-hidden', 'true');
+        room.style.cssText = `position:${fixed ? 'fixed' : 'absolute'};inset:0;z-index:-1;overflow:hidden;pointer-events:none`;
+        const photo = ownerDoc.createElement('div');
+        photo.style.cssText = `position:absolute;inset:0;background-image:${image};background-repeat:no-repeat;will-change:transform;backface-visibility:hidden`;
+        room.append(photo);
+        return {room, photo};
+      };
+      const outer = makeRoom(document, false);
+      const inner = makeRoom(doc, true);
+      frame.closest('.bbp-logo-upload')?.prepend(outer.room);
+      doc.body.prepend(inner.room);
+      doc.documentElement.style.removeProperty('background-image');
+      const sync = () => {
+        if (!frame.isConnected || !natural.naturalWidth) return;
+        const box = body.getBoundingClientRect();
+        const rect = frame.getBoundingClientRect();
+        const cover = Math.max(box.width / natural.naturalWidth, box.height / natural.naturalHeight);
+        const width = natural.naturalWidth * cover;
+        const height = natural.naturalHeight * cover;
+        const left = (box.width - width) / 2;
+        let focusX = box.width / 2;
+        let focusY = box.height / 2;
+        const machine = doc.querySelector('.frame');
+        const shown = machine && machine.getBoundingClientRect();
+        if (shown && shown.width) {
+          // The machine scales around 50% / 60% of its area (see dtf-preview.css).
+          focusX = rect.left - box.left + shown.left + shown.width * 0.5;
+          focusY = rect.top - box.top + shown.top + shown.height * 0.6;
+        }
+        const zoom = close ? `scale(${1 / CAMERA_FAR})` : 'none';
+        const dx = rect.left - box.left;
+        const dy = rect.top - box.top;
+        outer.photo.style.backgroundSize = `${width}px ${height}px`;
+        outer.photo.style.backgroundPosition = `${left}px 0px`;
+        outer.photo.style.transformOrigin = `${focusX}px ${focusY}px`;
+        outer.photo.style.transform = zoom;
+        inner.photo.style.backgroundSize = `${width}px ${height}px`;
+        inner.photo.style.backgroundPosition = `${left - dx}px ${-dy}px`;
+        inner.photo.style.transformOrigin = `${focusX - dx}px ${focusY - dy}px`;
+        inner.photo.style.transform = zoom;
+      };
+      const fileName = doc.getElementById('filename');
+      const followPhase = () => {
+        // The preloaded sample waits with the camera back; only a logo the
+        // customer uploads brings the camera closer once it is printed.
+        const sample = fileName && fileName.textContent.trim() === 'Sample logo';
+        // The move starts once the machine has finished drawing, so the zoom
+        // has every frame to itself and runs smoothly.
+        const next = !sample && /^Logo ready/.test(phase.textContent.trim());
+        if (next === close) return;
+        // Only the move closer is animated: going back (a replay or another
+        // method) happens at once, so the next machine is simply there.
+        const move = next ? `transform ${CAMERA_MOVE}` : 'none';
+        const machine = doc.querySelector('.frame');
+        [outer.photo, inner.photo, machine].forEach(node => { if (node) node.style.transition = move; });
+        // Place the focus point before the move starts, then move.
+        sync();
+        close = next;
+        if (card) card.classList.toggle('is-camera-close', close);
+        sync();
+        window.clearTimeout(moveTimer);
+        moveTimer = window.setTimeout(() => {
+          [outer.photo, inner.photo, machine].forEach(node => node && node.style.removeProperty('transition'));
+        }, 1900);
+      };
+      natural.addEventListener('load', sync);
+      natural.src = image.replace(/^url\(["']?|["']?\)$/g, '');
+      const observer = new ResizeObserver(sync);
+      observer.observe(body);
+      observer.observe(frame);
+      new window.MutationObserver(followPhase)
+        .observe(phase, {childList: true, characterData: true, subtree: true});
+      followPhase();
+    }
+
     function bindDtfUpload() {
       const frame = stepContent.querySelector('.bbp-dtf-frame');
       const currentDraft = draft;
@@ -1179,7 +1377,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           doc.documentElement.classList.add('bbp-dtf-pc');
           const stylesheet = doc.createElement('link');
           stylesheet.rel = 'stylesheet';
-          stylesheet.href = new URL('dtf-preview.css', frame.src).href;
+          stylesheet.href = new URL('dtf-preview.css?v=20261205-zoom2', frame.src).href;
           stylesheet.addEventListener('load', () => frame.classList.add('is-preview-ready'));
           stylesheet.addEventListener('error', () => {
             if (frame.isConnected && draft === currentDraft) {
@@ -1212,6 +1410,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
             doc.getElementById('bgInfo').hidden = true;
           };
           syncPreview();
+          setupDecorationTabs(doc, child, card, visual, currentDraft);
+          mirrorStepPhoto(frame, doc, phase);
+          mirrorProductionColour(frame, doc);
         }
         const clearSelection = () => {
           clearLogoPreview();
@@ -1279,6 +1480,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           child.file(currentDraft.logo);
         } else if (currentDraft.logo && currentDraft.logoUrl && typeof child.load === 'function') {
           child.load(currentDraft.logoUrl, currentDraft.logo.name || 'Uploaded logo');
+        } else if (desktop && typeof child.load === 'function') {
+          // No logo yet: show the Branded UK sample, already finished.
+          child.load('assets/sample-logo-workwear.webp', 'Sample logo');
         }
       });
     }
@@ -1593,7 +1797,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           logo: savedLogo.logo || savedLogo.ref || '',
           position: 'bundle',
           positionLabel: 'Bundle logo',
-          method: 'dtf',
+          method: allowedDecorations(bundle).includes(draft.decorationMethod) ? draft.decorationMethod : 'dtf',
           included: true,
           unitPrice: 0,
           ...(savedLogo.localOnly ? {localOnly: true} : {})
