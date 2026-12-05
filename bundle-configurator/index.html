@@ -2,6 +2,47 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
+  <!-- Google Consent Mode v2 defaults (must stay before the Google tag) -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'denied',
+      functionality_storage: 'granted',
+      security_storage: 'granted',
+      wait_for_update: 500
+    });
+    gtag('set', 'ads_data_redaction', true);
+    gtag('set', 'url_passthrough', true);
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem('brandedukCookieConsent') || 'null');
+        if (c && c.timestamp && Date.now() - c.timestamp < 31536000000) {
+          var ads = c.advertising ? 'granted' : 'denied';
+          gtag('consent', 'update', { ad_storage: ads, ad_user_data: ads, ad_personalization: ads, analytics_storage: c.analytics ? 'granted' : 'denied' });
+        }
+      } catch (e) {}
+      try {
+        var u = new URL(location.href), strip = false;
+        ['token', 'email', 'session_id', 'access_token', 'id_token', 'refresh_token'].forEach(function (k) {
+          if (u.searchParams.has(k)) { u.searchParams.delete(k); strip = true; }
+        });
+        if (strip) gtag('set', 'page_location', u.href);
+      } catch (e) {}
+    })();
+    window.brandedAdsConversion = window.brandedAdsConversion || function () { (window.brandedAdsQueue = window.brandedAdsQueue || []).push(arguments); };
+  </script>
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-5Q69DLL9');</script>
+  <!-- End Google Tag Manager -->
+  <script defer src="/brandedukv15-child/assets/js/cookie-consent.js?v=20261016"></script>
   <script>
   (function () {
     var PC = '/workwear-bundles/';
@@ -183,12 +224,16 @@
   <link rel="stylesheet" href="/mobile/css/bundles-flip.css?v=20261202-brand-logos2">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
   <script src="/brandedukv15-child/assets/js/api-config.js?v=20261114-blackthumbs"></script>
-  <script src="/brandedukv15-child/assets/js/storage/quote-storage.js?v=20261116-bundlecart"></script>
+  <script src="/brandedukv15-child/assets/js/storage/quote-storage.js?v=20261205-vm-logo"></script>
   <script src="/brandedukv15-child/assets/js/cart.js?v=20261116-bundlecart"></script>
   <script type="module" src="./app.js?v=20261202-brand-logos"></script>
 <link rel="preload" as="image" href="/brandedukv15-child/assets/images/ui/navbar/bundles-apron-negativa.png"><link rel="preload" as="image" href="/brandedukv15-child/assets/images/ui/navbar/bundles-apron-positiva.png">
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5Q69DLL9"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
   <div class="buk-entry-page">
   <div class="header-with-promo mobile-chrome-header">
     <header class="mobile-header mobile-header--v2">

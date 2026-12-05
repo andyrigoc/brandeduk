@@ -25,6 +25,11 @@
  * (Stripe confirmed the payment, GBP, total >= 50). The value sent is the amount
  * Stripe actually charged (inc VAT, inc delivery).
  *
+ * Since 2026-12-04 the Google tag (AW-438771987) is loaded only by Google Tag Manager
+ * (GTM-5Q69DLL9); pages no longer load gtag.js themselves. gtag() calls here go to the
+ * dataLayer and are sent by the Google tag inside GTM. Only Purchase is still sent from
+ * here (GTM has no paid-order conversion).
+ *
  * Enhanced conversions: email / phone from the submitted form are passed with
  * gtag('set', 'user_data', ...) only when the visitor accepted Advertising cookies
  * (ad_user_data granted). Google hashes them before sending.
@@ -39,7 +44,9 @@
   // "AW-438771987/" in send_to). Leave '' to send only the recommended event.
   var CONVERSION_LABELS = {
     generate_lead: '',
-    quote_request: '_I-uCLDB0rsdEJPCnNEB',
+    // Emptied 2026-12-04: quote, contact and call conversions now come only from the
+    // GTM container (GTM-5Q69DLL9) managed by the ads agency. Was '_I-uCLDB0rsdEJPCnNEB'.
+    quote_request: '',
     add_to_cart: '',
     begin_checkout: '',
     // Website conversion counting clicks on tel: links (Google Ads: "Phone number
@@ -53,7 +60,9 @@
   // "Calls to a phone number on your website" conversion (Goals > Conversions >
   // New > Phone calls). Paste the part after "AW-438771987/" from its snippet.
   // While it is '', visitors always see the real number (no Google forwarding number).
-  var WEBSITE_CALL_LABEL = 'yLQ6COjz17sdEJPCnNEB';
+  // Emptied 2026-12-04: the GTM container has its own call conversion that swaps the
+  // number; two swaps would fight. Was 'yLQ6COjz17sdEJPCnNEB'.
+  var WEBSITE_CALL_LABEL = '';
   var PHONE_DISPLAY = '020 8974 2722';
   var PHONE_TEXT_RE = /(?:\+44\s?(?:\(0\)\s?)?|0)20\s?8974\s?2722|0208\s?974\s?2722/g;
   var PHONE_DIGITS = '2089742722';

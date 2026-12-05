@@ -2,7 +2,7 @@
  * logo-upload.js  (logo-library)
  * ─────────────────────────────────────────────────────────────────
  * Purpose:
- *   • Upload logos to Vercel Blob via /api/upload-logo
+ *   • Upload logos to our server (api.brandeduk.com/api/upload-logo)
  *   • Keep a local gallery in localStorage so users can reuse
  *     previously uploaded logos across products
  *   • Expose a small render helper that builds the gallery HTML
@@ -27,13 +27,13 @@
   'use strict';
 
   const STORAGE_KEY = 'brandeduk-logos';
-  const UPLOAD_ENDPOINT = '/api/upload-logo';   // Vercel serverless
   const MAX_LOGOS = 4;                           // max 4 logos in gallery
   const MAX_FILE_BYTES = 25 * 1024 * 1024;
-  // Vercel rejects request bodies above ~4.5 MB, so bigger artwork is resized
-  // in the browser (transparency kept) before upload instead of failing.
+  // Big artwork is resized in the browser (transparency kept) before upload
+  // instead of failing. If the server still answers 413 (its request size
+  // limit), the retry shrinks the file to fit under 1 MB.
   const MAX_UPLOAD_DATA_URL_LENGTH = 3600000;
-  const RETRY_UPLOAD_DATA_URL_LENGTH = 1800000;
+  const RETRY_UPLOAD_DATA_URL_LENGTH = 1000000;
   const UPLOAD_MAX_DIMENSIONS = [3000, 2400, 2000, 1600, 1200, 1000, 800];
 
   /* ── localStorage helpers ──────────────────────────── */
@@ -214,8 +214,22 @@
     return best;
   }
 
+  function uploadEndpoint() {
+    // Logos are stored on our own server (api.brandeduk.com), next to order artwork.
+    var base = '';
+    if (typeof window.resolveBrandedApiBase === 'function') base = window.resolveBrandedApiBase();
+    else if (window.API_BASE_URL) base = window.API_BASE_URL;
+    else {
+      var host = window.location.hostname;
+      base = (host === 'localhost' || host === '127.0.0.1' || host === '[::1]')
+        ? window.location.origin + '/__api'
+        : 'https://api.brandeduk.com';
+    }
+    return String(base).replace(/\/+$/, '') + '/api/upload-logo';
+  }
+
   function _postLogo(dataUrl, position, filename) {
-    return fetch(UPLOAD_ENDPOINT, {
+    return fetch(uploadEndpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ logo: dataUrl, position, filename }),
@@ -223,7 +237,7 @@
   }
 
   /**
-   * Upload a base64 data-URL logo to DigitalOcean Spaces via the API.
+   * Upload a base64 data-URL logo to our server (stored with order artwork).
    * Oversized images are resized first so they pass the upload limit.
    * Returns url '' (with error/status) if the server is unreachable.
    * NOTE: Does NOT auto-add to gallery - caller handles that.
@@ -236,7 +250,15 @@
 
     try {
       let payload = await fitForUpload(base64DataUrl, MAX_UPLOAD_DATA_URL_LENGTH);
-      let res = await _postLogo(payload, position, filename);
+      let res;
+      try {
+        res = await _postLogo(payload, position, filename);
+      } catch (networkError) {
+        // The server's size-limit reply (413) has no CORS header, so the browser
+        // reports it as a network error. Retry once smaller if the file was big.
+        if (payload.length <= RETRY_UPLOAD_DATA_URL_LENGTH) throw networkError;
+        res = { status: 413 };
+      }
       if (res.status === 413) {
         payload = await fitForUpload(payload, RETRY_UPLOAD_DATA_URL_LENGTH);
         res = await _postLogo(payload, position, filename);

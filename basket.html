@@ -42,17 +42,8 @@
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
     })(window,document,'script','dataLayer','GTM-5Q69DLL9');</script>
     <!-- End Google Tag Manager -->
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-438771987"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'AW-438771987');
-    </script>
     <script defer src="/brandedukv15-child/assets/js/cookie-consent.js?v=20261016"></script>
-    <script defer src="/brandedukv15-child/assets/js/ads-conversions.js?v=20261009"></script>
+    <script defer src="/brandedukv15-child/assets/js/ads-conversions.js?v=20261204-gtm"></script>
     <script src="brandedukv15-child/assets/js/delivery-config.js?v=20261010-minorder"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
@@ -6990,6 +6981,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     const renderedPreviewEntries = await renderAllQuotePreviewImages(basket);
 
                     basket.forEach((item, itemIndex) => {
+                        // Bundles: fixed price counted once, logo included (£0), contents listed.
+                        if (isBundleLine(item) && window.BrandedBundleQuote) {
+                            const line = window.BrandedBundleQuote.toQuoteLine(item, { mediaRef: safeQuoteMediaRef });
+                            totalGarmentCost += line.amount;
+                            totalQuantity += line.pieceCount;
+                            basketItems.push(line.basketItem);
+                            line.customizations.forEach(customization => customizationsList.push({ ...customization, itemIndex }));
+                            return;
+                        }
                         const qty = item.qty || 0;
                         const up = parseFloat(item.unitPrice) || 0;
                         const itemTexts = Array.isArray(item.texts) ? item.texts : [];
@@ -7689,16 +7689,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             </div>
         </div>
     </div>
-<script src="brandedukv15-child/assets/js/storage/quote-storage.js?v=20261124-logo-paint"></script>
+<script src="brandedukv15-child/assets/js/storage/quote-storage.js?v=20261205-vm-logo"></script>
 <script src="brandedukv15-child/assets/js/cart.js?v=20261025-storage"></script>
 <script src="brandedukv15-child/assets/js/header.js?v=20261130-product-open"></script>
 <script src="brandedukv15-child/assets/js/api-config.js?v=20261118-localapi"></script>
+<script src="brandedukv15-child/assets/js/bundle-quote-line.js?v=20261205-bundle-quote"></script>
 <script src="brandedukv15-child/assets/js/color-eyedropper.js?v=20260610n"></script>
 <script src="brandedukv15-child/assets/js/color-hex.js?v=20260704a"></script>
 <script src="brandedukv15-child/assets/js/variant-pricing.js?v=20261104"></script>
 <script src="brandedukv15-child/assets/js/api.js?v=20260731a"></script>
 <script src="mobile/js/whatsapp.js?v=20261116-prechat"></script>
-<script src="brandedukv15-child/assets/js/upload/logo-upload.js?v=20261028-fit-upload"></script>
+<script src="brandedukv15-child/assets/js/upload/logo-upload.js?v=20261205-vm-logo"></script>
 <script>
 // Basket page: search + shop links → correct shop per device
 (function() {

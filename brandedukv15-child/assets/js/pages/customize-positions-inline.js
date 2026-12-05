@@ -62,16 +62,13 @@
                     isDataUrl: true
                 };
             } else {
-                // For production (Vercel): try to upload to serverless function
+                // Production: store the logo on our server (api.brandeduk.com)
                 try {
-                    const formData = new FormData();
-                    formData.append('logo', base64Data);
-                    formData.append('position', position);
-                    formData.append('filename', filename);
-                    
-                    const response = await fetch('/api/upload-logo', {
+                    const apiBase = String(window.API_BASE_URL || 'https://api.brandeduk.com').replace(/\/+$/, '');
+                    const response = await fetch(apiBase + '/api/upload-logo', {
                         method: 'POST',
-                        body: formData
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ logo: base64Data, position, filename })
                     });
                     
                     if (response.ok) {

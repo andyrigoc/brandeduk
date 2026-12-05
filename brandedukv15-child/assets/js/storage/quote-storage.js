@@ -9,7 +9,7 @@
  *   4. Migrates legacy baskets without localStorage.clear()
  *
  * Browser storage here is only the quote JSON + tiny logo refs.
- * Permanent artwork lives on DigitalOcean Spaces via /api/upload-logo.
+ * Permanent artwork lives on our server (api.brandeduk.com/api/upload-logo).
  */
 (function (window) {
   'use strict';
@@ -20,7 +20,6 @@
   var IDB_STORE = 'logos';
   var IDB_VERSION = 1;
   var REF_PREFIX = 'bklogo:';
-  var UPLOAD_ENDPOINT = '/api/upload-logo';
   var SCHEMA_VERSION = 1;
 
   var IMAGE_KEYS = {
@@ -420,6 +419,20 @@
     return url;
   }
 
+  function uploadEndpoint() {
+    // Logos are stored on our own server (api.brandeduk.com), next to order artwork.
+    var base = '';
+    if (typeof window.resolveBrandedApiBase === 'function') base = window.resolveBrandedApiBase();
+    else if (window.API_BASE_URL) base = window.API_BASE_URL;
+    else {
+      var host = window.location.hostname;
+      base = (host === 'localhost' || host === '127.0.0.1' || host === '[::1]')
+        ? window.location.origin + '/__api'
+        : 'https://api.brandeduk.com';
+    }
+    return String(base).replace(/\/+$/, '') + '/api/upload-logo';
+  }
+
   function uploadLogo(id) {
     if (id && serverUrlById[id]) return Promise.resolve(serverUrlById[id]);
     if (id && uploadPromiseById[id]) return uploadPromiseById[id];
@@ -439,7 +452,7 @@
           return rememberUploadedUrl(id, result.url, entry.filename);
         });
     } else {
-      request = fetch(UPLOAD_ENDPOINT, {
+      request = fetch(uploadEndpoint(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ logo: entry.dataUrl, filename: entry.filename })

@@ -399,17 +399,15 @@ function headStart() {
       })();
       window.brandedAdsConversion = window.brandedAdsConversion || function () { (window.brandedAdsQueue = window.brandedAdsQueue || []).push(arguments); };
     </script>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-438771987"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'AW-438771987');
-    </script>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-5Q69DLL9');</script>
+    <!-- End Google Tag Manager -->
     <script defer src="/brandedukv15-child/assets/js/cookie-consent.js?v=20261016"></script>
-    <script defer src="/brandedukv15-child/assets/js/ads-conversions.js?v=20261009"></script>
+    <script defer src="/brandedukv15-child/assets/js/ads-conversions.js?v=20261204-gtm"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#273469">`;
 }
@@ -883,6 +881,10 @@ ${headAssets()}
     <link rel="stylesheet" href="/mobile/css/chat-nav-icon.css?v=20261020b">
 </head>
 <body class="ind-page ind-page--sector" data-sector="${slug}" data-ind-data="${CLIENT_DATA_URL}/${slug}.json?v=${ASSET_VERSION}">
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5Q69DLL9"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 ${mobileHeader()}
 
     <main class="ind-main">
@@ -1021,6 +1023,10 @@ ${headAssets()}
     <link rel="stylesheet" href="/mobile/css/chat-nav-icon.css?v=20261020b">
 </head>
 <body class="ind-page ind-page--hub">
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5Q69DLL9"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 ${mobileHeader()}
 
     <main class="ind-main">

@@ -477,6 +477,14 @@ function calculateBasketTotals(basket) {
     const quantitiesByCode = getQuantitiesByProductCode(basket);
 
     basket.forEach(item => {
+        // Bundles: fixed price counted once, logo included (£0).
+        const bundleLine = bundleQuoteLine(item);
+        if (bundleLine) {
+            garmentCost += bundleLine.amount;
+            totalQuantity += bundleLine.pieceCount;
+            bundleLine.customizations.forEach(customization => customizations.push(customization));
+            return;
+        }
         const qty = number(item.qty || item.quantity || item.totalQty || 1, 1);
         const textDesigns = Array.isArray(item.texts) ? item.texts : [];
         const textUnitTotal = textDesigns.reduce((sum, textDesign) => (
@@ -576,8 +584,16 @@ function calculateBasketTotals(basket) {
     };
 }
 
+function bundleQuoteLine(item) {
+    return window.BrandedBundleQuote && window.BrandedBundleQuote.isBundle(item)
+        ? window.BrandedBundleQuote.toQuoteLine(item, { mediaRef: safeMediaRef })
+        : null;
+}
+
 function buildBasketItems(basket) {
     return basket.map(item => {
+        const bundleLine = bundleQuoteLine(item);
+        if (bundleLine) return bundleLine.basketItem;
         const qty = number(item.qty || item.quantity || item.totalQty || 1, 1);
         const textUnitTotal = (Array.isArray(item.texts) ? item.texts : []).reduce((sum, textDesign) => (
             sum + number(textDesign.unitPrice || 1.5, 1.5)

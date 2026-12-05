@@ -8,9 +8,6 @@
   "cleanUrls": true,
 
   "functions": {
-    "api/upload-logo.js": {
-      "maxDuration": 15
-    },
     "api/prechat-upload.js": {
       "maxDuration": 15
     },
