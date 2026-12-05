@@ -406,6 +406,7 @@ function headStart() {
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
     })(window,document,'script','dataLayer','GTM-5Q69DLL9');</script>
     <!-- End Google Tag Manager -->
+    <script src="/brandedukv15-child/assets/js/form-guard.js?v=20261205-guard"></script>
     <script defer src="/brandedukv15-child/assets/js/cookie-consent.js?v=20261016"></script>
     <script defer src="/brandedukv15-child/assets/js/ads-conversions.js?v=20261204-gtm"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
