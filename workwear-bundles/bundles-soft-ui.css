@@ -174,7 +174,7 @@
         border-radius: 50%;
         background: #fff;
         box-shadow:
-            5px 7px 10px rgba(0, 0, 0, 0.16),
+            5px 7px 10px rgba(0, 0, 0, var(--bsu-swatch-a, 0.29)),
             -3px -3px 8px rgba(255, 255, 255, 0.95),
             inset 0 1px 1px rgba(255, 255, 255, 0.9);
         transition: transform 160ms ease, box-shadow 160ms ease;
@@ -187,7 +187,7 @@
     #orderPopup.bundle-host .bbp-swatch.is-selected {
         box-shadow:
             inset 0 0 0 3px #1E6FD9,
-            5px 7px 10px rgba(0, 0, 0, 0.16),
+            5px 7px 10px rgba(0, 0, 0, var(--bsu-swatch-a, 0.29)),
             -3px -3px 8px rgba(255, 255, 255, 0.95);
     }
 
