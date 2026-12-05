@@ -1673,6 +1673,20 @@
         }
         .btn-request-quote:hover { background: #f7f8fc; border-color: #273469; }
 
+        /* Bundles are not paid online: the basket goes through a quote so the
+           team can check the logo. Checkout is hidden and the quote is primary. */
+        #checkoutBtn[hidden], #bundleQuoteOnlyNote[hidden] { display: none !important; }
+        #requestQuoteBtn.is-bundle-primary {
+            padding: 16px; background: #f97316; color: #fff;
+            border: none; font-size: 16px; font-weight: 700;
+        }
+        #requestQuoteBtn.is-bundle-primary:hover { background: #ea580c; color: #fff; }
+        .bundle-quote-only-note {
+            margin: 0 0 10px; padding: 10px 12px; border-radius: 10px;
+            background: #EAF3FC; color: #273469; font-size: 13px; line-height: 1.4;
+        }
+        .bundle-quote-only-note strong { display: block; font-size: 14px; }
+
         /* Discount code (collapsed) */
         .discount-code-section {
             margin-top: 16px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;
@@ -3354,6 +3368,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 </div>
 
                 <div class="summary-actions">
+                    <p class="bundle-quote-only-note" id="bundleQuoteOnlyNote" hidden><strong>Bundles are ordered by quote</strong>We check your logo first, then send you the proof and a payment link.</p>
                     <button class="btn-checkout-primary" id="checkoutBtn">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:middle;margin-right:6px">
                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -4772,8 +4787,24 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     // MAIN RENDER
     // ========================
 
+    // Rule: a basket with a bundle cannot be paid directly. It goes through
+    // "Request a quote" so the team can review the logo first.
+    function basketHasBundle(basket) {
+        return (basket || getBasket()).some(item => isBundleLine(item));
+    }
+    function syncBundleQuoteOnly(basket) {
+        const bundle = basketHasBundle(basket);
+        const checkout = document.getElementById('checkoutBtn');
+        const quote = document.getElementById('requestQuoteBtn');
+        const note = document.getElementById('bundleQuoteOnlyNote');
+        if (checkout) checkout.hidden = bundle;
+        if (quote) quote.classList.toggle('is-bundle-primary', bundle);
+        if (note) note.hidden = !bundle;
+    }
+
     function renderBasket() {
         const basket = getBasket();
+        syncBundleQuoteOnly(basket);
         const headerBadge = document.getElementById('headerBasketBadge');
         const mobileBadge = document.getElementById('cartBadge');
         // Match home / core: show total garment qty (e.g. 10), not distinct product lines.
@@ -6918,6 +6949,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             }
             const basket = getBasket();
             if (basket.length === 0) { alert('Please add items to your basket first'); return; }
+            if (basketHasBundle(basket)) { openQuotePopup(); return; }
             const totals = computeBasketTotals(basket);
             if (MIN_ORDER_BLOCK && !totals.meetsMinOrder) {
                 openMinOrderModal(totals);

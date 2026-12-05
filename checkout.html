@@ -44,6 +44,18 @@
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
     })(window,document,'script','dataLayer','GTM-5Q69DLL9');</script>
     <!-- End Google Tag Manager -->
+    <script>
+      // Bundles are not paid online: send the customer back to the basket,
+      // where the order goes through "Request a quote" for a logo check.
+      (function () {
+        try {
+          var basket = JSON.parse(localStorage.getItem('quoteBasket') || '[]');
+          if (Array.isArray(basket) && basket.some(function (item) { return item && item.lineType === 'bundle'; })) {
+            window.location.replace('/basket');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <script src="/brandedukv15-child/assets/js/form-guard.js?v=20261205-guard"></script>
     <script defer src="/brandedukv15-child/assets/js/cookie-consent.js?v=20261016"></script>
     <script defer src="/brandedukv15-child/assets/js/ads-conversions.js?v=20261204-gtm"></script>
