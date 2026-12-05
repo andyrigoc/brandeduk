@@ -5453,6 +5453,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         <div class="bundle-line__copy">
                             <h3>${title}</h3>
                             <p class="bundle-line__count"><span class="bundle-line__dots" aria-hidden="true"><i></i><i></i><i></i></span><strong>${count || 1} item${(count || 1) === 1 ? '' : 's'}</strong></p>
+                            ${Number(item.screenSetupFee) > 0 ? `<p class="bundle-line__setup">Screen print (premium print) · ${formatCurrency(Number(item.screenSetupFee))} setup included</p>` : ''}
                             ${logoHtml ? `<div class="bundle-line__artwork">${logoHtml}</div>` : ''}
                         </div>
                         <div class="bundle-line__price">${priceText}<small>excl. VAT</small></div>
@@ -7694,7 +7695,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script src="brandedukv15-child/assets/js/cart.js?v=20261025-storage"></script>
 <script src="brandedukv15-child/assets/js/header.js?v=20261130-product-open"></script>
 <script src="brandedukv15-child/assets/js/api-config.js?v=20261118-localapi"></script>
-<script src="brandedukv15-child/assets/js/bundle-quote-line.js?v=20261205-bundle-quote"></script>
+<script src="brandedukv15-child/assets/js/bundle-quote-line.js?v=20261205-screenfee1"></script>
 <script src="brandedukv15-child/assets/js/color-eyedropper.js?v=20260610n"></script>
 <script src="brandedukv15-child/assets/js/color-hex.js?v=20260704a"></script>
 <script src="brandedukv15-child/assets/js/variant-pricing.js?v=20261104"></script>

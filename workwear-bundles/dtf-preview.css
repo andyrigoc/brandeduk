@@ -420,3 +420,69 @@ html.bbp-dtf-pc,
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
+
+/* Screen print notice: one colour only, £40 setup. Same dark glass. */
+.bbp-screen-note {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 16, 24, 0.28);
+}
+
+.bbp-screen-note__box {
+  max-width: 380px;
+  padding: 22px 24px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 18px;
+  background: rgba(58, 62, 68, 0.62);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    6px 12px 28px -6px rgba(10, 16, 24, 0.45);
+  color: #fff;
+  text-align: center;
+}
+
+.bbp-screen-note__box h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.bbp-screen-note__box p {
+  margin: 0 0 6px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.bbp-screen-note__box .bbp-screen-note__fee {
+  margin: 10px 0 16px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.bbp-screen-note__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.bbp-screen-note__actions button {
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bbp-screen-note__actions .bbp-screen-note__ok {
+  border-color: transparent;
+  background: #fff;
+  color: #0c1e3b;
+  font-weight: 700;
+}

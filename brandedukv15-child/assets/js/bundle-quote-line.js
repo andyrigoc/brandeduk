@@ -50,6 +50,9 @@
     var summary = list.map(function (line) {
       return line.quantity + ' × ' + line.label + (line.detail ? ' (' + line.detail + ')' : '');
     }).join('; ');
+    // Screen print (premium print): one colour, £40 setup already in bundlePrice.
+    var screenFee = Number(item.screenSetupFee) || 0;
+    if (screenFee > 0) summary = 'Screen print, 1 colour (£' + screenFee.toFixed(2) + ' setup included); ' + summary;
 
     var basketItem = {
       lineType: 'bundle',
@@ -79,6 +82,8 @@
         included: true,
         unitPrice: 0,
         lineTotal: 0,
+        decorationMethod: logo.method || '',
+        setupFee: Number(logo.setupFee) || 0,
         quantity: quantity
       };
     });

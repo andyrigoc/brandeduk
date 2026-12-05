@@ -1162,6 +1162,13 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       return bundleDecorations(bundle && bundle.deal);
     }
 
+    // Screen print (premium print) adds a one-off £40 setup to the bundle price.
+    const SCREEN_SETUP_FEE = 4000; // pence, ex VAT
+    function setupFee(currentDraft = draft) {
+      return currentDraft && currentDraft.decorationMethod === 'screen'
+        && allowedDecorations(currentDraft.bundle).includes('screen') ? SCREEN_SETUP_FEE : 0;
+    }
+
     // The preview page calls screen printing "print". Show the three methods
     // as DTF, Embroidery, Screen print; the not-allowed ones stay visible but off.
     function setupDecorationTabs(doc, child, card, visual, currentDraft) {
@@ -1186,7 +1193,10 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         button.classList.toggle('is-off', !on);
         if (!on) button.title = 'Not available for this bundle';
         button.addEventListener('click', () => {
-          if (on) currentDraft.decorationMethod = method;
+          if (!on) return;
+          currentDraft.decorationMethod = method;
+          refreshFooter();
+          if (method === 'screen') showScreenPrintNote(doc, buttons.dtf);
         });
       });
       const eyebrow = visual.querySelector('.eyebrow');
@@ -1195,6 +1205,35 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       const start = allowed.includes(currentDraft.decorationMethod) ? currentDraft.decorationMethod : allowed[0];
       currentDraft.decorationMethod = start;
       child.setMode(previewMode[start]);
+    }
+
+    // Choosing screen print opens a small notice: one colour only, £40 setup.
+    // "Choose another method" goes back to DTF.
+    function showScreenPrintNote(doc, dtfButton) {
+      doc.querySelector('.bbp-screen-note')?.remove();
+      const note = doc.createElement('div');
+      note.className = 'bbp-screen-note';
+      note.setAttribute('role', 'dialog');
+      note.setAttribute('aria-modal', 'true');
+      note.setAttribute('aria-labelledby', 'bbpScreenNoteTitle');
+      note.innerHTML = `
+        <div class="bbp-screen-note__box">
+          <h3 id="bbpScreenNoteTitle">Screen print: one colour only</h3>
+          <p>Your logo is printed in a single colour on every item.</p>
+          <p class="bbp-screen-note__fee">+ £40 setup (premium print)</p>
+          <div class="bbp-screen-note__actions">
+            <button type="button" class="bbp-screen-note__other">Choose another method</button>
+            <button type="button" class="bbp-screen-note__ok">OK, continue</button>
+          </div>
+        </div>`;
+      const close = () => note.remove();
+      note.querySelector('.bbp-screen-note__ok').addEventListener('click', close);
+      note.querySelector('.bbp-screen-note__other').addEventListener('click', () => {
+        close();
+        if (dtfButton && !dtfButton.disabled) dtfButton.click();
+      });
+      doc.body.append(note);
+      note.querySelector('.bbp-screen-note__ok').focus();
     }
 
     // While the preview prints each colour of the logo, the popup's top and
@@ -1368,7 +1407,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           doc.documentElement.classList.add('bbp-dtf-pc');
           const stylesheet = doc.createElement('link');
           stylesheet.rel = 'stylesheet';
-          stylesheet.href = new URL('dtf-preview.css?v=20261205-glass1', frame.src).href;
+          stylesheet.href = new URL('dtf-preview.css?v=20261205-screennote2', frame.src).href;
           stylesheet.addEventListener('load', () => frame.classList.add('is-preview-ready'));
           stylesheet.addEventListener('error', () => {
             if (frame.isConnected && draft === currentDraft) {
@@ -1580,7 +1619,8 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
       } catch (error) {
         includeVat = false;
       }
-      get('bundle-title').textContent = money(includeVat ? bundle.incVat : bundle.exVat);
+      const fee = setupFee();
+      get('bundle-title').textContent = money(includeVat ? bundle.incVat + Math.round(fee * 1.2) : bundle.exVat + fee);
       const itemCount = allocatedTotal();
       const showItemCount = window.innerWidth >= 700 && draft.step === 1 && draft.itemView === 'summary';
       get('bundle-caption').textContent = `${includeVat ? 'incl.' : 'excl.'} VAT${showItemCount ? ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : ''}`;
@@ -1791,6 +1831,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           method: allowedDecorations(bundle).includes(draft.decorationMethod) ? draft.decorationMethod : 'dtf',
           included: true,
           unitPrice: 0,
+          ...(setupFee() ? {setupFee: setupFee() / 100, setupLabel: 'Screen print setup (premium print)'} : {}),
           ...(savedLogo.localOnly ? {localOnly: true} : {})
         } : null;
         const lines = bundleLines(bundle);
@@ -1806,8 +1847,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           ...(draft.bundleAccent ? {bundleAccent: draft.bundleAccent} : {}),
           currency: 'GBP',
           vatExcluded: true,
-          price: bundle.exVat / 100,
-          bundlePrice: bundle.exVat / 100,
+          price: (bundle.exVat + setupFee()) / 100,
+          bundlePrice: (bundle.exVat + setupFee()) / 100,
+          ...(setupFee() ? {screenSetupFee: setupFee() / 100} : {}),
           qty: 1,
           image: lines.find(line => line.image)?.image || '',
           thumbs: lines.map(line => line.image).filter(Boolean),
@@ -2094,6 +2136,7 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
           localOnly: Boolean(logo.localOnly)
         };
         draft.logoUrl = logoUrl;
+        if (logo.method) draft.decorationMethod = logo.method;
         draft.animationComplete = Boolean(draft.reviewEdit && (draft.logo.ref || draft.logo.logo));
       }
       if (draft.reviewEdit) {
@@ -2101,7 +2144,9 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         if (draft.logo && draft.savedLogos.length) draft.logo = draft.savedLogos[0];
       }
       if (line.bundlePrice != null && line.bundlePrice !== '') {
-        const pence = Math.round(Number(line.bundlePrice) * 100);
+        // A saved screen print setup is part of bundlePrice: take it off here,
+        // the footer and the basket add it back while screen print is chosen.
+        const pence = Math.round((Number(line.bundlePrice) - (Number(line.screenSetupFee) || 0)) * 100);
         if (Number.isFinite(pence) && pence > 0) {
           draft.bundle.exVat = pence;
           draft.bundle.incVat = Math.round(pence * 1.2);
