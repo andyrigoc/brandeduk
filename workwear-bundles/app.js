@@ -1097,20 +1097,20 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
             <p class="bbp-dtf-copy">A modern garment decoration technique that transfers full-colour designs onto fabric using heat and pressure.</p>
             <ul class="bbp-dtf-benefits">
               <li class="bbp-dtf-benefit">
-                <span class="bbp-dtf-benefit-icon" aria-hidden="true">
-                  <svg viewBox="0 0 40 40"><defs><linearGradient id="bbp-dtf-colours" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff341f"/><stop offset=".25" stop-color="#ffdb00"/><stop offset=".5" stop-color="#00d277"/><stop offset=".75" stop-color="#008dff"/><stop offset="1" stop-color="#c000e9"/></linearGradient></defs><path fill="url(#bbp-dtf-colours)" d="M20 3C17 8 7 19 7 25a13 13 0 0 0 26 0C33 19 23 8 20 3Z"/><circle cx="17" cy="27" r="3.2" fill="#fff" opacity=".8"/></svg>
+                <span class="bbp-dtf-benefit-icon bbp-dtf-benefit-icon--image" aria-hidden="true">
+                  <img src="assets/dtf-icon-colours.webp?v=1" alt="" width="40" height="40" decoding="async">
                 </span>
                 <span><strong>Vibrant Colours</strong> <span>Rich, high-impact prints</span></span>
               </li>
               <li class="bbp-dtf-benefit">
-                <span class="bbp-dtf-benefit-icon" aria-hidden="true">
-                  <svg viewBox="0 0 40 40" fill="#405e7a"><path d="M20 6 3 12l17 6 17-6-17-6Zm-17 11 17 6 17-6v4l-17 6-17-6v-4Zm0 9 17 6 17-6v4l-17 6L3 30v-4Z"/></svg>
+                <span class="bbp-dtf-benefit-icon bbp-dtf-benefit-icon--image" aria-hidden="true">
+                  <img src="assets/dtf-icon-detail.webp?v=1" alt="" width="40" height="40" decoding="async">
                 </span>
                 <span><strong>Great Detail</strong> <span>Perfect for complex logos</span></span>
               </li>
               <li class="bbp-dtf-benefit">
-                <span class="bbp-dtf-benefit-icon" aria-hidden="true">
-                  <svg viewBox="0 0 40 40" fill="none" stroke="#101f3d" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c4 3 8 4 13 5v10c0 8-5 13-13 17C12 32 7 27 7 19V9c5-1 9-2 13-5Z"/><path d="m14 20 4 4 8-9"/></svg>
+                <span class="bbp-dtf-benefit-icon bbp-dtf-benefit-icon--image" aria-hidden="true">
+                  <img src="assets/dtf-icon-durable.webp?v=1" alt="" width="40" height="40" decoding="async">
                 </span>
                 <span><strong>Durable &amp; Versatile</strong> <span>Long-lasting on cotton, polyester and blends</span></span>
               </li>
