@@ -1676,11 +1676,15 @@
         /* Bundles are not paid online: the basket goes through a quote so the
            team can check the logo. Checkout is hidden and the quote is primary. */
         #checkoutBtn[hidden], #bundleQuoteOnlyNote[hidden] { display: none !important; }
-        #requestQuoteBtn.is-bundle-primary {
+        body #requestQuoteBtn.is-bundle-primary {
             padding: 16px; background: #f97316; color: #fff;
             border: none; font-size: 16px; font-weight: 700;
         }
-        #requestQuoteBtn.is-bundle-primary:hover { background: #ea580c; color: #fff; }
+        body #requestQuoteBtn.is-bundle-primary:hover { background: #ea580c; color: #fff; }
+        @media (max-width: 699px) {
+            /* Same orange as the mobile checkout button it replaces. */
+            body #requestQuoteBtn.is-bundle-primary { padding: 17px 10px; background: #ff8000; font-size: 14px; }
+        }
         .bundle-quote-only-note {
             margin: 0 0 10px; padding: 10px 12px; border-radius: 10px;
             background: #EAF3FC; color: #273469; font-size: 13px; line-height: 1.4;
