@@ -2,7 +2,7 @@
 //   - DTF print: every bundle.
 //   - Embroidery: bundles with at least 16 beanies or at least 16 caps.
 //     Fewer beanies use a special beanie that can be printed.
-//   - Screen print: bundles with at least 25 screen-print compatible items
+//   - Screen print: bundles with at least 100 screen-print compatible items (one colour)
 //     (one logo, printed on all of them).
 // Used by the logo step (app.js) and the Branding filter (filters.js).
 
@@ -11,7 +11,7 @@ export const DECORATION_METHODS = ['dtf', 'embroidery', 'screen'];
 //   'six-college-hoodies': ['dtf', 'embroidery'],
 // A bundle may also carry the list itself as deal.decorations.
 const BUNDLE_DECORATIONS = {};
-const SCREEN_MIN_ITEMS = 25;
+const SCREEN_MIN_ITEMS = 100;
 const EMBROIDERY_MIN_ITEMS = 16;
 // Screen print compatibility per product type and name: the same table as
 // the shop popup (test-order-popup/order.js, P4_CATEGORY_METHODS and

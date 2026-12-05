@@ -1,7 +1,7 @@
 // The same eight bundle filters as the phone catalogue: Industry, Team Size,
 // Budget, Clothing, Purpose, Quantity, Season and Branding.
 
-import {bundleDecorations} from './decorations.js?v=20261205-branding2';
+import {bundleDecorations} from './decorations.js?v=20261205-screen100';
 
 const stagePound = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP', minimumFractionDigits: 0, maximumFractionDigits: 0});
 
