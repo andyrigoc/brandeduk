@@ -833,10 +833,39 @@ function logoPreviewSrc(logo) {
   return /^(https?:|data:image|blob:)/i.test(raw) ? raw : '';
 }
 
+// Main garment of the bundle being built: the colour with the most pieces
+// (first one on a tie). Its photo is used to measure the real garment colour.
+function mainGarment() {
+  const totals = new Map();
+  Object.entries(draft?.allocations ?? {}).forEach(([code, rows]) => (rows ?? []).forEach(row => {
+    if (!row?.colour) return;
+    const key = `${code}|${row.colour}`;
+    const entry = totals.get(key) ?? {code, colour: row.colour, qty: 0};
+    entry.qty += Number(row.quantity) || 0;
+    totals.set(key, entry);
+  }));
+  let main = null;
+  totals.forEach(entry => { if (entry.qty > 0 && (!main || entry.qty > main.qty)) main = entry; });
+  if (!main) return null;
+  const image = products[main.code]?.images?.get(main.colour) || '';
+  return {...main, image};
+}
+
+// Logo preview on the colour of the main garment once colours are chosen.
 function logoPreviewMarkup(logo, className) {
   const src = logoPreviewSrc(logo);
   if (!src) return '';
-  return `<img class="${className}" src="${escape(src)}" alt="Uploaded logo preview">`;
+  const garment = mainGarment();
+  const onGarment = window.BrandedLogoOnGarment;
+  const hex = garment
+    ? (onGarment?.knownPhotoHex(garment.image)
+      || onGarment?.parseHex(window.BrandedColorHex?.lookup?.(garment.colour, garment.code))
+      || onGarment?.parseHex(swatchFor(garment.colour)) || '')
+    : '';
+  const attrs = hex
+    ? ` has-garment-bg" style="--logo-garment:${hex}" data-garment-hex="${hex}"${garment.image ? ` data-garment-image="${escape(garment.image)}"` : ''}`
+    : '"';
+  return `<span class="logo-garment-box ${className}${attrs}><img src="${escape(src)}" alt="Uploaded logo preview" onload="window.BrandedLogoOnGarment && window.BrandedLogoOnGarment.mark(this)"></span>`;
 }
 
 function colourDot(colour) {
@@ -1430,13 +1459,8 @@ function showSuccessPreview() {
   const slot = uploadRoot()?.querySelector('[data-success-preview]');
   if (!slot) return;
   slot.replaceChildren();
-  const src = logoPreviewSrc(draft?.logo);
-  if (!src) return;
-  const image = document.createElement('img');
-  image.className = 'bundle-upload__preview';
-  image.alt = 'Uploaded logo preview';
-  image.src = src;
-  slot.append(image);
+  if (!logoPreviewSrc(draft?.logo)) return;
+  slot.innerHTML = logoPreviewMarkup(draft.logo, 'bundle-upload__preview');
 }
 
 async function startLogoUpload() {

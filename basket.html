@@ -70,7 +70,7 @@
 
     <link rel="stylesheet" href="brandedukv15-child/assets/css/responsive.css?v=20261124-wordmark">
     <link rel="stylesheet" href="brandedukv15-child/assets/css/components/loader.css">
-    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-bundle-accents.css?v=20261204-mobile-actions">
+    <link rel="stylesheet" href="brandedukv15-child/assets/css/pages/basket-bundle-accents.css?v=20261207-pc-card1">
     <script type="module" src="brandedukv15-child/assets/js/pages/basket-bundle-accents.js?v=20261204-mobile-card"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -958,6 +958,15 @@
         .bundle-shop-card { cursor: pointer; }
         .bundle-shop-card__logo { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 112px; height: 64px; margin-top: 2px; padding: 4px; border-radius: 8px; background: #f4f6fa; }
         .bundle-shop-card__logo-art { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; object-position: center; background: transparent; }
+        /* Light or white logos would vanish on the pale box: show them on navy. */
+        .bundle-shop-card__logo.is-light-logo { background: #273469; }
+        .preview-image-modal__stage--logo.is-light-logo { background: #273469; }
+        /* Bundle logo shown on the colour of the main garment the customer chose. */
+        .bundle-shop-card__logo.has-garment-bg,
+        .preview-image-modal__stage--logo.has-garment-bg { background: var(--logo-garment); }
+        /* Logo in the same tone as the garment: thin outline so it stays visible. */
+        .is-low-contrast-light > img { filter: drop-shadow(0 0 1px rgba(12, 30, 59, 0.75)) drop-shadow(0 0 1px rgba(12, 30, 59, 0.75)); }
+        .is-low-contrast-dark > img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)); }
         .bundle-shop-card__logo-label { display: block; width: 112px; margin-top: 4px; color: #177344; font-size: 11px; font-weight: 700; text-align: center; }
         .bundle-shop-card__tools { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
         .bundle-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 14px 16px; border: 1px solid #e6ebf2; border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(12, 30, 59, 0.06); }
@@ -5366,7 +5375,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
     }
 
-    function openImagePreview(src, titleText, altText, isLogo, fallbackSrc) {
+    function openImagePreview(src, titleText, altText, isLogo, fallbackSrc, garmentHex) {
         const modal = document.getElementById('placementPreviewModal');
         const stage = document.getElementById('placementPreviewStage');
         const title = document.getElementById('placementPreviewTitle');
@@ -5377,7 +5386,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         const fallbackAttribute = fallbackSrc
             ? ` onerror="this.onerror=null;this.src='${escapeAttr(fallbackSrc)}'"`
             : '';
-        stage.innerHTML = `<img src="${escapeAttr(src)}" alt="${escapeAttr(altText)}"${fallbackAttribute}>`;
+        stage.classList.remove('is-light-logo', 'is-low-contrast-light', 'is-low-contrast-dark');
+        setGarmentBackground(stage, isLogo ? garmentHex : '');
+        stage.innerHTML = `<img src="${escapeAttr(src)}" alt="${escapeAttr(altText)}"${fallbackAttribute}${isLogo ? ' onload="markLightLogo(this)"' : ''}>`;
         modal.classList.add('active');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
@@ -5405,10 +5416,136 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         const modal = document.getElementById('placementPreviewModal');
         if (!modal) return;
         const stage = document.getElementById('placementPreviewStage');
-        if (stage) stage.classList.remove('preview-image-modal__stage--logo');
+        if (stage) {
+            stage.classList.remove('preview-image-modal__stage--logo', 'is-light-logo', 'is-low-contrast-light', 'is-low-contrast-dark');
+            setGarmentBackground(stage, '');
+        }
         modal.classList.remove('active');
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
+    }
+
+    function hexLuma(hex) {
+        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+        if (!m) return null;
+        return 0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16);
+    }
+
+    function setGarmentBackground(box, hex) {
+        if (!box) return;
+        const ok = /^#[0-9a-f]{6}$/i.test(String(hex || ''));
+        box.classList.toggle('has-garment-bg', ok);
+        if (ok) {
+            box.style.setProperty('--logo-garment', hex);
+            box.dataset.garmentHex = hex;
+        } else {
+            box.style.removeProperty('--logo-garment');
+            delete box.dataset.garmentHex;
+        }
+    }
+
+    // Main garment of a bundle: the colour with the most pieces (first one on a tie).
+    // Returns its colour name, product code, photo and the hex from the colour name.
+    function bundleMainGarment(item) {
+        if (!item) return null;
+        const picks = [];
+        if (Array.isArray(item.chosenLines)) {
+            item.chosenLines.forEach(line => {
+                const colour = String(line && line.detail || '').split('·')[0].trim();
+                if (colour) picks.push({ code: String(line.code || ''), colour, image: line.image || '', qty: Number(line.quantity) || 0 });
+            });
+        }
+        const allocations = item.selection && item.selection.allocations;
+        if (!picks.length && allocations && typeof allocations === 'object') {
+            Object.keys(allocations).forEach(code => {
+                (Array.isArray(allocations[code]) ? allocations[code] : []).forEach(row => {
+                    if (row && row.colour) picks.push({ code, colour: row.colour, image: '', qty: Number(row.quantity) || 0 });
+                });
+            });
+        }
+        if (!picks.length) return null;
+        const totals = new Map();
+        picks.forEach(pick => {
+            const key = `${pick.colour.toLowerCase()}|${pick.image}`;
+            const entry = totals.get(key) || { pick, qty: 0 };
+            entry.qty += pick.qty;
+            totals.set(key, entry);
+        });
+        let best = null;
+        totals.forEach(entry => { if (!best || entry.qty > best.qty) best = entry; });
+        const colorHex = window.BrandedColorHex;
+        const nameHex = colorHex && typeof colorHex.lookup === 'function'
+            ? colorHex.parseHex(colorHex.lookup(best.pick.colour, best.pick.code)) || ''
+            : '';
+        return { colour: best.pick.colour, code: best.pick.code, image: best.pick.image, nameHex };
+    }
+
+    // Eyedropper on the garment photo: averages its pixels (skipping the white
+    // background) and swaps the colour-name hex for the real garment colour.
+    function refineGarmentBackgrounds(container) {
+        const colorHex = window.BrandedColorHex;
+        if (!container || !colorHex || typeof colorHex.sampleFromImage !== 'function') return;
+        container.querySelectorAll('.bundle-shop-card__logo[data-garment-image]').forEach(box => {
+            const image = box.dataset.garmentImage;
+            colorHex.sampleFromImage(image).then(hex => {
+                const sampled = colorHex.parseHex(hex);
+                if (!sampled || !colorHex.isUsableHex(sampled) || !box.isConnected) return;
+                setGarmentBackground(box, sampled);
+                const img = box.querySelector('img');
+                if (img && img.complete) markLightLogo(img);
+            }).catch(() => {});
+        });
+    }
+
+    // Share of light and dark pixels among the visible pixels of a logo.
+    function logoTone(img) {
+        const size = 48;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, size, size);
+        const data = ctx.getImageData(0, 0, size, size).data;
+        let visible = 0;
+        let light = 0;
+        let dark = 0;
+        for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 40) continue;
+            visible += 1;
+            const luma = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+            if (luma > 215) light += 1;
+            else if (luma < 80) dark += 1;
+        }
+        return {
+            light: visible > 0 && light / visible > 0.2 && light > dark,
+            dark: visible > 0 && dark / visible > 0.2 && dark > light
+        };
+    }
+
+    // Without a garment colour, light logos get a navy box. On a garment colour,
+    // a logo in the same tone as the garment gets a thin outline.
+    function markLightLogo(img) {
+        const box = img && img.parentElement;
+        if (!box || !img.naturalWidth) return;
+        const apply = source => {
+            const tone = logoTone(source);
+            const garmentLuma = hexLuma(box.dataset.garmentHex);
+            const onGarment = garmentLuma !== null;
+            box.classList.toggle('is-light-logo', !onGarment && tone.light);
+            box.classList.toggle('is-low-contrast-light', onGarment && tone.light && garmentLuma > 180);
+            box.classList.toggle('is-low-contrast-dark', onGarment && tone.dark && garmentLuma < 90);
+        };
+        try {
+            apply(img);
+        } catch (error) {
+            // Image from another site without CORS: read a CORS copy instead.
+            if (img.dataset.lightChecked) return;
+            img.dataset.lightChecked = '1';
+            const copy = new Image();
+            copy.crossOrigin = 'anonymous';
+            copy.onload = () => { try { apply(copy); } catch (e) { /* leave as is */ } };
+            copy.src = img.currentSrc || img.src;
+        }
     }
 
     function canPreviewBundleLogo() {
@@ -5475,10 +5612,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     .concat(Array.isArray(item.chosenLines) ? item.chosenLines.map(line => line && line.image).filter(Boolean) : [])
                     .concat(item.image ? [item.image] : []);
                 const thumbs = [...new Set(thumbSources.filter(src => src && src !== logoSrc))].slice(0, canPreviewBundleLogo() ? 5 : 3).map(src => `<img src="${escapeAttr(src)}" alt="">`).join('');
-                const logoImage = logoSrc ? `<img class="bundle-shop-card__logo-art" src="${escapeAttr(logoSrc)}" alt="Your logo">` : '';
+                const logoImage = logoSrc ? `<img class="bundle-shop-card__logo-art" src="${escapeAttr(logoSrc)}" alt="Your logo" onload="markLightLogo(this)">` : '';
+                const garment = logoImage ? bundleMainGarment(item) : null;
+                const garmentHex = garment ? garment.nameHex : '';
+                const garmentImageAttr = garment && garment.image ? `" data-garment-image="${escapeAttr(garment.image)}` : '';
+                const garmentAttrs = garmentHex
+                    ? ` has-garment-bg" style="--logo-garment:${garmentHex}" data-garment-hex="${garmentHex}${garmentImageAttr}`
+                    : garmentImageAttr;
                 const logoHtml = !logoImage ? '' : canPreviewBundleLogo()
-                    ? `<button type="button" class="bundle-shop-card__logo is-zoomable" aria-label="View logo larger" title="View logo larger" onclick="if (canPreviewBundleLogo()) openImagePreview(this.querySelector('img').src, 'Your logo', 'Logo preview', true)">${logoImage}</button>`
-                    : `<div class="bundle-shop-card__logo">${logoImage}</div>${usesMobileBundleBuilder() ? '<span class="bundle-shop-card__logo-label">FREE LOGO</span>' : ''}`;
+                    ? `<button type="button" class="bundle-shop-card__logo is-zoomable${garmentAttrs}" aria-label="View logo larger" title="View logo larger" onclick="if (canPreviewBundleLogo()) openImagePreview(this.querySelector('img').src, 'Your logo', 'Logo preview', true, '', this.dataset.garmentHex || '')">${logoImage}</button>`
+                    : `<div class="bundle-shop-card__logo${garmentAttrs}">${logoImage}</div>${usesMobileBundleBuilder() ? '<span class="bundle-shop-card__logo-label">FREE LOGO</span>' : ''}`;
                 html += `
                 <div class="basket-item-row basket-item-row--bundle" data-index="${index}" data-line-type="bundle">
                     <article class="bundle-line${logoSrc ? ' bundle-line--has-logo' : ''}" data-bundle-id="${escapeAttr(item.bundleSlug || item.bundleId || '')}" data-bundle-accent="${escapeAttr(item.bundleAccent || '')}">
@@ -5689,6 +5832,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         });
 
         container.innerHTML = html;
+        refineGarmentBackgrounds(container);
     }
 
     // ========================
@@ -7733,7 +7877,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script src="brandedukv15-child/assets/js/api-config.js?v=20261118-localapi"></script>
 <script src="brandedukv15-child/assets/js/bundle-quote-line.js?v=20261205-screenfee1"></script>
 <script src="brandedukv15-child/assets/js/color-eyedropper.js?v=20260610n"></script>
-<script src="brandedukv15-child/assets/js/color-hex.js?v=20260704a"></script>
+<script src="brandedukv15-child/assets/js/color-hex.js?v=20261207-eyedrop1"></script>
 <script src="brandedukv15-child/assets/js/variant-pricing.js?v=20261104"></script>
 <script src="brandedukv15-child/assets/js/api.js?v=20260731a"></script>
 <script src="mobile/js/whatsapp.js?v=20261116-prechat"></script>

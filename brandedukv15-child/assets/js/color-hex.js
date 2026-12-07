@@ -480,8 +480,8 @@
     }
 
     function sampleImageElement(imageUrl, img) {
-        var ED = global.BrandedColorEyedropper;
         try {
+            var ED = window.BrandedColorEyedropper;
             var sample = ED && typeof ED.sampleEyedropperFromImageElement === 'function'
                 ? ED.sampleEyedropperFromImageElement(img, 48)
                 : null;

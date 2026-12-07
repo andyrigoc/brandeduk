@@ -84,4 +84,102 @@
             text-underline-offset: 3px;
         }
     }
+
+    /* Screen print setup line gets its own row instead of sitting on the count. */
+    @media (max-width: 699px) {
+        .basket-item-row--bundle .bundle-line {
+            grid-template:
+                "title   title   price"   auto
+                "thumbs  count   artwork" auto
+                "setup   setup   setup"   auto
+                "actions actions actions" auto / auto minmax(0, 1fr) max-content;
+        }
+        .bundle-line .bundle-line__copy p.bundle-line__setup { grid-area: setup; }
+    }
+
+    /* PC: same arrangement as the phone card. Title and price on top, items and
+       count on the left with the logo on the right, then a thin Edit bundle
+       bottom left and an underlined Remove bottom right, under the logo. */
+    @media (min-width: 1024px) {
+        .basket-item-row--bundle .bundle-line,
+        .basket-item-row--bundle .bundle-line.bundle-line--has-logo {
+            grid-template:
+                "title   title   price"   auto
+                "thumbs  count   artwork" auto
+                "setup   setup   setup"   auto
+                "actions actions actions" auto / auto minmax(0, 1fr) max-content;
+            gap: 0 14px;
+            align-items: center;
+            min-height: 0;
+            padding: 16px 18px;
+        }
+        .basket-item-row--bundle .bundle-line .bundle-line__copy { display: contents; }
+        .basket-item-row--bundle .bundle-line .bundle-line__copy h3 { grid-area: title; align-self: start; margin: 0 0 12px; overflow-wrap: anywhere; }
+        .basket-item-row--bundle .bundle-line .bundle-line__price { grid-area: price; align-self: start; margin: 0 0 10px; white-space: nowrap; }
+        .basket-item-row--bundle .bundle-line .bundle-line__copy p { grid-area: count; margin: 0; }
+        .basket-item-row--bundle .bundle-line .bundle-line__copy p.bundle-line__setup { grid-area: setup; margin-top: 8px; }
+        .basket-item-row--bundle .bundle-line .bundle-line__thumbs { grid-area: thumbs; align-items: center; gap: 6px; }
+        .basket-item-row--bundle .bundle-line .bundle-line__thumbs:empty { display: none; }
+
+        .basket-item-row--bundle .bundle-line .bundle-line__artwork { grid-area: artwork; justify-self: end; }
+        .basket-item-row--bundle .bundle-line .bundle-shop-card__logo { position: relative; left: auto; top: auto; margin: 0; }
+
+        .basket-item-row--bundle .bundle-line .bundle-line__actions {
+            grid-area: actions;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .basket-item-row--bundle .bundle-line .bundle-line__actions button { margin: 0; }
+        .basket-item-row--bundle .bundle-line .bundle-row-edit.bundle-row-edit--desktop,
+        .basket-item-row--bundle .bundle-line .bundle-row-edit.bundle-row-edit--desktop:hover,
+        .basket-item-row--bundle .bundle-line .bundle-row-edit.bundle-row-edit--desktop:active,
+        .basket-item-row--bundle .bundle-line .bundle-row-edit.bundle-row-edit--desktop:focus-visible {
+            display: inline-flex;
+            align-items: center;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            box-shadow: none;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            transform: none;
+        }
+        .basket-item-row--bundle .bundle-line .bundle-row-edit__face {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-sizing: border-box;
+            height: 26px;
+            padding: 0 11px;
+            border: 1px solid rgba(12, 30, 59, .08);
+            border-radius: 6px;
+            color: #0c1e3b;
+            background-color: var(--bundle-edit-blue);
+            background-image: var(--bundle-edit-finish);
+            font: 700 13px/1.2 'DM Sans', Arial, sans-serif;
+            transition: background-color 300ms ease;
+        }
+        .basket-item-row--bundle .bundle-line .bundle-row-edit__face svg { display: block; width: 14px; height: 14px; }
+        .basket-item-row--bundle .bundle-line .bundle-row-edit:active .bundle-row-edit__face,
+        .basket-item-row--bundle .bundle-line .bundle-row-edit:focus-visible .bundle-row-edit__face { background-color: var(--bundle-edit-orange); }
+        .basket-item-row--bundle .bundle-line .bundle-row-edit:focus-visible { outline: 3px solid #0c1e3b; outline-offset: 3px; }
+        @media (hover: hover) {
+            .basket-item-row--bundle .bundle-line .bundle-row-edit:hover .bundle-row-edit__face { background-color: var(--bundle-edit-orange); }
+        }
+
+        .basket-item-row--bundle .bundle-line .bundle-line__actions .item-row-remove {
+            width: 112px;
+            padding: 0;
+            font-size: 13px;
+            font-weight: 400;
+            text-align: center;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+        }
+    }
 }

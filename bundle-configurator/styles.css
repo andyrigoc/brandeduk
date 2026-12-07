@@ -1127,3 +1127,11 @@ body.dialog-open { padding-bottom: 0; }
 body.bundle-radial-sheet-open { overflow: hidden; }
 .bundle-notice { margin: 0 0 14px; padding: 12px 14px; border: 1px solid #e8b4b4; border-radius: 12px; background: #fff5f5; color: #8a1f1f; font-size: .86rem; font-weight: 650; }
 .bundle-card.is-blocked .button:disabled, .card.is-blocked .card__request-btn:disabled { cursor: not-allowed; }
+
+/* Logo previews on the colour of the main garment chosen (logo-on-garment.js). */
+.logo-garment-box { display: flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; padding: 6px; overflow: hidden; }
+.logo-garment-box > img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.logo-garment-box.logo-garment-box.has-garment-bg { background: var(--logo-garment); }
+.logo-garment-box.logo-garment-box.is-light-logo { background: #273469; }
+.logo-garment-box.is-low-contrast-light > img { filter: drop-shadow(0 0 1px rgba(12, 30, 59, 0.75)) drop-shadow(0 0 1px rgba(12, 30, 59, 0.75)); }
+.logo-garment-box.is-low-contrast-dark > img { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)); }
