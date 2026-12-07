@@ -1287,6 +1287,10 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
     // the room photo and the machine grow together around the same point, so
     // the machine comes forward between the two boxes and nothing is cropped.
     const CAMERA_FAR = 0.82;
+    // Workshop photo: the bottom of the workbench is at 43.5% of its height,
+    // and it should sit no lower than 60% of the box (as on a 15" laptop).
+    const BENCH_LINE = 0.435;
+    const BENCH_AT = 0.6;
     function mirrorStepPhoto(frame, doc, phase) {
       const body = frame.closest('.bbp-body');
       if (!body || typeof ResizeObserver !== 'function') return;
@@ -1323,6 +1327,12 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         const width = natural.naturalWidth * cover;
         const height = natural.naturalHeight * cover;
         const left = (box.width - width) / 2;
+        // On wide screens the photo grows with the width and its floor drops
+        // out of view, so the machine (which stands at the bottom) ends up in
+        // front of the workbench. Lift the photo so the bottom of the
+        // workbench never sits lower than on a 15" laptop; the photo still
+        // covers the whole box.
+        const top = Math.max(box.height - height, Math.min(0, box.height * BENCH_AT - height * BENCH_LINE));
         let focusX = box.width / 2;
         let focusY = box.height / 2;
         const machine = doc.querySelector('.frame');
@@ -1336,11 +1346,11 @@ import '../mobile/js/bundles-flip.js?v=20261202-pc-travel-grow';
         const dx = rect.left - box.left;
         const dy = rect.top - box.top;
         outer.photo.style.backgroundSize = `${width}px ${height}px`;
-        outer.photo.style.backgroundPosition = `${left}px 0px`;
+        outer.photo.style.backgroundPosition = `${left}px ${top}px`;
         outer.photo.style.transformOrigin = `${focusX}px ${focusY}px`;
         outer.photo.style.transform = zoom;
         inner.photo.style.backgroundSize = `${width}px ${height}px`;
-        inner.photo.style.backgroundPosition = `${left - dx}px ${-dy}px`;
+        inner.photo.style.backgroundPosition = `${left - dx}px ${top - dy}px`;
         inner.photo.style.transformOrigin = `${focusX - dx}px ${focusY - dy}px`;
         inner.photo.style.transform = zoom;
       };
