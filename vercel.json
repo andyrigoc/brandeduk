@@ -73,6 +73,8 @@
   ],
 
   "redirects": [
+    { "source": "/blog/articles/:slug", "destination": "/blog/:slug", "permanent": true },
+    { "source": "/articles/:slug", "destination": "/blog/:slug", "permanent": true },
     { "source": "/home-pc", "destination": "/", "permanent": true },
     { "source": "/home-pc.html", "destination": "/", "permanent": true },
     { "source": "/index-mobile", "destination": "/", "permanent": true },

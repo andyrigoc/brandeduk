@@ -28,7 +28,7 @@ const URLS = [
   '/privacy-policy',
   '/terms-and-conditions',
   '/blog/',
-  '/blog/articles/workwear-embroidery-guide',
+  '/blog/workwear-embroidery-guide',
   '/sitemap.xml',
   '/robots.txt',
 ];

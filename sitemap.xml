@@ -234,9 +234,86 @@
   </url>
 
   <url>
-    <loc>https://www.brandeduk.com/blog/</loc>
-    <lastmod>2026-04-23</lastmod>
+    <loc>https://www.brandeduk.com/blog</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/how-to-choose-personalised-workwear</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/workwear-embroidery-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/personalised-polo-shirts-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/custom-t-shirts-printing-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/dtf-dtg-screen-printing-comparison</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/corporate-staff-uniforms-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/construction-hi-vis-workwear-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/hospitality-uniforms-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/hoodies-sweatshirts-jackets-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/healthcare-uniforms-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://www.brandeduk.com/blog/sports-team-clothing-guide</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
