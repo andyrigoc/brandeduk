@@ -3675,10 +3675,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         <div class="control-group">
                             <label for="viewSelect">View:</label>
                             <select id="viewSelect" class="control-select">
-                                <option value="24">24 per page</option>
+                                <option value="24" selected>24 per page</option>
                                 <option value="32">32 per page</option>
                                 <option value="48">48 per page</option>
-                                <option value="100" selected>100 per page</option>
+                                <option value="100">100 per page</option>
                             </select>
                         </div>
                     </div>
@@ -3737,6 +3737,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <script src="brandedukv15-child/assets/data/brand-hq-logos.js?v=20260915"></script>
     <script src="brandedukv15-child/assets/js/vat-toggle.js?v=20251230"></script>
     <script src="brandedukv15-child/assets/js/api-config.js?v=20261117-local-3005"></script>
+    <script src="brandedukv15-child/assets/js/photo-thumbs.js?v=20261216-thumbs"></script>
     <script src="brandedukv15-child/assets/js/api.js?v=20261112-sustainable"></script>
     <script src="brandedukv15-child/assets/data/organic-sustainable-codes.js?v=20261006-leaf3"></script>
     <script src="brandedukv15-child/assets/js/organic-leaf.js?v=20261112-inset1"></script>
@@ -3939,10 +3940,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             }
         };
 
+        // Products per page unless the visitor picks another number.
+        const DEFAULT_PAGE_SIZE = 24;
+
         // State
         let currentState = {
             page: 1,
-            limit: 28,
+            limit: DEFAULT_PAGE_SIZE,
             total: 0,
             category: 'all',
             productType: null, // Store productType from URL (e.g., 'aprons', 'tshirts')
@@ -4299,7 +4303,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             currentState.landingFlags = hasOffersFlag ? ['offers'] : [];
             currentState.brand = resolveApiBrand(brandParam) || null; // Store brand from URL
             currentState.page = parseInt(urlParams.get('page')) || 1;
-            currentState.limit = parseInt(urlParams.get('limit')) || 100;
+            currentState.limit = parseInt(urlParams.get('limit')) || DEFAULT_PAGE_SIZE;
             currentState.sort = urlParams.get('sort') || 'best';
             currentState.search = '';
             currentState.priceMin = null;
@@ -4346,7 +4350,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             let categoryFilter = normalizeCategory(urlParams.get('category')) || 'all';
             currentState.category = categoryFilter;
             currentState.page = parseInt(urlParams.get('page')) || 1;
-            currentState.limit = parseInt(urlParams.get('limit')) || 100;
+            currentState.limit = parseInt(urlParams.get('limit')) || DEFAULT_PAGE_SIZE;
             currentState.sort = urlParams.get('sort') || 'best';
             currentState.search = urlParams.get('q') || '';
             currentState.priceMin = urlParams.get('priceMin') ? parseFloat(urlParams.get('priceMin')) : null;
@@ -5050,7 +5054,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
             // Pagination (always included)
             params.page = currentState.page || 1;
-            params.limit = currentState.limit || 100;
+            params.limit = currentState.limit || DEFAULT_PAGE_SIZE;
 
             // Debug: Log pagination params
             console.log('ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ API Params - Pagination:', {
@@ -5427,7 +5431,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             if (price > rangeMax) rangeMax = price;
                         });
                         if (rangeMax) data.priceRange = { min: rangeMin, max: rangeMax };
-                        const pageSize = Number(params.limit) || 100;
+                        const pageSize = Number(params.limit) || DEFAULT_PAGE_SIZE;
                         const pageNumber = Number(params.page) || 1;
                         const start = (pageNumber - 1) * pageSize;
                         data.items = merged.slice(start, start + pageSize);
@@ -6105,13 +6109,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 else url.searchParams.delete('priceMax');
                 if (currentState.search) url.searchParams.set('q', currentState.search);
                 else url.searchParams.delete('q');
-                if (currentState.limit === 100) url.searchParams.delete('limit');
+                if (currentState.limit === DEFAULT_PAGE_SIZE) url.searchParams.delete('limit');
             } else {
                 // Normal category-based navigation - include all params
                 url.searchParams.delete('brand');
                 url.searchParams.set('category', currentState.category);
                 url.searchParams.set('page', currentState.page);
-                if (currentState.limit && currentState.limit !== 100) {
+                if (currentState.limit && currentState.limit !== DEFAULT_PAGE_SIZE) {
                     url.searchParams.set('limit', currentState.limit);
                 } else {
                     url.searchParams.delete('limit');
@@ -7248,7 +7252,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 const colorsHtml = displayColors.map((c, i) => {
                     const imgUrl = getVariantImage(c, product);
                     const isActive = i === 0 ? 'active' : '';
-                    return `<button type="button" class="color-dot ${isActive}" data-color="${c.name}" data-main="${imgUrl}" style="background-image: url('${imgUrl}');" title="${c.name}"></button>`;
+                    return `<button type="button" class="color-dot ${isActive}" data-color="${c.name}" data-main="${imgUrl}" title="${c.name}"></button>`;
                 }).join('');
 
                 const visibleColors = 7;
@@ -7282,7 +7286,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
                 card.innerHTML = `
             <div class="product-media">
-                <img src="${defaultThumbImage || product.image}" alt="${product.name}" class="product-image">
+                <img src="${BrandedPhotos.url(defaultThumbImage || product.image, BrandedPhotos.CARD)}" data-photo="${defaultThumbImage || product.image}" alt="${product.name}" class="product-image" loading="lazy" decoding="async">
                 ${ecoLeafHtml}
             </div>
             <div class="product-info">
@@ -7314,7 +7318,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     dot.addEventListener('click', (e) => {
                         e.stopPropagation();
                         const img = card.querySelector('.product-image');
-                        if (img) img.src = dot.dataset.main;
+                        BrandedPhotos.show(img, dot.dataset.main);
                         card.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
                         dot.classList.add('active');
                     });
@@ -7373,6 +7377,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 });
 
                 grid.appendChild(card);
+                BrandedPhotos.watchDots(card);
             });
 
             const gridChildrenAfterRender = grid.children.length;
@@ -8419,7 +8424,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             const viewSelect = document.getElementById('viewSelect');
             if (viewSelect) {
                 // Initialize from currentState
-                viewSelect.value = currentState.limit || 100;
+                viewSelect.value = currentState.limit || DEFAULT_PAGE_SIZE;
 
                 viewSelect.addEventListener('change', async (e) => {
                     const newLimit = parseInt(e.target.value);

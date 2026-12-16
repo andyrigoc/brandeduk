@@ -1172,6 +1172,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     <!-- API Integration Scripts -->
     <script src="../brandedukv15-child/assets/js/api-config.js?v=20261021-local-catalog-proxy"></script>
+    <script src="../brandedukv15-child/assets/js/photo-thumbs.js?v=20261216-thumbs"></script>
     <script src="../brandedukv15-child/assets/js/api.js?v=20261112-sustainable"></script>
     <script src="../brandedukv15-child/assets/data/organic-sustainable-codes.js?v=20261006-leaf3"></script>
     <script src="../brandedukv15-child/assets/js/organic-leaf.js?v=20261112-inset1"></script>
@@ -2016,7 +2017,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
             const colorsHTML = displayColors.map(c => {
                 const imgUrl = c.main || product.image;
-                return `<button type="button" class="color-dot" data-color="${c.name}" data-main="${imgUrl}" style="background-image: url('${imgUrl}'); background-size: cover; background-position: center;" title="${c.name}"></button>`;
+                return `<button type="button" class="color-dot" data-color="${c.name}" data-main="${imgUrl}" style="background-size: cover; background-position: center;" title="${c.name}"></button>`;
             }).join('');
 
             const moreColorsHTML = colors.length > 8
@@ -2036,7 +2037,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         ${badgesHTML}
                     </div>
                     <div class="product-figure">
-                        <img src="${defaultThumbImage || product.image}" alt="${product.name}" class="product-main-img" loading="lazy">
+                        <img src="${BrandedPhotos.url(defaultThumbImage || product.image, BrandedPhotos.CARD)}" data-photo="${defaultThumbImage || product.image}" alt="${product.name}" class="product-main-img" loading="lazy" decoding="async">
                         ${ecoLeafHtml}
                     </div>
                 </div>
@@ -2054,13 +2055,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 </div>
             `;
 
+            BrandedPhotos.watchDots(card);
+
             // Color dot interactions
             let selectedColor = null;
             card.querySelectorAll('.color-dot').forEach(dot => {
                 dot.addEventListener('mouseenter', () => {
                     if (!selectedColor) {
                         const img = card.querySelector('.product-main-img');
-                        if (img) img.src = dot.dataset.main;
+                        BrandedPhotos.show(img, dot.dataset.main);
                     }
                 });
 
@@ -2068,17 +2071,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     const img = card.querySelector('.product-main-img');
                     if (selectedColor) {
                         // If a color was explicitly clicked, revert to that color's image
-                        if (img) img.src = selectedColor.url;
+                        BrandedPhotos.show(img, selectedColor.url);
                     } else {
                         // No color clicked - revert to the model/lifestyle image
-                        if (img) img.src = product.image;
+                        BrandedPhotos.show(img, product.image);
                     }
                 });
 
                 dot.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const img = card.querySelector('.product-main-img');
-                    if (img) img.src = dot.dataset.main;
+                    BrandedPhotos.show(img, dot.dataset.main);
                     card.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
                     dot.classList.add('active');
                     selectedColor = {
